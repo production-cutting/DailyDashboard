@@ -264,14 +264,12 @@ function netCalc(entries, nets, allEntries) {
   const list = [...map.values()].map(r => {
     let allow = null, need = null, bal = null, ratio = null;
     if (r.net != null) {
-      allow = r.net * 0.05;
-      need = r.net + allow;
+      /* the printed 5% and the printed Net + 5% are what the other columns are
+         read against, so the row is built from them, not from the fractions */
+      allow = Math.round(r.net * 0.05);
+      need = Math.round(r.net) + allow;
       ratio = r.net ? r.cut / r.net : null;
-      const keys = Object.keys(r.netSizes);
-      if (keys.length) {
-        bal = 0;
-        keys.forEach(k => { bal += roundHalf((r.cutSizes[k] || 0) - r.netSizes[k] * 1.05); });
-      } else bal = roundHalf(r.cut - need);
+      bal = Math.round(r.cut) - need;
     }
     let cutAll = null, balAll = null, ratioAll = null;
     if (allEntries) {
@@ -279,11 +277,9 @@ function netCalc(entries, nets, allEntries) {
       cutAll = a.qty;
       if (r.net != null) {
         ratioAll = r.net ? cutAll / r.net : null;
-        const keys = Object.keys(r.netSizes);
-        if (keys.length) {
-          balAll = 0;
-          keys.forEach(k => { balAll += roundHalf((a.sizes[k] || 0) - r.netSizes[k] * 1.05); });
-        } else balAll = roundHalf(cutAll - need);
+        /* Balance is the printed Cut all days minus the printed Net + 5%, on the
+           row and in the total, so the three columns always agree */
+        balAll = Math.round(cutAll) - need;
       }
     }
     return { model: r.model, net: r.net, allow: allow, need: need, cut: r.cut, bal: bal, ratio: ratio,
@@ -306,6 +302,9 @@ function netCalc(entries, nets, allEntries) {
     cutAll: a.cutAll + Math.round(r.cutAll || 0),
     bal: a.bal + Math.round(r.balAll == null ? 0 : r.balAll)
   }), { net: 0, allow: 0, need: 0, cut: 0, cutAll: 0, bal: 0 });
+  /* the total's Balance is the printed Cut all days minus the printed Net + 5%,
+     so the total row agrees with the two totals above it */
+  totAll.bal = totAll.cutAll - totAll.need;
   return { list: list, tot: tot, totAll: totAll, cutModels: list.filter(r => r.cut > 0).length,
     withNet: list.filter(r => r.net != null).length, noNet: list.filter(r => r.net == null).length };
 }
