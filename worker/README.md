@@ -31,3 +31,22 @@ than the one that created it (compatibility flag
 `handle_cross_request_promise_resolution`), so one request that ends early poisons every
 later request on that isolate and the API answers 500 to everything. That was the
 intermittent outage on 9 Dec 2026.
+
+## Password-code email
+
+`/api/auth/forgot` emails a 6-digit code so a user can set a new password without the
+admin. Two secrets drive it, and the "Forgot your password?" link on the sign-in screen
+stays hidden until both are set:
+
+- `MAIL_FROM` - the sender, either `name@example.com` or `Cutting Production <name@example.com>`.
+  It must be a sender the mail provider has verified.
+- `BREVO_API_KEY` (preferred: one verified sender address, no domain needed) or
+  `RESEND_API_KEY` (needs a domain verified in Resend; without one it only delivers to the
+  account owner's own address).
+
+    npx wrangler secret put MAIL_FROM
+    npx wrangler secret put BREVO_API_KEY
+
+The code lives 15 minutes, is single use, dies after 5 wrong tries, and one account can ask
+for at most 5 codes an hour with a 60-second gap. The answer to /api/auth/forgot is the same
+whether or not the address is registered.

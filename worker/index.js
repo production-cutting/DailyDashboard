@@ -5850,7 +5850,7 @@ async function signupFlags(sql) {
 }
 __name(signupFlags, "signupFlags");
 function mailFrom(env) {
-  return !!(env && env.RESEND_API_KEY && env.MAIL_FROM);
+  return !!(env && env.MAIL_FROM && (env.BREVO_API_KEY || env.RESEND_API_KEY));
 }
 __name(mailFrom, "mailFrom");
 function sixDigit() {
@@ -5875,9 +5875,25 @@ __name(forgotAllowed, "forgotAllowed");
 async function sendCodeMail(env, to, code, name) {
   const key = env.RESEND_API_KEY;
   const from = env.MAIL_FROM;
-  if (!key || !from) return { ok: false, error: "mail_not_configured" };
+  if (!from || (!key && !env.BREVO_API_KEY)) return { ok: false, error: "mail_not_configured" };
   const text = "Hello " + name + ",\n\nYour Daily Cutting password code is " + code + ".\nIt works for 15 minutes. If you did not ask for it, ignore this email.\n\n"
     + "\u0643\u0648\u062f \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0641\u064a Daily Cutting: " + code + "\n\u0635\u0627\u0644\u062d 15 \u062f\u0642\u064a\u0642\u0629.\n";
+  if (env.BREVO_API_KEY) {
+    const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
+    const sender = m && m[2] ? { name: m[1] || void 0, email: m[2] } : { email: String(from).trim() };
+    try {
+      const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ sender, to: [{ email: to }], subject: "Daily Cutting password code: " + code, textContent: text })
+      });
+      let detail = "";
+      if (!r.ok) detail = (await r.text()).slice(0, 300);
+      return { ok: r.ok, status: r.status, detail };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message || e).slice(0, 200) };
+    }
+  }
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -5939,14 +5955,18 @@ async function doForgot(sql, request, origin, env) {
   if (!login) return json(ok, 200, origin);
   const [u] = await sql`select * from public.dd_users where username = ${login} or lower(email) = ${login} limit 1`;
   if (!u || u.active === false || !u.email) return json(ok, 200, origin);
+  const [recent] = await sql`select count(*)::int as n, max(created_at) as last
+    from public.dd_resets where user_id = ${u.id} and created_at > now() - interval '1 hour'`;
+  const lastMs = recent && recent.last ? new Date(recent.last).getTime() : 0;
+  if ((recent && recent.n >= 5) || (lastMs && Date.now() - lastMs < 60 * 1e3)) return json(ok, 200, origin);
   const code = sixDigit();
   const hash = await sha256hex(code + ":" + u.id + ":" + u.pw_hash);
-  await sql`delete from public.dd_resets where user_id = ${u.id}`;
-  await sql`insert into public.dd_resets (user_id, code_hash, expires_at, ip)
-    values (${u.id}, ${hash}, ${new Date(Date.now() + 15 * 60 * 1e3).toISOString()}, ${ip})`;
+  const [row] = await sql`insert into public.dd_resets (user_id, code_hash, expires_at, ip)
+    values (${u.id}, ${hash}, ${new Date(Date.now() + 15 * 60 * 1e3).toISOString()}, ${ip}) returning id`;
+  await sql`delete from public.dd_resets where created_at < now() - interval '2 days'`;
   const sent = await sendCodeMail(env, u.email, code, u.display_name || u.username);
   if (!sent.ok) {
-    await sql`delete from public.dd_resets where user_id = ${u.id}`;
+    await sql`delete from public.dd_resets where id = ${row.id}`;
     console.log("reset mail failed", JSON.stringify(sent));
   }
   return json(ok, 200, origin);
