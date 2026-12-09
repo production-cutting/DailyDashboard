@@ -20,6 +20,8 @@
   if(a.corners==='sharp'||a.corners==='round')d.setAttribute('data-corners',a.corners);
   if(a.density==='compact')d.setAttribute('data-density','compact');
   if(a.font==='serif'||a.font==='mono')d.setAttribute('data-font',a.font);
+  if(a.lang==='ar'){d.setAttribute('lang','ar');d.setAttribute('dir','rtl');}
+  else if(a.lang==='tr'){d.setAttribute('lang','tr');}
   if(a.style&&a.style!=='default')d.setAttribute('data-style',a.style);
 }catch(e){}})();
 </script>
@@ -670,6 +672,22 @@ body.an-generic #anKpis,body.an-generic #anGrid,body.an-generic #anNotes,body.an
 #anProfile .pf-note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:2px 0 0}
 @media (max-width:760px){#anProfile .pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* ---------- right to left (Arabic) ---------- */
+html[dir="rtl"] body{direction:rtl}
+html[dir="rtl"] .app{background:linear-gradient(270deg,var(--bg-side) 0 235px,var(--gutter) 235px 236px,var(--bg) 236px)}
+html[dir="rtl"] .side{border-right:0;border-left:1px solid var(--line)}
+html[dir="rtl"] .ap{left:0;right:auto;border-left:0;border-right:1px solid var(--line);box-shadow:30px 0 60px -40px var(--sh-strong);animation-name:apInRtl}
+@keyframes apInRtl{from{transform:translateX(-16px);opacity:.55}to{transform:none;opacity:1}}
+html[dir="rtl"] .kpi b,html[dir="rtl"] .num,html[dir="rtl"] .big,html[dir="rtl"] svg,html[dir="rtl"] .spark,html[dir="rtl"] .chart{direction:ltr}
+html[dir="rtl"] .side .nav a{text-align:right}
+html[dir="rtl"] .brand,html[dir="rtl"] .ap-hd,html[dir="rtl"] .ap-row,html[dir="rtl"] .kv,html[dir="rtl"] .row{text-align:right}
+html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}
+html[dir="rtl"] .kpi .lbl,html[dir="rtl"] .sub,html[dir="rtl"] .hint{text-align:right}
+html[dir="rtl"] .top{gap:10px}
+@media print{
+  html[dir="rtl"] .app{background:none}
+}
+
 /* ---------- whole looks: default, glass, 3D, flat ---------- */
 html[data-style="glass"] body{
   background:
@@ -984,6 +1002,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
+<script src="i18n.js"></script>
 </head>
 <body>
 <div id="gate">
@@ -1349,6 +1368,14 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       <button type="button" class="ap-x" id="apClose" aria-label="Close appearance">&#10005;</button>
     </div>
     <div class="ap-bd">
+      <div class="ap-sec">
+        <div class="ap-lab">Language</div>
+        <div class="ap-seg" id="apLang" role="group" aria-label="Language">
+          <button type="button" data-v="en">English</button>
+          <button type="button" data-v="ar">العربية</button>
+          <button type="button" data-v="tr">Türkçe</button>
+        </div>
+      </div>
       <div class="ap-sec">
         <div class="ap-lab">Theme</div>
         <div class="ap-seg" id="apTheme" role="group" aria-label="Theme">
@@ -4308,7 +4335,7 @@ async function anExport() {
 }
 /* ================= appearance: colours and design ================= */
 const AP_KEY = 'dd-appearance';
-const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default' };
+const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en' };
 const AP_THEMES = ['dark', 'light', 'grey'];
 const AP_SWATCHES = [
   ['#ff5a1e', 'Orange'], ['#ef4444', 'Red'], ['#f43f5e', 'Rose'], ['#ec4899', 'Pink'],
@@ -4329,6 +4356,7 @@ function apLoad() {
       if (['cozy', 'compact'].includes(o.density)) AP.density = o.density;
       if (['default', 'serif', 'mono'].includes(o.font)) AP.font = o.font;
       if (['default', 'glass', '3d', 'flat'].includes(o.style)) AP.style = o.style;
+      if (['en', 'ar', 'tr'].includes(o.lang)) AP.lang = o.lang;
     } catch (e) {}
   } else {
     try { const t = localStorage.getItem('dd-theme'); if (AP_THEMES.includes(t)) AP.theme = t; } catch (e) {}
@@ -4351,6 +4379,7 @@ function apMark() {
   set('#apDensity button', AP.density);
   set('#apFont button', AP.font);
   set('#apStyle button', AP.style);
+  set('#apLang button', AP.lang);
   set('#apSwatches button', AP.accent);
   const c = $('apColor'); if (c) c.value = AP.accent;
 }
@@ -4369,6 +4398,7 @@ function apApply(save) {
   if (AP.density === 'cozy') d.removeAttribute('data-density'); else d.setAttribute('data-density', AP.density);
   if (AP.font === 'default') d.removeAttribute('data-font'); else d.setAttribute('data-font', AP.font);
   if (AP.style === 'default') d.removeAttribute('data-style'); else d.setAttribute('data-style', AP.style);
+  if (window.I18N) I18N.setLang(AP.lang);
   apMark();
   if (save) {
     try { localStorage.setItem(AP_KEY, JSON.stringify(AP)); localStorage.setItem('dd-theme', AP.theme); } catch (e) {}
@@ -4403,7 +4433,7 @@ function apInit() {
     const v = String(ev.target.value || '').toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(v)) { AP.accent = v; apApply(true); }
   });
-  const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font', apStyle: 'style' };
+  const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font', apStyle: 'style', apLang: 'lang' };
   Object.keys(groups).forEach(id => {
     if (!$(id)) return;
     $(id).addEventListener('click', ev => {
