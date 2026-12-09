@@ -282,6 +282,9 @@
       "of day": "من اليوم",
       "· all": "· الكل",
       /* leftovers found by scanning the Arabic UI */
+      "Click sound": "صوت الكليك",
+      "Sound on": "الصوت مفتوح",
+      "Muted": "مقفول",
       "Neon HUD": "نيون HUD",
       "Your own colours": "ألوان من عندك",
       "Background": "الخلفية",
@@ -585,6 +588,9 @@
       "of day": "günün",
       "· all": "· tümü",
       /* leftovers found by scanning the Turkish UI */
+      "Click sound": "Tıklama sesi",
+      "Sound on": "Ses açık",
+      "Muted": "Sessiz",
       "Neon HUD": "Neon HUD",
       "Your own colours": "Kendi renkleriniz",
       "Background": "Arka plan",

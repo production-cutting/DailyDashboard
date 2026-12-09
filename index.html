@@ -1463,6 +1463,13 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <label class="ap-custom"><input type="color" id="apChart" aria-label="Chart colour">Chart bars</label>
       </div>
       <div class="ap-sec">
+        <div class="ap-lab">Click sound</div>
+        <div class="ap-seg" id="apSound" role="group" aria-label="Click sound">
+          <button type="button" data-v="on">Sound on</button>
+          <button type="button" data-v="off">Muted</button>
+        </div>
+      </div>
+      <div class="ap-sec">
         <div class="ap-lab">Corners</div>
         <div class="ap-seg" id="apCorners" role="group" aria-label="Corners">
           <button type="button" data-v="soft">Soft</button>
@@ -4409,7 +4416,7 @@ async function anExport() {
 }
 /* ================= appearance: colours and design ================= */
 const AP_KEY = 'dd-appearance';
-const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '' };
+const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '', sound: 'on' };
 const AP_THEMES = ['dark', 'light', 'grey'];
 const AP_SWATCHES = [
   ['#ff5a1e', 'Orange'], ['#f97316', 'Tangerine'], ['#fb923c', 'Peach'], ['#f59e0b', 'Gold'],
@@ -4443,6 +4450,7 @@ function apLoad() {
       if (['default', 'serif', 'mono'].includes(o.font)) AP.font = o.font;
       if (['default', 'glass', '3d', 'flat', 'neon'].includes(o.style)) AP.style = o.style;
       ['bgc', 'panelc', 'chartc'].forEach(k => { if (/^#[0-9a-f]{6}$/i.test(o[k] || '')) AP[k] = o[k].toLowerCase(); });
+      if (['on', 'off'].includes(o.sound)) AP.sound = o.sound;
       if (['en', 'ar', 'tr'].includes(o.lang)) AP.lang = o.lang;
     } catch (e) {}
   } else {
@@ -4467,6 +4475,7 @@ function apMark() {
   set('#apFont button', AP.font);
   set('#apStyle button', AP.style);
   set('#apLang button', AP.lang);
+  set('#apSound button', AP.sound);
   set('#apSwatches button', AP.accent);
   const c = $('apColor'); if (c) c.value = AP.accent;
   if ($('apBg')) $('apBg').value = AP.bgc || apMix(AP.theme === 'light' ? '#f7f4ee' : (AP.style === 'neon' ? '#03070c' : '#09090b'), 0);
@@ -4541,7 +4550,7 @@ function apInit() {
       if (/^#[0-9a-f]{6}$/.test(v)) { AP[picks[id]] = v; apApply(true); }
     });
   });
-  const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font', apStyle: 'style', apLang: 'lang' };
+  const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font', apStyle: 'style', apLang: 'lang', apSound: 'sound' };
   Object.keys(groups).forEach(id => {
     if (!$(id)) return;
     $(id).addEventListener('click', ev => {
@@ -4560,6 +4569,48 @@ function apInit() {
   apApply(false);
 }
 apInit();
+
+/* ================= click sound ================= */
+/* a short, quiet tick made in the browser, so there is no file to download.
+   It only fires on a real press, never on page load, and it can be muted
+   from the appearance panel. */
+let AC = null;
+function clickCtx() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    if (!AC) AC = new C();
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  } catch (e) { return null; }
+}
+function playClick() {
+  if (AP.sound === 'off') return;
+  const ac = clickCtx(); if (!ac) return;
+  const t = ac.currentTime;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(760, t);
+  o.frequency.exponentialRampToValueAtTime(430, t + 0.05);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.055, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t + 0.1);
+}
+const CLICKABLE = 'button, a[href], summary, [role="button"], label.ap-custom, .an-lg, .nav a';
+document.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest && ev.target.closest(CLICKABLE);
+  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+  if (ev.button && ev.button > 0) return;
+  playClick();
+}, { passive: true });
+document.addEventListener('click', ev => {
+  /* keyboard activation reports detail 0, mouse presses are already covered */
+  if (ev.detail !== 0) return;
+  const el = ev.target.closest && ev.target.closest(CLICKABLE);
+  if (el && !el.disabled) playClick();
+});
 
 /* ================= 45 minutes of inactivity ================= */
 const IDLE_MS = 45 * 60 * 1000;      // inactivity, not session length: any click, key, scroll or touch restarts it
