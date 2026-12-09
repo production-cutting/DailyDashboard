@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211b">
+<meta name="build" content="20261211c">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1424,9 +1425,46 @@ tfoot td:first-child{text-align:left}
 .rp-c b{display:block;font-size:19px;line-height:1.2;margin:2px 0 1px;color:var(--tx)}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
+/* ================= motion =================
+   The four motions from the reference video, on this palette: the page rises in
+   when the nav changes, the figures count into place, the charts draw, and a
+   shimmer sits on the cards while the next day is on its way. Every animation
+   ends on the figure the static page prints, print sees the finished state, and
+   prefers-reduced-motion turns the whole set off. */
+@keyframes mvRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes mvFade{from{opacity:0}to{opacity:1}}
+@keyframes mvGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes mvGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mvDraw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes mvDash{from{stroke-dashoffset:var(--dl,0)}to{stroke-dashoffset:0}}
+@keyframes mvShimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.mv-rise{animation:mvRise .18s cubic-bezier(.22,.61,.36,1) both}
+.mv-fade{animation:mvFade .2s ease-out both}
+.mv-grow{transform-box:fill-box;transform-origin:bottom;animation:mvGrowY .42s cubic-bezier(.22,.61,.36,1) both}
+.mv-growx{transform-origin:left center;animation:mvGrowX .44s cubic-bezier(.22,.61,.36,1) both}
+.mv-draw{animation:mvDraw .52s cubic-bezier(.33,.8,.4,1) both}
+.mv-dash{animation:mvDash .5s cubic-bezier(.33,.8,.4,1) both}
+/* the shimmer sits over the card that is waiting for its numbers: same box, same
+   height, so nothing on the page moves while it waits */
+.mv-busy .kpi,.mv-busy .chart-wrap{position:relative;overflow:hidden}
+.mv-busy .kpi::after,.mv-busy .chart-wrap::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 12%,rgba(255,255,255,.055) 44%,transparent 72%);
+  animation:mvShimmer 1.05s linear infinite}
+html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy .chart-wrap::after{
+  background:linear-gradient(100deg,transparent 12%,rgba(0,0,0,.05) 44%,transparent 72%)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .mv-busy .kpi::after,.mv-busy .chart-wrap::after{display:none}
+}
+@media print{
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .mv-busy .kpi::after,.mv-busy .chart-wrap::after{display:none}
+}
+
 </style>
-<script src="i18n.js?v=20261211b"></script>
-<script src="sheet-core.js?v=20261211b"></script>
+<script src="i18n.js?v=20261211c"></script>
+<script src="sheet-core.js?v=20261211c"></script>
 </head>
 <body>
 <div id="gate">
@@ -1508,7 +1546,8 @@ tfoot td:first-child{text-align:left}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211b</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211c</div>
+
 
 
 
@@ -2943,6 +2982,9 @@ async function bootAuth() {
 }
 
 async function loadDay(day) {
+  /* the cards shimmer while the day is on its way; the box never changes size */
+  try { moBusy(true); } catch (e) {}
+  try {
   const res = await apiFetch('/api/day/' + encodeURIComponent(day || 'latest'));
   if (!res.ok) throw new Error('The cutting API answered ' + res.status);
   const data = await res.json();
@@ -2953,6 +2995,7 @@ async function loadDay(day) {
   $('srcNote').textContent = 'Source: Daily Cutting.xlsx \u00b7 read live from the Neon cutting database through the API \u00b7 latest cutting day, '
     + data.date + ' (' + data.count + ' entries, ' + qty.toLocaleString('en-US') + ' pcs).';
   return data;
+  } finally { try { moBusy(false); } catch (e) {} }
 }
 function showLoadError(err) {
   const el = document.createElement('div');
@@ -3597,7 +3640,92 @@ function render() {
   safe(() => renderFilterMenus());
   /* the ink of the figures and of the lit card is measured on the cards that were just built */
   try { apInkRefresh(); } catch (e) {}
+  /* the figures and charts settle into place after the cards are built */
+  try { moPass(); } catch (e) {}
 }
+
+/* ================= motion =================
+   The reference video's motions, measured and rebuilt here: the page rises in
+   when the nav changes (180ms), the figures count into place (460ms), the charts
+   draw (420-520ms), and a shimmer sits on the cards while the next day is on its
+   way. Every animation ends on exactly the figure the static page prints, print
+   lands every figure before the frame, and prefers-reduced-motion turns the whole
+   set off. No table cell is ever animated, so nothing delays reading a table. */
+const MO_REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+let MO_PRINT = false;
+const MO_TEXT = new Set();
+const MO_COUNT = 460;
+const moOk = () => !MO_PRINT && !MO_REDUCED.matches;
+function moLand() {
+  MO_TEXT.forEach(n => {
+    if (n._raf) cancelAnimationFrame(n._raf);
+    n._raf = 0;
+    if (n._to != null) n.nodeValue = fmt(n._to);
+  });
+  MO_TEXT.clear();
+}
+function moCount(node, to) {
+  if (!node || node.nodeType !== 3) return;
+  /* the figure counts up from zero every time the cards are built: on the first
+     paint, and again on a range change. The start value is written before the
+     first frame, so the finished number never flashes first. */
+  if (!moOk() || !isFinite(to) || to === 0) { node.nodeValue = fmt(to); return; }
+  const from = 0;
+  node.nodeValue = fmt(from);
+  node._to = to;
+  if (node._raf) cancelAnimationFrame(node._raf);
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / MO_COUNT), e = 1 - Math.pow(1 - p, 3);
+    node.nodeValue = fmt(Math.round(from + (to - from) * e));
+    if (p < 1) node._raf = requestAnimationFrame(step);
+    else { node.nodeValue = fmt(to); node._raf = 0; MO_TEXT.delete(node); }
+  };
+  MO_TEXT.add(node);
+  node._raf = requestAnimationFrame(step);
+}
+function moNum(el, to) { if (el && el.firstChild) moCount(el.firstChild, to); }
+function moPass() {
+  document.querySelectorAll('#kpis .kpi .v.num').forEach(el => {
+    const n = parseFloat(String(el.textContent).replace(/[^0-9.-]/g, ''));
+    if (isFinite(n)) moNum(el, n);
+  });
+  const chip = document.querySelector('#qtyChip b');
+  if (chip) { const n = parseFloat(chip.textContent.replace(/[^0-9.-]/g, '')); if (isFinite(n)) moNum(chip, n); }
+  const st = document.querySelector('#sideTotal');
+  if (st) { const n = parseFloat(String(st.textContent).replace(/[^0-9.-]/g, '')); if (isFinite(n)) moNum(st, n); }
+  if (!moOk()) return;
+  document.querySelectorAll('#kpis .spark svg path[fill="none"]').forEach(el => { el.setAttribute('pathLength', '1'); el.classList.add('mv-draw'); });
+  document.querySelectorAll('#chartSvg g.bar').forEach((g, i) => {
+    const b = g.querySelector('rect.b'), c = g.querySelector('rect.cap');
+    if (b) { b.style.animationDelay = (i * 9) + 'ms'; b.classList.add('mv-grow'); }
+    if (c) { c.style.animationDelay = (i * 9 + 90) + 'ms'; c.classList.add('mv-fade'); }
+  });
+  document.querySelectorAll('#chartSvg line.gl,#chartSvg text.axl,#chartSvg line.avg,#chartSvg text.avg-t').forEach(el => el.classList.add('mv-fade'));
+  const dc = document.querySelector('#radialCard svg circle[stroke-dasharray]');
+  if (dc) {
+    const arc = parseFloat(String(dc.getAttribute('stroke-dasharray')).split(/[ ,]+/)[0]) || 0;
+    dc.style.setProperty('--dl', arc + 'px');
+    dc.classList.add('mv-dash');
+  }
+  document.querySelectorAll('#splitCard .stack i').forEach((el, i) => { el.style.animationDelay = (i * 26) + 'ms'; el.classList.add('mv-growx'); });
+  document.querySelectorAll('#splitCard .split .tr i').forEach((el, i) => { el.style.animationDelay = (i * 18) + 'ms'; el.classList.add('mv-growx'); });
+}
+function moPage(v) {
+  if (!moOk()) return;
+  const host = v === 'analytics' ? $('viewAnalytics') : v === 'users' ? $('viewUsers') : $('viewDash');
+  if (!host) return;
+  host.classList.remove('mv-rise');
+  void host.offsetWidth;
+  host.classList.add('mv-rise');
+}
+function moBusy(on) {
+  const v = $('viewDash');
+  if (v) v.classList.toggle('mv-busy', !!on && moOk());
+}
+addEventListener('beforeprint', () => { MO_PRINT = true; moLand(); });
+addEventListener('afterprint', () => { MO_PRINT = false; });
+if (MO_REDUCED.addEventListener) MO_REDUCED.addEventListener('change', () => { if (MO_REDUCED.matches) moLand(); });
 
 /* ================= wire up ================= */
 async function boot(hasImport) {
@@ -5934,7 +6062,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211b'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211c'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -6159,6 +6287,7 @@ function anShow(v, target) {
     setTimeout(() => { const el = document.getElementById(target); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
   }
   anSyncUrl();
+  try { moPage(v); } catch (e) {}
 }
 
 
