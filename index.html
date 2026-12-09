@@ -223,6 +223,12 @@ main{padding:18px 22px 44px;max-width:1560px}
 .eyebrow{font-size:11.5px;color:var(--mut);margin-bottom:6px}
 .phead h1{font-size:27px;line-height:1.1;letter-spacing:-.025em}
 .phead .sub{color:var(--mut);font-size:12.5px;margin-top:7px}
+.ovday{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--mut)}
+.ovday label{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--tx3)}
+.ovday select{background:var(--chipbg);border:1px solid var(--line2);color:var(--tx);border-radius:calc(9px * var(--rk));padding:5px 9px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.ovday .warn{color:var(--ac);font-weight:600}
+@media print{.ovday select{appearance:none;border:0;background:transparent;padding:0;font-weight:700;color:var(--tx)}}
+
 .phead .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .btn{
   display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:calc(10px * var(--rk));
@@ -1430,6 +1436,11 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <div class="eyebrow" id="greet">Good morning, Mahmoud</div>
           <h1>Today's cutting</h1>
           <div class="sub" id="headSub">No workbook loaded</div>
+          <div class="ovday" id="ovDayWrap" hidden>
+            <label for="ovDay">Day</label>
+            <select id="ovDay"></select>
+            <span id="ovDayNote"></span>
+          </div>
         </div>
         <div class="acts">
           <button class="btn" id="printBtn" title="Print this page (A4)">
@@ -2749,7 +2760,18 @@ function renderChart(rows) {
 function setActive(i, instant) {
   const { bars, cx, y, pad } = CHART;
   const lead = $('lead'), trail = $('trail'), dot = $('dot'), pill = $('pill');
-  if (!bars.length || i < 0) { if (pill) pill.classList.remove('on'); return; }
+  if (!bars.length || i < 0) {
+    /* an empty day must not keep the last day's label under the chart */
+    if (pill) pill.classList.remove('on');
+    if (lead) lead.textContent = '';
+    if (trail) trail.textContent = '';
+    if (dot) dot.style.opacity = '0';
+    const sn = $('selName'), sm = $('selMeta');
+    if (sn) sn.innerHTML = '';
+    if (sm) sm.innerHTML = '';
+    return;
+  }
+  if (dot) dot.style.opacity = '';
   i = Math.max(0, Math.min(bars.length - 1, i));
   state.hover = i;
   const total = sum(bars.map(b => b[1]));
@@ -2970,9 +2992,14 @@ async function boot(hasImport) {
   }
   const dates = [...new Set(ENTRIES.map(e => e.date))].sort();
   const d = dates[dates.length - 1] || '';
-  if (d) {
+  if (d && !IMPORT_ACTIVE) {
     const dt = new Date(d + 'T00:00:00');
     $('dateChip').textContent = dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '');
+  }
+  if (IMPORT_ACTIVE) {
+    const dm = /[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search || '');
+    if (dm) { OV_DAY = dm[1]; OV_DAY_LOCK = true; applyOverviewDay(); }
+    else ovDayUi(ovDays());
   }
   const hr = new Date().getHours();
   $('greet').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}, Mahmoud`;
@@ -4322,13 +4349,69 @@ async function restoreSavedImport() {
   return true;
 }
 
-/* the same rows feed the table on the overview */
+/* the same rows feed the table on the overview - one cutting day at a time */
+let IMPORT_ROWS = null, OV_DAY = '', OV_DAY_LOCK = false;
+function ovDays() {
+  return [...new Set((IMPORT_ROWS || []).map(r => String(r[DATE] || '')).filter(Boolean))].sort();
+}
 function setOverviewRows(rows) {
-  RAW = rows;
+  IMPORT_ROWS = rows;
+  OV_DAY = '';
+  applyOverviewDay();
+}
+/* the day he picks drives every number on the page: the cards, the chart,
+   the destinations, the insights and the table. Nothing from another day
+   ever appears under this day's label. */
+function applyOverviewDay() {
+  const days = ovDays();
+  if (days.length) {
+    /* a day asked for in the link is kept even when the sheet has no rows for it:
+       the page then says so and shows zero, instead of showing another day's numbers */
+    if (!OV_DAY || (!OV_DAY_LOCK && !days.includes(OV_DAY))) OV_DAY = days[days.length - 1];
+    RAW = IMPORT_ROWS.filter(r => String(r[DATE] || '') === OV_DAY);
+  } else {
+    OV_DAY = '';
+    RAW = IMPORT_ROWS.slice();
+  }
   state.dest.clear(); state.proj.clear(); state.q = ''; state.sort = null;
   const q = $('q');
   if (q) q.value = '';
-  build(); render();
+  build();
+  ovDayUi(days);
+  render();
+  ovDayNote(days);
+}
+function ovDayUi(days) {
+  const wrap = $('ovDayWrap'), sel = $('ovDay');
+  if (!wrap || !sel) return;
+  wrap.hidden = !IMPORT_ACTIVE;
+  const list = (OV_DAY && !days.includes(OV_DAY)) ? [OV_DAY].concat(days) : days;
+  sel.innerHTML = list.map(d => '<option value="' + esc(d) + '">' + esc(anDayLong(d)) + (days.includes(d) ? '' : ' - no rows') + '</option>').join('');
+  if (OV_DAY) sel.value = OV_DAY;
+  sel.onchange = () => { OV_DAY = sel.value; OV_DAY_LOCK = true; applyOverviewDay(); };
+  const chip = $('dateChip');
+  if (chip) chip.textContent = days.length ? anDayLong(OV_DAY) : 'no date column';
+}
+function ovDayNote(days) {
+  const el = $('ovDayNote');
+  if (!el) return;
+  const total = (IMPORT_ROWS || []).length;
+  const undated = (IMPORT_ROWS || []).filter(r => !String(r[DATE] || '')).length;
+  if (!IMPORT_ACTIVE) { el.textContent = ''; el.className = ''; return; }
+  if (!days.length) {
+    el.className = 'warn';
+    el.textContent = 'This sheet has no date column, so the page shows all ' + fmt(total) + ' rows as one block.';
+    return;
+  }
+  if (!RAW.length) {
+    el.className = 'warn';
+    el.textContent = 'No rows in your sheet for this day.';
+    return;
+  }
+  el.className = '';
+  el.textContent = undated
+    ? fmt(undated) + ' of ' + fmt(total) + ' rows in this sheet carry no date and are left out of every day.'
+    : '';
 }
 
 function overviewNote(name, sheet, out) {
@@ -4448,6 +4531,8 @@ async function importSheet(f, from) {
 async function backToLive() {
   anGenericClear();
   IMPORT_ACTIVE = false;
+  IMPORT_ROWS = null; OV_DAY = '';
+  const _dw = $('ovDayWrap'); if (_dw) _dw.hidden = true;
   clearImport();
   AN.src = 'live'; AN.meta = null; AN.pending = null;
   AN.gen++;

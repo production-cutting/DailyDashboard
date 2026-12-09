@@ -377,7 +377,7 @@ $('out').addEventListener('click', async () => {
 
 /* ================= report: state and data ================= */
 const REP = {
-  rows: [], days: [], cache: {}, err: null, ready: false,
+  rows: [], days: [], cache: {}, err: null, ready: false, src: 'live', meta: null,
   mode: 'dash',
   f: { days: new Set(), projects: new Set(), dests: new Set(), batches: new Set(), shifts: new Set() }
 };
@@ -439,7 +439,42 @@ function repWriteUrl() {
   REP.mode = 'an';
   try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
 }
+/* the sheet he imported lives in this browser (same origin, same record the
+   dashboard writes), so the report reads the same rows for the same day */
+const IMP_DB = 'dd-import', IMP_STORE = 'sheet', IMP_KEY = 'current';
+function repReadImport() {
+  return new Promise(res => {
+    let req;
+    try { req = indexedDB.open(IMP_DB, 1); } catch (e) { return res(null); }
+    req.onupgradeneeded = () => { try { req.result.createObjectStore(IMP_STORE); } catch (e) {} };
+    req.onerror = () => res(null);
+    req.onsuccess = () => {
+      const db = req.result;
+      let g;
+      try { g = db.transaction(IMP_STORE, 'readonly').objectStore(IMP_STORE).get(IMP_KEY); } catch (e) { db.close(); return res(null); }
+      g.onsuccess = () => { const v = g.result; db.close(); res(v || null); };
+      g.onerror = () => { db.close(); res(null); };
+    };
+  });
+}
+
 async function repLoad() {
+  const imp = await repReadImport();
+  if (imp && Array.isArray(imp.rows) && imp.rows.length) {
+    REP.src = 'file';
+    REP.meta = imp;
+    const days = [...new Set(imp.rows.map(r => String(r[20] || '')).filter(Boolean))].sort();
+    if (!days.length) throw new Error('the sheet you imported has no date column');
+    REP.days = days;
+    if (!REP.f.days.size) REP.f.days = new Set([days[days.length - 1]]);
+    let want = REP.f.days.size ? [...REP.f.days].filter(x => days.includes(x)) : days.slice();
+    if (!want.length) want = [days[days.length - 1]];
+    REP.days.forEach(dt => {
+      REP.cache[dt] = imp.rows.filter(r => String(r[20] || '') === dt).map(repEntry);
+    });
+    REP.rows = want.reduce((a, dt) => a.concat(REP.cache[dt] || []), []);
+    return;
+  }
   const d = await repFetch('/api/days');
   REP.days = (d.days || []).map(x => x.date).filter(Boolean).sort();
   if (!REP.days.length) throw new Error('no cutting days');
@@ -762,7 +797,9 @@ function repRender() {
     <section>
       <h2><span class="n">9</span>${esc(tt('Source and method'))}</h2>
       <p class="lead">${esc(T('rep.src.body'))}</p>
-      <p class="src" style="border-top:0;margin-top:0;padding-top:0"><b>${esc(tt('Source.'))}</b> ${esc(T('rep.src.live'))}</p>
+      <p class="src" style="border-top:0;margin-top:0;padding-top:0"><b>${esc(tt('Source.'))}</b> ${esc(REP.src === 'file'
+        ? 'your uploaded sheet "' + ((REP.meta && REP.meta.name) || 'sheet') + '", read in this browser'
+        : T('rep.src.live'))}</p>
       <p class="src"><b>${esc(tt('Filters'))}</b> ${esc(chipsText())}</p>
       <p class="src"><b>${esc(tt('Method.'))}</b> ${esc(T('rep.src.method', fmt(total), n, dateLong, genDate))}</p>
     </section>`;
