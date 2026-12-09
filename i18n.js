@@ -7,6 +7,12 @@
 
   var D = {
     ar: {
+      'You cannot change your own role. Another admin has to do it, so you cannot lock yourself out.': 'مش ممكن تغيّر صلاحيتك بنفسك. لازم أدمن تاني يعملها، عشان ما تقفلش نفسك بره الحساب.',
+      'This is the only active admin, so it has to keep the admin role.': 'ده الأدمن الوحيد الشغال، فلازم يفضل أدمن.',
+      'This account is not allowed to manage users.': 'الحساب ده مش مسموح له يدير المستخدمين.',
+      'That change was refused. Try again, or ask another admin.': 'التغيير ده اترفض. جرّب تاني أو اطلب من أدمن تاني.',
+      'That is not a role this app has.': 'دي مش صلاحية موجودة في التطبيق.',
+
       /* shell and navigation */
       'Overview': 'نظرة عامة',
       'Cutting board': 'لوحة القص',
@@ -347,6 +353,12 @@
       "Data Analyst": "محلل بيانات"
     },
     tr: {
+      'You cannot change your own role. Another admin has to do it, so you cannot lock yourself out.': 'Kendi rolünüzü değiştiremezsiniz. Hesabınızdan kilitlenmemek için bunu başka bir yönetici yapmalı.',
+      'This is the only active admin, so it has to keep the admin role.': 'Bu tek etkin yönetici, bu yüzden yönetici rolünde kalmalı.',
+      'This account is not allowed to manage users.': 'Bu hesabın kullanıcıları yönetme yetkisi yok.',
+      'That change was refused. Try again, or ask another admin.': 'Bu değişiklik reddedildi. Tekrar deneyin veya başka bir yöneticiye sorun.',
+      'That is not a role this app has.': 'Bu, uygulamada olan bir rol değil.',
+
       /* shell and navigation */
       'Overview': 'Genel bakış',
       'Cutting board': 'Kesim panosu',
