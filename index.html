@@ -1111,7 +1111,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             <button class="btn pri" id="usAdd">+ Add user</button>
           </div>
         </div>
-        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> can only look. You can fine-tune the four permissions per person when you edit them. No data leaves the API without a signed-in session.</p>
+        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. No data leaves the API without a signed-in session.</p>
         <div class="us-wrap">
           <table class="us">
             <thead><tr><th>User</th><th>Role</th><th>Permissions</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
@@ -1219,11 +1219,12 @@ function applyUser() {
   if ($('whoName')) $('whoName').textContent = name.split(' ')[0];
   if ($('whoAv')) $('whoAv').textContent = initial;
   if ($('uMenuName')) $('uMenuName').textContent = name;
-  if ($('uMenuSub')) $('uMenuSub').textContent = '@' + u.username + ' · ' + (ROLE_LABEL[u.role] || u.role);
+  if ($('uMenuSub')) $('uMenuSub').textContent = '@' + u.username + ' · ' + (ROLE_LABEL[u.role] || u.role) + (canDo('upload') ? '' : ' · view only');
   const admin = canDo('users'), exp = canDo('export'), up = canDo('upload');
   ddShow($('navUsers'), admin); ddShow($('navUsersGl'), admin); ddShow($('uMenuUsers'), admin);
   ddShow($('exportBtn'), exp); ddShow($('anExportBtn'), exp);
   ddShow($('importBtn'), up); ddShow($('anUploadBtn'), up);
+  ddShow($('anSrcChange'), up);
 }
 async function signOut() {
   try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
@@ -1241,7 +1242,7 @@ function startApp() {
 /* ================= users and roles ================= */
 const USERS = { list: [], roles: {}, perms: ['view', 'export', 'upload', 'users'] };
 const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', viewer: 'Viewer' };
-const PERM_LABEL = { view: 'See the data', export: 'Export to Excel', upload: 'Upload Excel', users: 'Manage users' };
+const PERM_LABEL = { view: 'See the analysis', export: 'Export to Excel', upload: 'Upload Excel', users: 'Manage users' };
 function usDate(s) {
   if (!s) return '—';
   const d = new Date(s);
@@ -3265,6 +3266,7 @@ function overviewNote(name, sheet, out) {
 
 /* read a workbook the user picked and make it the source of both views */
 async function importSheet(f, from) {
+  if (!canDo('upload')) { toast('This account can see the analysis, filter it and print it, but it cannot add a sheet.', true); return; }
   try {
     if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
     const buf = await f.arrayBuffer();
@@ -3486,7 +3488,7 @@ function anInit() {
   const dropZone = anEl('viewAnalytics');
   const isFile = ev => !!(ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') >= 0);
   ['dragenter', 'dragover'].forEach(t => dropZone.addEventListener(t, ev => {
-    if (!isFile(ev)) return;
+    if (!canDo('upload') || !isFile(ev)) return;
     ev.preventDefault();
     anEl('anBar').classList.add('drop');
   }));
@@ -3497,6 +3499,7 @@ function anInit() {
   dropZone.addEventListener('drop', ev => {
     const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
     if (!f) return;
+    if (!canDo('upload')) { ev.preventDefault(); anEl('anBar').classList.remove('drop'); toast('This account can see the analysis, filter it and print it, but it cannot add a sheet.', true); return; }
     ev.preventDefault();
     anEl('anBar').classList.remove('drop');
     importSheet(f, 'analytics');
