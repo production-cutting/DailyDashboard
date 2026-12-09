@@ -201,7 +201,6 @@ input,select{font:inherit;color:inherit}
 .who .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .who .n{font-size:12px;font-weight:600;line-height:1.15}
 .who .n .who-t{font-weight:500;font-size:11px;color:var(--mut);margin-inline-start:6px}
-.who .r{font-size:10.5px;color:var(--dim)}
 
 /* ---------- page ---------- */
 main{padding:18px 22px 44px;max-width:1560px}
@@ -1044,7 +1043,6 @@ html[data-font="mono"] select,html[data-font="mono"] textarea{
   .top{position:static;padding:0 2mm 6px 0;background:transparent;backdrop-filter:none;gap:8px;border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:3px}
   .who{flex:0 1 auto;max-width:46%}
   .who .txt{min-width:0}
-  .who .r{white-space:normal;overflow-wrap:anywhere}
   .print-brand{display:flex;align-items:center;gap:8px;margin-right:2px}
   .print-brand .logo{width:26px;height:26px;border-radius:calc(7px * var(--rk));font-size:10.5px;box-shadow:none}
   .print-brand b{display:block;font-size:11.5px;line-height:1.15}
@@ -1052,7 +1050,6 @@ html[data-font="mono"] select,html[data-font="mono"] textarea{
   .chip{font-size:10.5px;padding:4px 9px}
   .who .av{width:24px;height:24px;font-size:10px}
   .who .n{font-size:10.5px}
-  .who .r{font-size:9px}
   main{padding:0;max-width:none}
   .phead{margin:9px 0 10px}
   .eyebrow{font-size:10px;margin-bottom:3px}
@@ -1352,7 +1349,6 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <div class="av" id="whoAv" aria-hidden="true"></div>
         <div class="txt">
           <div class="n" id="whoName">Mahmoud<span class="who-t" id="whoTitle" hidden></span></div>
-          <div class="r" id="whoRole">Cutting</div>
         </div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;opacity:.65;flex:0 0 auto"><path d="m6 9 6 6 6-6"/></svg>
         <div class="umenu" id="uMenu" role="menu">
@@ -2824,8 +2820,6 @@ async function boot() {
   }
   const hr = new Date().getHours();
   $('greet').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}, Mahmoud`;
-  const recs = [...new Set(ENTRIES.map(e => e.rec))], svs = [...new Set(ENTRIES.map(e => e.sv))];
-  $('whoRole').textContent = `${svs.length ? 'S.V ' + svs.join(', ') : 'Cutting'} · shift ${[...new Set(ENTRIES.map(e => e.shift))].join(', ')}`;
   render();
 
   const q = $('q');
