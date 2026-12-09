@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210t">
+<meta name="build" content="20261210u">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1380,6 +1381,18 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 .dterr{color:var(--ac);font-size:11.5px;font-weight:500}
 tfoot td{background:var(--soft);color:var(--tx);font-weight:700;border-top:2px solid var(--line2);text-align:right;padding:7px 10px}
+#netRows td.netmodel{cursor:pointer}
+#netRows td.netmodel .car{display:inline-block;width:11px;color:var(--tx3);transition:transform .16s ease}
+#netRows td.netmodel.open .car{transform:rotate(90deg)}
+tr.netdet-row>td{padding:0 0 6px;background:var(--soft)}
+table.netdet{width:100%;border-collapse:separate;border-spacing:0;font-size:11.6px}
+table.netdet th,table.netdet td{padding:5px 10px;text-align:right;white-space:nowrap;color:var(--tx2)}
+table.netdet thead th{font-size:10.3px;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+table.netdet tbody th{text-align:left;font-weight:600;color:var(--tx3)}
+table.netdet td.tot,table.netdet th.tot{font-weight:700;color:var(--tx);border-left:1px solid var(--line2)}
+table.netdet td.neg{color:var(--ac);font-weight:600}
+table.netdet td.pos{color:var(--ok,#2f9e6b)}
+.netdet-empty{padding:8px 12px;color:var(--tx3);font-size:11.6px}
 tfoot td:first-child{text-align:left}
 .noplan{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
 #ovType,#rType{width:186px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
@@ -1395,8 +1408,8 @@ tfoot td:first-child{text-align:left}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210t"></script>
-<script src="sheet-core.js?v=20261210t"></script>
+<script src="i18n.js?v=20261210u"></script>
+<script src="sheet-core.js?v=20261210u"></script>
 </head>
 <body>
 <div id="gate">
@@ -1474,7 +1487,8 @@ tfoot td:first-child{text-align:left}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210t</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210u</div>
+
 
 
 
@@ -5544,6 +5558,60 @@ function recPlanHtml() {
 
 /* the total row stays on screen under the scrolling table: a bar that copies the
    table's own column widths, so every figure sits under the column it totals */
+
+/* A model's own block, the way the sheet has it: the size columns across, the
+   Net / 105% / Cutting / Balance / Percentage lines down, and the model's Total
+   in the right-hand column. Built from the same netCalc row the table shows, so
+   the two cannot disagree. */
+const NET_SIZE_ORDER = ['XXS','XS','S','M','L','XL','2XL','3XL','4XL','5XL','6XL','12-13','13-14','9-12'];
+function netDetailHtml(x) {
+  const keys = [...new Set([...Object.keys(x.netSizes || {}), ...Object.keys(x.cutSizes || {})])]
+    .filter(k => (Number(x.netSizes[k]) || 0) > 0 || (Number(x.cutSizes[k]) || 0) > 0)
+    .sort((a, b) => {
+      const ia = NET_SIZE_ORDER.indexOf(a), ib = NET_SIZE_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+  if (!keys.length) return '<div class="netdet-empty">This model has no size figures in the model table or in the sheet.</div>';
+  const net = keys.map(k => Number(x.netSizes[k]) || 0);
+  const p105 = net.map(v => Math.round(v * 1.05));
+  const cut = keys.map(k => Number(x.cutSizes[k]) || 0);
+  const bal = cut.map((c, i) => c - p105[i]);
+  const pct = cut.map((c, i) => net[i] ? (c / net[i] * 100).toFixed(1) + '%' : '—');
+  const tot = arr => arr.reduce((a, b) => a + b, 0);
+  /* the Total column follows the row in the table above it: 105% of the whole
+     model, and the balance as that minus the cutting, so the block and the table
+     row always print the same five figures */
+  const totNet = tot(net), totCut = tot(cut);
+  const tot105 = totNet + Math.round(totNet * 0.05);
+  const totBal = totCut - tot105;
+  const totPct = totNet ? (totCut / totNet * 100).toFixed(1) + '%' : '—';
+  const line = (label, cells, total) => '<tr><th>' + label + '</th>'
+    + cells.map(c => '<td>' + c + '</td>').join('') + '<td class="tot">' + total + '</td></tr>';
+  const signed = v => '<td class="' + (v < 0 ? 'neg' : (v > 0 ? 'pos' : '')) + '">' + fmt(v) + '</td>';
+  return '<table class="netdet"><thead><tr><th>Size</th>'
+    + keys.map(k => '<th>' + esc(k) + '</th>').join('') + '<th class="tot">Total</th></tr></thead><tbody>'
+    + line('Net', net.map(v => fmt(v)), fmt(totNet))
+    + line('105%', p105.map(v => fmt(v)), fmt(tot105))
+    + line('Cutting, all days', cut.map(v => fmt(v)), fmt(totCut))
+    + '<tr><th>Balance</th>' + bal.map(signed).join('') + '<td class="tot ' + (totBal < 0 ? 'neg' : '') + '">' + fmt(totBal) + '</td></tr>'
+    + line('Percentage', pct, totPct)
+    + '</tbody></table>';
+}
+
+/* the model cell opens and closes its block; one block open at a time */
+let NET_LIST = [];
+function netToggleModel(td) {
+  const tr = td.parentElement;
+  const next = tr.nextElementSibling;
+  if (next && next.classList.contains('netdet-row')) { next.remove(); td.classList.remove('open'); return; }
+  const x = NET_LIST.find(z => String(z.model) === td.dataset.model);
+  if (!x) return;
+  const det = document.createElement('tr');
+  det.className = 'netdet-row';
+  det.innerHTML = '<td colspan="8">' + netDetailHtml(x) + '</td>';
+  tr.after(det);
+  td.classList.add('open');
+}
 function renderNetBlock(rows) {
   const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
   if (!sec || !tb) return;
@@ -5559,7 +5627,7 @@ function renderNetBlock(rows) {
   const rdays = [...new Set(rows.map(x => x.date).filter(Boolean))].sort();
   const when = rdays.length > 1 ? 'in these ' + rdays.length + ' days' : (rdays.length ? 'on ' + anDayLong(rdays[0]) : 'this day');
   tb.innerHTML = r.list.map(x => '<tr>'
-    + '<td>' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + poTag(x.model) + '</td>'
+    + '<td class="netmodel" data-model="' + esc(String(x.model)) + '"><span class="car">\u25b8</span> ' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + poTag(x.model) + '</td>'
     + (x.net == null
         ? '<td class="r"><span class="noplan">no plan</span></td><td class="r">—</td><td class="r">—</td>'
         : '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>')
@@ -5568,6 +5636,7 @@ function renderNetBlock(rows) {
     + '<td class="r" style="' + (x.balAll != null && x.balAll < 0 ? 'color:var(--ac);font-weight:600' : '') + '">' + (x.balAll != null ? f(x.balAll) : '—') + '</td>'
     + '<td class="r">' + ratio(x.ratioAll) + '</td>'
     + '</tr>').join('');
+  NET_LIST = r.list;
   const cells = ['Total',
     f(r.totAll.net), f(r.totAll.allow), f(r.totAll.need), f(r.totAll.cut), f(r.totAll.cutAll), f(r.totAll.bal),
     ratio(r.totAll.net ? r.totAll.cutAll / r.totAll.net : null)];
@@ -5581,6 +5650,10 @@ function renderNetBlock(rows) {
       + '"Cut, all days" is every row in the sheet for that model, and the balance and Cut / Net are taken from it, so they do not move when the date changes.'
       + (r.noNet ? ' ' + r.noNet + ' model' + (r.noNet === 1 ? ' has' : 's have') + ' no row in that table, so their Net is unknown.' : '')
       + ' The total covers only the models this range cut.';
+  }
+  if (!tb.dataset.wired) {
+    tb.dataset.wired = '1';
+    tb.addEventListener('click', ev => { const td = ev.target.closest('td.netmodel'); if (td) netToggleModel(td); });
   }
   sec.hidden = false;
   /* clip on a whole row so the list never ends with half a model showing */
@@ -5766,7 +5839,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210t'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210u'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 

@@ -271,9 +271,10 @@ function netCalc(entries, nets, allEntries) {
       ratio = r.net ? r.cut / r.net : null;
       bal = Math.round(r.cut) - need;
     }
-    let cutAll = null, balAll = null, ratioAll = null;
+    let cutAll = null, balAll = null, ratioAll = null, aSizes = {};
     if (allEntries) {
       const a = allMap.get(normModel(r.model)) || { qty: 0, sizes: {} };
+      aSizes = a.sizes || {};
       cutAll = a.qty;
       if (r.net != null) {
         ratioAll = r.net ? cutAll / r.net : null;
@@ -283,7 +284,9 @@ function netCalc(entries, nets, allEntries) {
       }
     }
     return { model: r.model, net: r.net, allow: allow, need: need, cut: r.cut, bal: bal, ratio: ratio,
-      cutAll: cutAll, balAll: balAll, ratioAll: ratioAll };
+      cutAll: cutAll, balAll: balAll, ratioAll: ratioAll,
+      /* per size, for the model's own block: the plan and every row in the sheet */
+      netSizes: r.netSizes || {}, cutSizes: aSizes };
   });
   list.sort((a, b) => (b.cut - a.cut) || ((b.net || 0) - (a.net || 0)) || String(a.model).localeCompare(String(b.model)));
   /* the Net of a model the day did not cut at all would swamp a day's balance,
