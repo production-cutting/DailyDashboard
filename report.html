@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209v">
+<meta name="build" content="20261209w">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -158,6 +159,10 @@ ul.find b{font-weight:650}
 .sheet .btn{font:inherit;font-size:12.5px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .sheet .btn:hover{border-color:var(--ac)}
 .chips{font-size:12px;color:var(--muted);margin:0 0 18px;line-height:1.5}
+.rpair{display:flex;align-items:flex-end;gap:6px}
+.rto{font-size:12px;color:var(--muted);padding:0 0 8px}
+#rAll.on{border-color:var(--ac);color:var(--ac);font-weight:600}
+.rnote{font-size:12px;color:var(--muted);align-self:center;padding-bottom:2px}
 .loading{color:var(--muted);font-size:14px;padding:16px 0}
 .errbox{border:1px solid #f5c9c5;background:#fdeceb;color:#a3271b;border-radius:10px;padding:14px 16px;font-size:13.5px}
 @media (max-width:640px){.ctl{flex:1 1 44%}.ctl select{max-width:100%}}
@@ -208,8 +213,8 @@ ul.find b{font-weight:650}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
-<script src="i18n.js?v=20261209v"></script>
-<script src="sheet-core.js?v=20261209v"></script>
+<script src="i18n.js?v=20261209w"></script>
+<script src="sheet-core.js?v=20261209w"></script>
 </head>
 <body>
 
@@ -492,7 +497,9 @@ async function repLoad() {
     const days = [...new Set(imp.rows.map(r => String(r[20] || '')).filter(Boolean))].sort();
     if (!days.length) throw new Error('the sheet you imported has no date column');
     REP.days = days;
-    if (!REP.f.days.size) REP.f.days = new Set([days[days.length - 1]]);
+    /* the first open lands on the latest day; once a range has been chosen,
+       an empty day set means every day and must stay that way */
+    if (REP.mode === 'dash' && !REP.f.days.size) REP.f.days = new Set([days[days.length - 1]]);
     let want = REP.f.days.size ? [...REP.f.days].filter(x => days.includes(x)) : days.slice();
     if (!want.length) want = [days[days.length - 1]];
     REP.days.forEach(dt => {
@@ -608,20 +615,57 @@ const chipsText = () => {
   R_DIMS.forEach(d => {
     const s = REP.f[d.k];
     if (!s.size) return;
+    if (d.k === 'days' && s.size > 2) {
+      const dd = [...s].sort();
+      parts.push(tt(d.label) + ': ' + dayLong(dd[0]) + ' \u2013 ' + dayLong(dd[dd.length - 1]) + ' (' + dd.length + ' days)');
+      return;
+    }
     const vals = [...s].map(v => (d.k === 'days' ? dayLong(v) : v));
     const shown = vals.length > 2 ? vals.slice(0, 2).join(', ') + ' +' + (vals.length - 2) : vals.join(', ');
     parts.push(tt(d.label) + ': ' + shown);
   });
   return parts.length ? parts.join('  ·  ') : T('rep.nofilter');
 };
+/* the range the report is showing: from-day, to-day, or every day. The day set
+   in REP.f.days is the one source of truth, so the control, the URL and every
+   section always agree */
+function repRange() {
+  const sel = [...REP.f.days].filter(d => REP.days.includes(d)).sort();
+  const first = REP.days[0] || '', last = REP.days[REP.days.length - 1] || '';
+  const allOn = !sel.length || (sel.length === REP.days.length && REP.days.length > 1);
+  return { allOn, from: allOn ? first : sel[0], to: allOn ? last : sel[sel.length - 1], sel };
+}
+function repSetRange(from, to) {
+  if (!REP.days.length) return;
+  const a = REP.days.includes(from) ? from : REP.days[0];
+  let b = REP.days.includes(to) ? to : REP.days[REP.days.length - 1];
+  if (b < a) b = a;
+  REP.f.days = new Set(REP.days.filter(d => d >= a && d <= b));
+  REP.lastRange = { from: a, to: b };
+}
+function repRangeNote(R) {
+  if (!REP.days.length) return '';
+  if (R.allOn) return tt('All days') + ' \u00b7 ' + REP.days.length + ' ' + tt('days');
+  if (R.from === R.to) return dayLong(R.from);
+  return dayLong(R.from) + ' \u2013 ' + dayLong(R.to) + ' \u00b7 ' + R.sel.length + ' ' + tt('days');
+}
 function ctrlsHtml() {
   const one = k => (REP.f[k].size === 1 ? [...REP.f[k]][0] : '');
   const opt = (v, label, sel) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(label)}</option>`;
-  const days = REP.days.slice().reverse().map(d => opt(d, dayLong(d), one('days'))).join('');
+  const R = repRange();
+  const days = REP.days.slice().reverse().map(d => opt(d, dayLong(d), '')).join('');
   const dests = [...new Set(REP.rows.map(e => e.dest))].sort().map(v => opt(v, v, one('dests'))).join('');
   const projs = [...new Set(REP.rows.map(e => e.project))].sort().map(v => opt(v, v, one('projects'))).join('');
   return `<div class="ctrls noprint">
-    <label class="ctl"><span>${tt('Day')}</span><select id="rDay">${opt('', tt('All days'), one('days'))}${days}</select></label>
+    <div class="ctl"><span>${tt('Days')}</span>
+      <div class="rpair">
+        <select id="rFrom"${R.allOn ? ' disabled' : ''}>${days}</select>
+        <span class="rto">${tt('to')}</span>
+        <select id="rTo"${R.allOn ? ' disabled' : ''}>${days}</select>
+        <button class="btn${R.allOn ? ' on' : ''}" id="rAll">${R.allOn ? tt('All days') + ' \u00b7 on' : tt('All days')}</button>
+        <span class="rnote" id="rNote">${esc(repRangeNote(R))}</span>
+      </div>
+    </div>
     <label class="ctl"><span>${tt('Destination')}</span><select id="rDest">${opt('', tt('All'), one('dests'))}${dests}</select></label>
     <label class="ctl"><span>${tt('Project')}</span><select id="rProj">${opt('', tt('All'), one('projects'))}${projs}</select></label>
     <div class="sp"></div>
@@ -642,7 +686,7 @@ const layList = a => {
 
 /* the planned quantity per model, the 5% on it, this day's cut, and the balance.
    Same calculation as the dashboard, from the same saved sheet. */
-function netSection(rows) {
+function netSection(rows, multi) {
   if (!REP.nets || !REP.nets.rows || !REP.nets.rows.length) return '';
   const r = netCalc(rows, REP.nets);
   const f = v => (v == null || isNaN(v)) ? '—' : fmt(Math.round(v));
@@ -650,10 +694,10 @@ function netSection(rows) {
      is formatted directly: 0.5287 must read 52.9%, not 5287.1% */
   const ratio = v => (v == null || !isFinite(v)) ? '—' : (v * 100).toFixed(1) + '%';
   const body = r.list.map(x => `<tr>${td(esc((REP.nets.names && REP.nets.names[normModel(x.model)]) || x.model))}${td(f(x.net), 1)}${td(f(x.allow), 1)}${td(f(x.need), 1)}${td(f(x.cut), 1)}${td(x.cut > 0 ? f(x.bal) : '—', 1)}${td(ratio(x.ratio), 1)}</tr>`).join('');
-  const tot = `<tr class="tot">${td(esc(tt('Total')) + ', the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut this day')}${td(f(r.tot.net), 1)}${td(f(r.tot.allow), 1)}${td(f(r.tot.need), 1)}${td(f(r.tot.cut), 1)}${td(f(r.tot.bal), 1)}${td(ratio(r.tot.net ? r.tot.cut / r.tot.net : null), 1)}</tr>`;
+  const tot = `<tr class="tot">${td(esc(tt('Total')) + ', the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' ' + esc(multi ? 'cut in the days in view' : 'cut this day'))}${td(f(r.tot.net), 1)}${td(f(r.tot.allow), 1)}${td(f(r.tot.need), 1)}${td(f(r.tot.cut), 1)}${td(f(r.tot.bal), 1)}${td(ratio(r.tot.net ? r.tot.cut / r.tot.net : null), 1)}</tr>`;
   return `<div class="netsec"><h3>${esc(tt('Net, the 5% and the balance, per model'))}</h3>
-    <p class="lead">${esc('Net is the planned quantity for each model from the sheet\u2019s model table ("' + (REP.nets.sheet || 'Project') + '"); it is not per day. The cut is this day\u2019s rows, so the balance moves with the day.')}</p>
-    ${table(th('Model') + th('Net', 1) + th('5%', 1) + th('Net + 5%', 1) + th('Cut this day', 1) + th('Balance', 1) + th('Cut / Net', 1), body + tot, 'tight')}
+    <p class="lead">${esc('Net is the planned quantity for each model from the sheet\u2019s model table ("' + (REP.nets.sheet || 'Project') + '"); it is not per day. The cut is the rows of ' + (multi ? 'the days in view, so the balance moves with the range' : 'this day, so the balance moves with the day') + '.')}</p>
+    ${table(th('Model') + th('Net', 1) + th('5%', 1) + th('Net + 5%', 1) + th(multi ? 'Cut in range' : 'Cut this day', 1) + th('Balance', 1) + th('Cut / Net', 1), body + tot, 'tight')}
     ${r.noNet ? `<p class="cap">${esc(r.noNet + ' model' + (r.noNet === 1 ? ' has' : 's have') + ' no row in that table, so their Net is unknown and is left out of the totals.')}</p>` : ''}</div>`;
 }
 
@@ -667,7 +711,8 @@ function repRender() {
     bindCtrls(); return;
   }
   const S = repStats(rows);
-  const n = S.rows.length, total = S.total, single = S.dates.length === 1;
+  const n = S.rows.length, total = S.total, single = S.dates.length === 1, multi = !single;
+  const dword = multi ? 'the days in view' : 'this day';
   const d0 = S.dates[0] || '', dN = S.dates[S.dates.length - 1] || '';
   const dateLong = single ? dayLong(d0) : dayLong(d0) + ' – ' + dayLong(dN);
   const title = single ? T('rep.title1', dateLong) : T('rep.titleN', S.dates.length);
@@ -800,7 +845,7 @@ function repRender() {
       <div class="kpi"><b>${fmt(Math.round(total / n))}</b><span>${esc(tt('pcs / laying'))}</span></div>
     </div>
     <section>
-      <h2><span class="n">1</span>${esc(tt('Where the day went'))}</h2>
+      <h2><span class="n">1</span>${esc(tt(multi ? 'Where the days went' : 'Where the day went'))}</h2>
       <p class="lead">${esc(lead1)}</p>
       ${hbars(de.map(d => ({ label: d.key, val: d.qty, note: fmt(d.qty) + ' pcs' })))}
       ${table(th('Destination') + th('Entries', 1) + th('Pieces', 1) + th('Share', 1) + th('Avg per entry', 1), t1)}
@@ -833,12 +878,12 @@ function repRender() {
         <div class="kpi"><b>${fmt(pNet)}</b><span>${esc(tt('Net, whole project'))}</span></div>
         <div class="kpi"><b>${fmt(pAllow)}</b><span>${esc(tt('5% of the Net'))}</span></div>
         <div class="kpi"><b>${fmt(pCut)}</b><span>${esc(tt('cut, all days'))}</span></div>
-        <div class="kpi"><b>${fmt(pToday)}</b><span>${esc(tt('cut today'))}</span></div>
+        <div class="kpi"><b>${fmt(pToday)}</b><span>${esc(tt(multi ? 'cut in range' : 'cut today'))}</span></div>
       </div>
-      ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Recorded', 1) + th('Net', 1) + th('5%', 1) + th('Cut, all days', 1) + th('Cut today', 1), t5, 'tight')}
+      ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Recorded', 1) + th('Net', 1) + th('5%', 1) + th('Cut, all days', 1) + th(multi ? 'Cut in range' : 'Cut today', 1), t5, 'tight')}
       <p class="cap">${esc(rows.length > CAP5 ? T('rep.cap.qtyCap', CAP5, n) : '')}</p>
-      <div class="note">${esc(tt('Net is the project\u2019s planned quantity from the sheet\u2019s model table, the 100%. The 5% is that figure times 5%. Cut, all days, is everything the whole sheet records for the project; Cut today is what this day records for it. Recorded is this line\u2019s own quantity.'))}</div>
-      ${netSection(rows)}
+      <div class="note">${esc(tt('Net is the project\u2019s planned quantity from the sheet\u2019s model table, the 100%. The 5% is that figure times 5%. Cut, all days, is everything the whole sheet records for the project; ' + (multi ? 'Cut in range is what the days in view record for it' : 'Cut today is what this day records for it') + '. Recorded is this line\u2019s own quantity.'))}</div>
+      ${netSection(rows, multi)}
     </section>
     <section>
       <h2><span class="n">6</span>${esc(tt('What the numbers say'))}</h2>
@@ -850,7 +895,7 @@ function repRender() {
       ${note ? `<div class="note">${esc(note)}</div>` : ''}
     </section>
     <section>
-      <h2><span class="n">8</span>${esc(tt('Every entry of the day'))}</h2>
+      <h2><span class="n">8</span>${esc(tt(multi ? 'Every entry of the days in view' : 'Every entry of the day'))}</h2>
       <p class="lead">${esc(rows.length > CAP ? T('rep.entriesCap', CAP, n) : T('rep.entriesAll', n))}</p>
       ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Pieces', 1) + th('Sent to') + th('Sizes', 1), t7, 'tight')}
     </section>
@@ -876,7 +921,22 @@ function bindCtrls() {
       repUpdate();
     });
   };
-  on('rDay', 'days'); on('rDest', 'dests'); on('rProj', 'projects');
+  on('rDest', 'dests'); on('rProj', 'projects');
+  const R = repRange();
+  const from = document.getElementById('rFrom'), to = document.getElementById('rTo'), all = document.getElementById('rAll');
+  if (from) { from.value = R.from; from.addEventListener('change', () => { repSetRange(from.value, (to && to.value) || R.to); repWriteUrl(); repUpdate(); }); }
+  if (to) { to.value = R.to; to.addEventListener('change', () => { repSetRange((from && from.value) || R.from, to.value); repWriteUrl(); repUpdate(); }); }
+  if (all) all.addEventListener('click', () => {
+    if (R.allOn) {
+      const lr = REP.lastRange;
+      const last = REP.days[REP.days.length - 1] || '';
+      if (lr && !(lr.from === REP.days[0] && lr.to === last)) repSetRange(lr.from, lr.to);
+      else repSetRange(last, last);
+    } else {
+      REP.f.days.clear();
+    }
+    repWriteUrl(); repUpdate();
+  });
   const c = document.getElementById('rClear');
   if (c) c.addEventListener('click', () => {
     R_DIMS.forEach(d => REP.f[d.k].clear());
@@ -899,7 +959,8 @@ async function repBoot() {
 boot();
 </script>
 </body>
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209v</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209w</div>
+
 
 
 
