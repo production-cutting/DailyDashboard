@@ -797,7 +797,9 @@ html[data-style="neon"] #neonSky{display:block}
     radial-gradient(1.4px 1.4px at 47% 55%,rgba(255,255,255,.34),transparent),
     radial-gradient(1px 1px at 26% 66%,rgba(255,255,255,.4),transparent),
     radial-gradient(1.6px 1.6px at 78% 30%,rgba(255,255,255,.3),transparent),
-    radial-gradient(1.1px 1.1px at 68% 88%,rgba(255,255,255,.36),transparent);
+    radial-gradient(1.1px 1.1px at 68% 88%,rgba(255,255,255,.36),transparent),
+    radial-gradient(2.2px 2.2px at 15% 78%,color-mix(in srgb,var(--ac) 55%,#fff) 0,rgba(255,255,255,.35) 45%,transparent),
+    radial-gradient(2px 2px at 86% 52%,color-mix(in srgb,var(--ac) 40%,#fff) 0,rgba(255,255,255,.3) 45%,transparent);
   background-size:320px 320px;
   opacity:.72;
 }
@@ -856,6 +858,7 @@ body:not(.authed){
   --topbg:rgba(3,7,12,.9);--scrim:rgba(0,0,0,.66);
   color-scheme:dark;
   background:
+    radial-gradient(680px 440px at 50% 48%,color-mix(in srgb,var(--ac) 9%,transparent),transparent 72%),
     radial-gradient(900px 460px at 50% -10%,color-mix(in srgb,var(--ac) 12%,transparent),transparent 62%),
     repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),
     var(--bg);
@@ -879,8 +882,19 @@ body:not(.authed) .gate-card{
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 12%,transparent),0 30px 80px -34px var(--sh-strong),0 0 46px -22px var(--ac);
 }
 body:not(.authed) .gate-word b{text-shadow:0 0 16px color-mix(in srgb,var(--ac) 60%,transparent)}
-.term.gate-term{display:block;margin:14px 0 0;font-size:10.5px;line-height:1.5;padding:7px 9px;background:color-mix(in srgb,var(--panel2) 80%,transparent)}
-@media print{#neonSky,.term{display:none !important}}
+/* the sign-in terminal sits below the card as its own little window */
+.term-win{display:none;width:min(396px,100%);background:color-mix(in srgb,var(--panel) 96%,#000);border:1px solid var(--line);border-radius:calc(12px * var(--rk));overflow:hidden;box-shadow:0 20px 46px -30px #000,0 0 34px -20px var(--ac)}
+body:not(.authed) .term-win{display:block}
+body:not(.authed) #gate{flex-direction:column;gap:12px}
+.tw-bar{display:flex;gap:5px;padding:7px 9px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 70%,transparent)}
+.tw-bar i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ac) 45%,var(--line))}
+.tw-bar i:first-child{background:color-mix(in srgb,#ff5f57 72%,var(--panel))}
+.tw-bar i:nth-child(2){background:color-mix(in srgb,#febc2e 72%,var(--panel))}
+.tw-bar i:nth-child(3){background:color-mix(in srgb,#28c840 72%,var(--panel))}
+.term.gate-term{display:block;margin:0;font-size:10.5px;line-height:1.55;padding:9px 11px;background:transparent;border:0;border-radius:0;box-shadow:none}
+#neonSky .orbit b:nth-child(2){right:auto;left:-3px}
+body:not(.authed) #neonSky .orbit b:nth-child(2){left:-3px}
+@media print{#neonSky,.term,.term-win{display:none !important}}
 @media (prefers-reduced-motion:reduce){#neonSky .sky-l,#neonSky .orbit,.term .cur,body:not(.authed) .gate-card{animation:none !important}}
 @media print{
   html[data-style] .card,html[data-style] .kpi,html[data-style] .ecard,html[data-style] .an-card,
@@ -1233,9 +1247,9 @@ table.us .uu{color:var(--mut);font-size:11.5px}
     <p class="gate-alt" id="gateForgotWrap" hidden><button type="button" id="gateForgot">Forgot your password?</button></p>
     <p class="gate-alt" id="gateSignupWrap" hidden><button type="button" id="gateSignup">Create an account</button></p>
     <p class="gate-alt" id="gateBackWrap" hidden><button type="button" id="gateBack">Back to sign in</button></p>
-    <div class="term gate-term" id="gateTerm" aria-hidden="true" data-i18n-skip></div>
     <p class="gate-foot">Cutting Production dashboard</p>
   </form>
+  <div class="term-win" id="gateWin" aria-hidden="true"><div class="tw-bar"><i></i><i></i><i></i></div><div class="term gate-term" id="gateTerm" data-i18n-skip></div></div>
 </div>
 <div class="scrim" id="scrim"></div>
 <div class="app">
@@ -5080,7 +5094,7 @@ function neonTerm(force) {
 function gateTerm() {
   const el = document.getElementById('gateTerm');
   if (!el || el.textContent) return;
-  const full = ['$ cutting-production --signin', 'awaiting credentials'];
+  const full = ['$ cutting-production --signin', '  [SECURE] handshake ok', '  awaiting credentials'];
   const text = full.join('\n');
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still) { el.textContent = text; return; }
