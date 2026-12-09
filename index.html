@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209m">
+<meta name="build" content="20261209n">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1310,8 +1311,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209m"></script>
-<script src="sheet-core.js?v=20261209m"></script>
+<script src="i18n.js?v=20261209n"></script>
+<script src="sheet-core.js?v=20261209n"></script>
 </head>
 <body>
 <div id="gate">
@@ -1388,7 +1389,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209m</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209n</div>
+
 
 
 
@@ -1478,6 +1480,10 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <button class="btn" id="exportBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
             Export to Excel
+          </button>
+          <button class="btn" id="exportNetBtn" title="The dashboard's own workbook: the day in view, its details and the Net by model">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Net &amp; details
           </button>
           <button class="btn pri" id="importBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 17V5"/><path d="m7 9 5-5 5 5"/><path d="M5 21h14"/></svg>
@@ -2055,7 +2061,7 @@ function applyUser() {
   if ($('uMenuSub')) $('uMenuSub').textContent = '@' + u.username + ' · ' + (ROLE_LABEL[u.role] || u.role) + (canDo('upload') ? '' : ' · view only');
   const admin = canDo('users'), exp = canDo('export'), up = canDo('upload');
   ddShow($('navUsers'), admin); ddShow($('navUsersGl'), admin); ddShow($('uMenuUsers'), admin);
-  ddShow($('exportBtn'), exp); ddShow($('anExportBtn'), exp);
+  ddShow($('exportBtn'), exp); ddShow($('anExportBtn'), exp); ddShow($('exportNetBtn'), exp);
   ddShow($('importBtn'), up); ddShow($('anUploadBtn'), up);
   ddShow($('anSrcChange'), up);
 }
@@ -3168,6 +3174,7 @@ async function boot(hasImport) {
   }));
 
   $('exportBtn').onclick = () => exportWorkbook();
+  { const eb = $('exportNetBtn'); if (eb) eb.onclick = () => exportBuiltWorkbook(); }
 
   $('importBtn').onclick = () => $('fileInput').click();
   $('fileInput').addEventListener('change', async ev => {
@@ -3710,6 +3717,96 @@ function xlEnsureLibs() {
 }
 async function exportWorkbook() {
   const btn = $('exportBtn');
+  /* the sheet he gave us, exactly as he gave it: same workbook, same sheets, same
+     columns in the same order, same header, same rows, same widths, same formats.
+     Nothing is rebuilt, so there is nothing to differ. */
+  if (ORIG && ORIG.bytes && IMPORT_ACTIVE) {
+    const nm = ORIG.name || 'sheet.xlsx';
+    const name = /\.xlsx$/i.test(nm) ? nm : nm.replace(/\.[^.]+$/, '') + '.xlsx';
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = '1';
+    const label = btn.innerHTML;
+    btn.innerHTML = 'Building\u2026';
+    btn.disabled = true;
+    let blob = new Blob([ORIG.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    let extra = '';
+    try {
+      await xlEnsureLibs();
+      blob = await xlAppendNetSheet(ORIG.bytes, ENTRIES || [], OV_DAY);
+      extra = ' \u00b7 plus one sheet, Net by model';
+    } catch (err) {
+      extra = ' \u00b7 the Net sheet could not be added, the copy is still exact';
+    }
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 20000);
+    btn.innerHTML = label; btn.disabled = false; delete btn.dataset.busy;
+    toast('Saved ' + name + ' \u00b7 your own sheet, unchanged' + extra);
+    return;
+  }
+  return exportBuiltWorkbook();
+}
+/* Add one sheet to HIS workbook without rewriting any of it: the original parts
+   are carried over as they are and only the three indexes are patched, so every
+   column, header, row, width and format of his own sheets stays exactly his. */
+async function xlAppendNetSheet(buf, dayRows, day) {
+  if (!window.JSZip) throw new Error('JSZip missing');
+  const escX = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const calc = netCalc(dayRows, NETS);
+  const f = n => (n == null || isNaN(n)) ? '' : Math.round(n);
+  const pct = v => (v == null || !isFinite(v)) ? '' : (v * 100).toFixed(1) + '%';
+  const rows = [
+    ['Net by model', 'cut for ' + (day ? anDayLong(day) : 'the day in view')],
+    ['Model', 'Net', '5%', 'Net + 5%', 'Cut this day', 'Balance', 'Cut / Net']
+  ];
+  calc.list.forEach(x => rows.push([
+    (NETS.names && NETS.names[normModel(x.model)]) || x.model,
+    f(x.net), f(x.allow), f(x.need), f(x.cut), x.cut > 0 ? f(x.bal) : '', pct(x.ratio)
+  ]));
+  rows.push(['Total, the ' + calc.cutModels + ' model' + (calc.cutModels === 1 ? '' : 's') + ' cut this day',
+    f(calc.tot.net), f(calc.tot.allow), f(calc.tot.need), f(calc.tot.cut), f(calc.tot.bal),
+    pct(calc.tot.net ? calc.tot.cut / calc.tot.net : null)]);
+  let sx = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    + '<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="6" width="14" customWidth="1"/><col min="7" max="7" width="11" customWidth="1"/></cols>'
+    + '<sheetData>';
+  rows.forEach((r, ri) => {
+    sx += '<row r="' + (ri + 1) + '">';
+    r.forEach((v, ci) => {
+      if (v === '' || v == null) return;
+      const ref = colL(ci + 1) + (ri + 1);
+      sx += (typeof v === 'number')
+        ? '<c r="' + ref + '"><v>' + v + '</v></c>'
+        : '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + escX(v) + '</t></is></c>';
+    });
+    sx += '</row>';
+  });
+  sx += '</sheetData></worksheet>';
+  const zip = await JSZip.loadAsync(buf);
+  let maxN = 0, maxId = 0;
+  Object.keys(zip.files).forEach(n => { const m = n.match(/^xl\/worksheets\/sheet(\d+)\.xml$/); if (m) maxN = Math.max(maxN, Number(m[1])); });
+  const wbx = await zip.file('xl/workbook.xml').async('string');
+  (wbx.match(/sheetId="(\d+)"/g) || []).forEach(m => { maxId = Math.max(maxId, Number(m.replace(/\D/g, ''))); });
+  const relsPath = 'xl/_rels/workbook.xml.rels';
+  const rels = await zip.file(relsPath).async('string');
+  let maxRid = 0;
+  (rels.match(/Id="rId(\d+)"/g) || []).forEach(m => { maxRid = Math.max(maxRid, Number(m.replace(/\D/g, ''))); });
+  const rid = 'rId' + (maxRid + 1), sid = maxId + 1, part = 'xl/worksheets/sheet' + (maxN + 1) + '.xml';
+  const ct = await zip.file('[Content_Types].xml').async('string');
+  if (wbx.indexOf('</sheets>') < 0 || rels.indexOf('</Relationships>') < 0 || ct.indexOf('</Types>') < 0) throw new Error('workbook layout not recognised');
+  zip.file('xl/workbook.xml', wbx.replace('</sheets>', '<sheet name="Net by model" sheetId="' + sid + '" r:id="' + rid + '"/></sheets>'));
+  zip.file(relsPath, rels.replace('</Relationships>', '<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (maxN + 1) + '.xml"/></Relationships>'));
+  zip.file('[Content_Types].xml', ct.replace('</Types>', '<Override PartName="/' + part + '" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'));
+  zip.file(part, sx);
+  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 },
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+async function exportBuiltWorkbook() {
+  const btn = $('exportBtn');
   if (btn.dataset.busy) return;
   const rows = view();
   if (!rows.length) { toast('Nothing in view to export', true); return; }
@@ -3726,7 +3823,7 @@ async function exportWorkbook() {
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast(`Saved ${name} · ${rows.length} entries, ${netSheet ? 4 : 3} sheets`);
+    toast(`Saved ${name} · ${rows.length} entries, ${(NETS && NETS.rows && NETS.rows.length) ? 4 : 3} sheets`);
   } catch (err) {
     toast(err && err.message ? err.message : 'Could not build the Excel file', true);
   } finally {
@@ -4336,7 +4433,8 @@ function anSrcApplyRows(out, meta) {
   IMPORT_ACTIVE = true;
   saveImport({ name: AN.meta.name, sheet: AN.meta.sheet, rows: out.rows, days: AN.meta.days,
     matched: AN.meta.matched, missing: AN.meta.missing, positional: AN.meta.positional,
-    nets: NETS, savedAt: Date.now() });
+    nets: NETS, bytes: (ORIG && ORIG.bytes) || null, origName: ORIG ? ORIG.name : null,
+    savedAt: Date.now() });
   AN.gen++;
   AN.rows = out.rows.map(anEntry);
   AN.days = out.days.slice();
@@ -4508,6 +4606,9 @@ function anPickerApply() {
    on this device. Back to live data forgets it. */
 const IMP_DB = 'dd-import', IMP_STORE = 'sheet', IMP_KEY = 'current';
 let IMPORT_ACTIVE = false;
+/* the file he picked, kept byte for byte: the export hands back his own sheet,
+   so its columns, header, rows, widths and formatting cannot differ */
+let ORIG = null;
 function impDb() {
   return new Promise((res, rej) => {
     let r;
@@ -4539,6 +4640,7 @@ const clearImport = () => impRun('readwrite', s => s.delete(IMP_KEY)).catch(() =
 async function restoreSavedImport() {
   const rec = await readImport();
   if (!rec || !Array.isArray(rec.rows) || !rec.rows.length) { IMPORT_ACTIVE = false; return false; }
+  ORIG = rec.bytes ? { bytes: rec.bytes, name: rec.origName || rec.name || 'sheet.xlsx' } : null;
   const out = { rows: rec.rows, days: rec.days || [], matched: rec.matched || 0,
     missing: rec.missing || [], positional: !!rec.positional, nets: rec.nets || null };
   IMPORT_ACTIVE = true;
@@ -4792,7 +4894,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209m'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209n'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -4854,6 +4956,8 @@ async function importSheet(f, from) {
   if (!canDo('upload')) { toast('This account can see the analysis, filter it and print it, but it cannot add a sheet.', true); return; }
   try {
     sheetBusy(true, 5, 'Reading ' + f.name);
+    let bytes = null;
+    try { bytes = await f.arrayBuffer(); } catch (e) {}
     let res = null;
     try { res = await readSheetInWorker(f); }
     catch (e) { if (e && e.message === 'worker') res = null; else throw e; }
@@ -4862,6 +4966,7 @@ async function importSheet(f, from) {
     if (res.kind === 'profile') { anGenericShow(res.profile, f.name, res.sheet); return; }
     const out = res.out;
     if (!out || !out.rows.length) throw new Error('No data rows found in "' + res.sheet + '"');
+    ORIG = bytes && bytes.byteLength ? { bytes: bytes, name: f.name } : null;
     /* the model table comes back beside the rows; both views read it from here */
     if (res.nets && !out.nets) out.nets = res.nets;
     anGenericClear();
@@ -4896,7 +5001,7 @@ async function importSheet(f, from) {
 async function backToLive() {
   anGenericClear();
   IMPORT_ACTIVE = false;
-  IMPORT_ROWS = null; OV_DAY = ''; NETS = null;
+  IMPORT_ROWS = null; OV_DAY = ''; NETS = null; ORIG = null;
   const _nb = $('netBlock'); if (_nb) _nb.hidden = true;
   const _pb = $('projBlock'); if (_pb) _pb.hidden = true;
   const _mf = $('modelFind'); if (_mf) _mf.hidden = true;
@@ -5803,6 +5908,13 @@ function idleStart() {
 
 /* the model finder is wired here, not inside the live-data boot, so it works the
    moment a sheet is imported even if the cutting API never answers */
+/* the two export buttons must work on an imported sheet even when the live API is
+   unreachable, so their wiring lives here and not inside boot() */
+(function xlWire() {
+  const e = $('exportBtn'), n = $('exportNetBtn');
+  if (e) e.onclick = () => exportWorkbook();
+  if (n) n.onclick = () => exportBuiltWorkbook();
+})();
 (function mfWire() {
   const i = $('mfInput'), c = $('mfClear');
   if (i) i.addEventListener('input', () => { MF_Q = i.value; MF_PICK = ''; mfRender(); });
