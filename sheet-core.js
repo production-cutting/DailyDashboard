@@ -146,7 +146,7 @@ function rowsFromGrid(grid, opts) {
   const dateCol = map[DATE];
   const conv = dayConv(grid.slice(hi + 1, hi + 200).map(r => (r || [])[dateCol]));
   const body = grid.slice(hi + 1).filter(r => r && r.filter(v => v !== '' && v != null).length >= 2);
-  const rows = body.map(r => H.map((h, j) => {
+  const built = body.map(r => H.map((h, j) => {
     const k = map[j];
     let v = k >= 0 ? r[k] : '';
     if (j === DATE) return parseDay(v, conv);
@@ -158,12 +158,118 @@ function rowsFromGrid(grid, opts) {
     if (v instanceof Date) return isoFromYMD(v.getFullYear(), v.getMonth() + 1, v.getDate());
     return v == null ? '' : (typeof v === 'number' ? v : String(v).trim());
   }));
+  /* a row is an entry only when it carries something of the cut itself: a PO, a
+     quantity or a size. Sheets carry thousands of rows with a stray helper value
+     and no cutting data, and those used to be counted as entries and projects. */
+  const rows = built.filter(r => String(r[0] == null ? '' : r[0]).trim() !== ''
+    || Number(r[QTY]) > 0 || SIZE_IDX.some(j => Number(r[j]) > 0));
   const days = [...new Set(rows.map(r => r[DATE]).filter(Boolean))].sort();
   return {
     headers: H, rows, labels, map, positional, days, dateCol, conv,
     matched: map.filter(i => i >= 0).length,
     missing: H.filter((h, j) => map[j] < 0)
   };
+}
+
+/* ---------- the planned quantity per model, and the 5% against it ----------
+   A workbook usually carries a second table, one row per model, with the size
+   columns and a Qty. That Qty is the Net the cutting rows are measured against,
+   so the 5%, the balance and the ratio can be worked out for every model
+   instead of being typed by hand for one of them. */
+function normModel(s) {
+  return String(s == null ? '' : s).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+}
+function sizeKey(label) {
+  const t = String(label == null ? '' : label).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+  return t.split(' ')[0] || t;
+}
+function readNetTable(wb, skipSheet) {
+  const names = Object.keys((wb && wb.Sheets) || {});
+  let best = null;
+  for (const name of names) {
+    if (skipSheet && name === skipSheet) continue;
+    let grid;
+    try { grid = sheetGrid(wb.Sheets[name]); } catch (e) { continue; }
+    if (!grid || grid.length < 3) continue;
+    const hi = headRow(grid);
+    const labels = (grid[hi] || []).map(v => String(v == null ? '' : v).trim());
+    const keys = labels.map(headKey);
+    const projCol = keys.findIndex(k => HEAD_ALIAS[1].indexOf(k) >= 0);
+    const qtyCol = keys.findIndex(k => HEAD_ALIAS[QTY].indexOf(k) >= 0);
+    if (projCol < 0 || qtyCol < 0) continue;
+    const sizeCols = [];
+    keys.forEach((k, i) => {
+      if (i === projCol || i === qtyCol) return;
+      const lab = sizeKey(labels[i]);
+      if (lab && /^(XXS|XS|S|M|L|XL|2XL|3XL|4XL|5XL|6XL|12-13|13-14|9-12)$/.test(lab)) sizeCols.push(i);
+    });
+    if (sizeCols.length < 3) continue;
+    const rows = [];
+    for (let i = hi + 1; i < grid.length; i++) {
+      const r = grid[i] || [];
+      const model = String(r[projCol] == null ? '' : r[projCol]).replace(/\s+/g, ' ').trim();
+      if (!model) continue;
+      const qty = Number(String(r[qtyCol] == null ? '' : r[qtyCol]).replace(/,/g, ''));
+      if (!isFinite(qty) || qty <= 0) continue;
+      const sizes = {};
+      sizeCols.forEach(j => {
+        const n = Number(String(r[j] == null ? '' : r[j]).replace(/,/g, ''));
+        if (isFinite(n) && n) sizes[sizeKey(labels[j])] = n;
+      });
+      rows.push({ model: model, qty: qty, sizes: sizes });
+    }
+    if (!rows.length) continue;
+    /* one row per model is what a planned-quantity table looks like: a cutting
+       sheet also has a project and a qty column, but repeats models per laying,
+       so a table whose models are unique wins over one that repeats them */
+    const uniq = new Set(rows.map(r => normModel(r.model))).size;
+    const score = uniq / rows.length;
+    if (!best || score > best.score + 1e-9 || (Math.abs(score - best.score) < 1e-9 && rows.length > best.rows.length)) {
+      best = { sheet: name, rows: rows, score: score };
+    }
+  }
+  return best ? { sheet: best.sheet, rows: best.rows } : null;
+}
+/* Excel rounds a half away from zero; the sheet's own block does, so this does too */
+function roundHalf(x) { return (x < 0 ? -1 : 1) * Math.round(Math.abs(x)); }
+function netCalc(entries, nets) {
+  const map = new Map();
+  ((nets && nets.rows) || []).forEach(n => {
+    map.set(normModel(n.model), { model: n.model, net: n.qty, netSizes: n.sizes || {}, cut: 0, cutSizes: {} });
+  });
+  (entries || []).forEach(e => {
+    const k = normModel(e.project), q = Number(e.qty) || 0;
+    let hit = map.get(k);
+    if (!hit) { hit = { model: String(e.project == null ? '' : e.project).trim(), net: null, netSizes: {}, cut: 0, cutSizes: {} }; map.set(k, hit); }
+    hit.cut += q;
+    (e.sizes || []).forEach(sz => {
+      const sk = sizeKey(sz[0]);
+      hit.cutSizes[sk] = (hit.cutSizes[sk] || 0) + (Number(sz[1]) || 0);
+    });
+  });
+  const list = [...map.values()].map(r => {
+    let allow = null, need = null, bal = null, ratio = null;
+    if (r.net != null) {
+      allow = r.net * 0.05;
+      need = r.net + allow;
+      ratio = r.net ? r.cut / r.net : null;
+      const keys = Object.keys(r.netSizes);
+      if (keys.length) {
+        bal = 0;
+        keys.forEach(k => { bal += roundHalf((r.cutSizes[k] || 0) - r.netSizes[k] * 1.05); });
+      } else bal = roundHalf(r.cut - need);
+    }
+    return { model: r.model, net: r.net, allow: allow, need: need, cut: r.cut, bal: bal, ratio: ratio };
+  });
+  list.sort((a, b) => (b.cut - a.cut) || ((b.net || 0) - (a.net || 0)) || String(a.model).localeCompare(String(b.model)));
+  /* the Net of a model the day did not cut at all would swamp a day's balance,
+     so the total is over the models this day actually cut */
+  const tot = list.filter(r => r.cut > 0).reduce((a, r) => ({
+    net: a.net + (r.net || 0), allow: a.allow + (r.allow || 0),
+    need: a.need + (r.need || 0), cut: a.cut + r.cut, bal: a.bal + (r.bal || 0)
+  }), { net: 0, allow: 0, need: 0, cut: 0, bal: 0 });
+  return { list: list, tot: tot, cutModels: list.filter(r => r.cut > 0).length,
+    withNet: list.filter(r => r.net != null).length, noNet: list.filter(r => r.net == null).length };
 }
 
 /* ---------- a sheet that is not a cutting table ---------- */

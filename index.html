@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209e">
+<meta name="build" content="20261209f">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
@@ -1295,8 +1296,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209e"></script>
-<script src="sheet-core.js?v=20261209e"></script>
+<script src="i18n.js?v=20261209f"></script>
+<script src="sheet-core.js?v=20261209f"></script>
 </head>
 <body>
 <div id="gate">
@@ -1373,7 +1374,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209e</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209f</div>
+
 
 
       <div class="term" id="neonTerm" aria-hidden="true" data-i18n-skip></div>
@@ -1514,6 +1516,28 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <div class="rt"><span class="chip" style="font-size:11px;padding:4px 9px" id="boardCount">0 entries</span></div>
         </div>
         <div class="board" id="boardCols"></div>
+      </section>
+
+      <section id="netBlock" style="margin-top:18px" hidden>
+        <div class="card pad">
+          <div class="chd">
+            <div>
+              <h3>Net, the 5% and the balance</h3>
+              <div class="s" id="netSub">Planned quantity per model from the sheet's own model table, the 5% on top of it, what this day cut, and what is left over or short.</div>
+            </div>
+            <div class="rt"><span class="chip" style="font-size:11px;padding:4px 9px" id="netCount">0 models</span></div>
+          </div>
+          <div class="tw" style="margin-top:10px">
+            <table>
+              <thead><tr>
+                <th>Model</th><th class="r">Net</th><th class="r">5%</th><th class="r">Net + 5%</th>
+                <th class="r">Cut this day</th><th class="r">Balance</th><th class="r">Cut / Net</th>
+              </tr></thead>
+              <tbody id="netRows"></tbody>
+            </table>
+          </div>
+          <div class="foot-note" id="netNote" style="margin-top:10px"></div>
+        </div>
       </section>
 
       <div class="two" id="sizes-batches">
@@ -2972,6 +2996,7 @@ function render() {
   const all = sum(ENTRIES.map(r => r.qty));
   $('sideBar').style.width = (all ? pct(total, all) : 0) + '%';
   renderKPIs(rows);
+  renderNetBlock(rows);
   renderSplit(rows);
   renderChart(rows);
   renderBoard(rows);
@@ -4135,15 +4160,17 @@ function anSrcRender() {
 function anSrcApplyRows(out, meta) {
   if (!out.rows.length) throw new Error('No data rows found in that sheet');
   AN.src = 'file';
+  NETS = out.nets || (meta && meta.nets) || null;
   AN.meta = {
     name: meta.name, sheet: meta.sheet, rows: out.rows.length, days: out.days.slice(),
     matched: out.matched, missing: out.missing, positional: out.positional,
-    noDate: out.rows.filter(r => !r[DATE]).length
+    noDate: out.rows.filter(r => !r[DATE]).length, nets: NETS
   };
   /* the sheet stays on this device until he imports another one */
   IMPORT_ACTIVE = true;
   saveImport({ name: AN.meta.name, sheet: AN.meta.sheet, rows: out.rows, days: AN.meta.days,
-    matched: AN.meta.matched, missing: AN.meta.missing, positional: AN.meta.positional, savedAt: Date.now() });
+    matched: AN.meta.matched, missing: AN.meta.missing, positional: AN.meta.positional,
+    nets: NETS, savedAt: Date.now() });
   AN.gen++;
   AN.rows = out.rows.map(anEntry);
   AN.days = out.days.slice();
@@ -4345,7 +4372,7 @@ async function restoreSavedImport() {
   const rec = await readImport();
   if (!rec || !Array.isArray(rec.rows) || !rec.rows.length) { IMPORT_ACTIVE = false; return false; }
   const out = { rows: rec.rows, days: rec.days || [], matched: rec.matched || 0,
-    missing: rec.missing || [], positional: !!rec.positional };
+    missing: rec.missing || [], positional: !!rec.positional, nets: rec.nets || null };
   IMPORT_ACTIVE = true;
   setOverviewRows(out.rows);
   overviewNote(rec.name || 'your sheet', rec.sheet || '', out);
@@ -4355,7 +4382,7 @@ async function restoreSavedImport() {
 }
 
 /* the same rows feed the table on the overview - one cutting day at a time */
-let IMPORT_ROWS = null, OV_DAY = '', OV_DAY_LOCK = false;
+let IMPORT_ROWS = null, OV_DAY = '', OV_DAY_LOCK = false, NETS = null;
 function ovDays() {
   return [...new Set((IMPORT_ROWS || []).map(r => String(r[DATE] || '')).filter(Boolean))].sort();
 }
@@ -4385,6 +4412,36 @@ function applyOverviewDay() {
   ovDayUi(days);
   render();
   ovDayNote(days);
+}
+/* the sheet's own model table gives the Net; the cut follows the day picked */
+function renderNetBlock(rows) {
+  const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
+  if (!sec || !tb) return;
+  if (!IMPORT_ACTIVE || !NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
+  const r = netCalc(rows, NETS);
+  const f = n => (n == null || isNaN(n)) ? '—' : fmt(Math.round(n));
+  const ratio = v => (v == null || !isFinite(v)) ? '—' : p1(v * 100, 1);
+  tb.innerHTML = r.list.map(x => '<tr>'
+    + '<td>' + esc(x.model) + '</td>'
+    + '<td class="r">' + f(x.net) + '</td>'
+    + '<td class="r">' + f(x.allow) + '</td>'
+    + '<td class="r">' + f(x.need) + '</td>'
+    + '<td class="r">' + f(x.cut) + '</td>'
+    + '<td class="r" style="' + (x.cut > 0 && x.bal != null && x.bal < 0 ? 'color:var(--ac);font-weight:600' : '') + '">' + (x.cut > 0 ? f(x.bal) : '—') + '</td>'
+    + '<td class="r">' + ratio(x.ratio) + '</td>'
+    + '</tr>').join('')
+    + '<tr style="font-weight:700;border-top:2px solid var(--line2)">'
+    + '<td>Total, the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut this day</td><td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td>'
+    + '<td class="r">' + f(r.tot.need) + '</td><td class="r">' + f(r.tot.cut) + '</td>'
+    + '<td class="r">' + f(r.tot.bal) + '</td><td class="r">' + ratio(r.tot.net ? r.tot.cut / r.tot.net : null) + '</td></tr>';
+  if (cnt) cnt.textContent = r.withNet + ' model' + (r.withNet === 1 ? '' : 's');
+  if (note) {
+    note.textContent = 'Net is the planned quantity for each model from the sheet\u2019s model table ("'
+      + (NETS.sheet || 'Project') + '"); it is not per day. The cut is this day\u2019s rows, so the balance moves with the day you pick.'
+      + (r.noNet ? ' ' + r.noNet + ' model' + (r.noNet === 1 ? ' has' : 's have') + ' no row in that table, so their Net is unknown.' : '')
+      + ' The total covers only the models this day cut.';
+  }
+  sec.hidden = false;
 }
 function ovDayUi(days) {
   const wrap = $('ovDayWrap'), sel = $('ovDay');
@@ -4438,7 +4495,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209e'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209f'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -4490,7 +4547,9 @@ async function readSheetHere(f) {
   const buf = await f.arrayBuffer();
   /* raw cells: a date arrives as its Excel day number, so no timezone can shift it */
   const wb = XLSX.read(buf, { type: 'array', dense: true });
-  return readWorkbook(wb, f.name, (pct, stage) => sheetBusy(true, pct, stage));
+  const res = readWorkbook(wb, f.name, (pct, stage) => sheetBusy(true, pct, stage));
+  try { const nets = readNetTable(wb); if (nets) res.nets = nets; } catch (e) {}
+  return res;
 }
 
 /* read a workbook the user picked and make it the source of both views */
@@ -4506,10 +4565,14 @@ async function importSheet(f, from) {
     if (res.kind === 'profile') { anGenericShow(res.profile, f.name, res.sheet); return; }
     const out = res.out;
     if (!out || !out.rows.length) throw new Error('No data rows found in "' + res.sheet + '"');
+    /* the model table comes back beside the rows; both views read it from here */
+    if (res.nets && !out.nets) out.nets = res.nets;
     anGenericClear();
     setOverviewRows(out.rows);
     overviewNote(f.name, res.sheet, out);
     anSrcApplyRows(out, { name: f.name, sheet: res.sheet });
+    /* the model table only arrives with the rows, so the block is drawn after both are in */
+    if (NETS) { try { render(); } catch (e) {} }
     if (!out.days.length) {
       /* no usable date column: ask which one it is, in the analysis view where the answer is used */
       if (res.grid && res.grid.length) {
@@ -4536,7 +4599,8 @@ async function importSheet(f, from) {
 async function backToLive() {
   anGenericClear();
   IMPORT_ACTIVE = false;
-  IMPORT_ROWS = null; OV_DAY = '';
+  IMPORT_ROWS = null; OV_DAY = ''; NETS = null;
+  const _nb = $('netBlock'); if (_nb) _nb.hidden = true;
   const _dw = $('ovDayWrap'); if (_dw) _dw.hidden = true;
   clearImport();
   AN.src = 'live'; AN.meta = null; AN.pending = null;

@@ -6,7 +6,7 @@
 
 try {
   self.importScripts('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
-  self.importScripts('sheet-core.js?v=20261209e');
+  self.importScripts('sheet-core.js?v=20261209f');
 } catch (e) {
   self.__loadError = String((e && e.message) || e);
 }
@@ -24,6 +24,7 @@ self.onmessage = function (ev) {
     const readMs = Date.now() - t0;
     say(42, 'Reading the workbook');
     const res = readWorkbook(wb, m.name, say);
+    try { const nets = readNetTable(wb); if (nets) res.nets = nets; } catch (e) {}
     res.id = id;
     res.type = 'done';
     res.stats = { readMs: readMs, totalMs: Date.now() - t0 };
