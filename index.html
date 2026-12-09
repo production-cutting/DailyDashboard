@@ -634,7 +634,7 @@ tbody tr:hover td:first-child{background:var(--soft)}
           </button>
           <button class="btn" id="exportBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
-            Export CSV
+            Export to Excel
           </button>
           <button class="btn pri" id="importBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 17V5"/><path d="m7 9 5-5 5 5"/><path d="M5 21h14"/></svg>
@@ -1267,19 +1267,7 @@ async function boot() {
     document.body.classList.remove('drawer');
   }));
 
-  $('exportBtn').onclick = () => {
-    const rows = view();
-    const cell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const csv = [H.join(',')].concat(rows.map(e => e.row.map(cell).join(','))).join('\r\n');
-    try {
-      const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = 'Daily-Dashboard-' + (rows[0] ? rows[0].date : 'export') + '.csv';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast(`Exported ${rows.length} rows to CSV`);
-    } catch (e) { toast('Export blocked in this view', true); }
-  };
+  $('exportBtn').onclick = () => exportWorkbook();
 
   $('importBtn').onclick = () => $('fileInput').click();
   $('fileInput').addEventListener('change', async ev => {
@@ -1330,6 +1318,511 @@ function rowsFromGrid(grid) {
   return { headers: H, rows };
 }
 /*==PURE-END==*/
+
+/* ================= export to Excel ================= */
+/* ================= native chart parts (DrawingML) ================= */
+function xe(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c])); }
+
+function xtxPr(sz, col, rot) {
+  return `<c:txPr><a:bodyPr${rot ? ` rot="${rot}"` : ''}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="0"><a:solidFill><a:srgbClr val="${col}"/></a:solidFill><a:latin typeface="Calibri"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>`;
+}
+function xaxisText(sz, col, rot) {
+  return `<a:bodyPr${rot ? ` rot="${rot}"` : ''}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}"><a:solidFill><a:srgbClr val="${col}"/></a:solidFill><a:latin typeface="Calibri"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p>`;
+}
+function xcached(cats, vals) {
+  return '<c:cat><c:strRef><c:f>' + cats.ref + '</c:f><c:strCache><c:ptCount val="' + cats.vals.length + '"/>'
+    + cats.vals.map((v, i) => `<c:pt idx="${i}"><c:v>${xe(v)}</c:v></c:pt>`).join('') + '</c:strCache></c:strRef></c:cat>'
+    + '<c:val><c:numRef><c:f>' + vals.ref + '</c:f><c:numCache><c:formatCode>#,##0</c:formatCode><c:ptCount val="' + vals.vals.length + '"/>'
+    + vals.vals.map((v, i) => `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`).join('') + '</c:numCache></c:numRef></c:val>';
+}
+function xChartSpace(inner, title) {
+  const ttl = title ? '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="FF1C1A17"/></a:solidFill><a:latin typeface="Calibri"/></a:defRPr></a:pPr>'
+    + '<a:r><a:rPr lang="en-US" sz="1100" b="1"><a:solidFill><a:srgbClr val="FF1C1A17"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>' + xe(title) + '</a:t></a:r></a:p></c:rich></c:tx>'
+    + '<c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>' : '<c:autoTitleDeleted val="1"/>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+    + '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + '<c:date1904 val="0"/><c:lang val="en-US"/><c:roundedCorners val="0"/>'
+    + '<c:chart>' + ttl
+    + '<c:plotArea><c:layout/>' + inner + '</c:plotArea>'
+    + '<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>'
+    + '<c:spPr><a:solidFill><a:srgbClr val="FFFFFEFB"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="FFE6E0D3"/></a:solidFill></a:ln></c:spPr>'
+    + xtxPr(900, 'FF6F6960') + '</c:chartSpace>';
+}
+function xBarChart(o) {
+  const ax1 = '50000001', ax2 = '50000002';
+  const ser = '<c:ser><c:idx val="0"/><c:order val="0"/>'
+    + '<c:tx><c:strRef><c:f>' + o.name.ref + '</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>' + xe(o.name.val) + '</c:v></c:pt></c:strCache></c:strRef></c:tx>'
+    + '<c:spPr><a:solidFill><a:srgbClr val="FF5A1E"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>'
+    + '<c:invertIfNegative val="0"/>' + xcached(o.cats, o.vals) + '</c:ser>';
+  const dLbls = '<c:dLbls><c:numFmt formatCode="#,##0" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'
+    + xtxPr(900, 'FF1C1A17') + '<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/>'
+    + '<c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>';
+  const cat = '<c:catAx><c:axId val="' + ax1 + '"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>'
+    + '<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'
+    + '<c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="FFE6E0D3"/></a:solidFill></a:ln></c:spPr>'
+    + '<c:txPr>' + xaxisText(850, 'FF6F6960', o.rot) + '</c:txPr>'
+    + '<c:crossAx val="' + ax2 + '"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>';
+  const val = '<c:valAx><c:axId val="' + ax2 + '"/><c:scaling><c:orientation val="minMax"/><c:min val="0"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>'
+    + '<c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="FFECE6D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>'
+    + '<c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'
+    + '<c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:txPr>' + xaxisText(850, 'FF6F6960') + '</c:txPr>'
+    + '<c:crossAx val="' + ax1 + '"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>';
+  return xChartSpace('<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>' + ser + dLbls
+    + '<c:gapWidth val="60"/><c:axId val="' + ax1 + '"/><c:axId val="' + ax2 + '"/></c:barChart>' + cat + val, o.title);
+}
+function xPieChart(o) {
+  const dPt = o.cats.vals.map((c, i) => '<c:dPt><c:idx val="' + i + '"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="' + o.colors[i % o.colors.length] + '"/></a:solidFill>'
+    + '<a:ln w="19050"><a:solidFill><a:srgbClr val="FFFFFEFB"/></a:solidFill></a:ln></c:spPr></c:dPt>').join('');
+  const ser = '<c:ser><c:idx val="0"/><c:order val="0"/>'
+    + '<c:tx><c:strRef><c:f>' + o.name.ref + '</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>' + xe(o.name.val) + '</c:v></c:pt></c:strCache></c:strRef></c:tx>'
+    + '<c:spPr><a:solidFill><a:srgbClr val="FF5A1E"/></a:solidFill><a:ln w="19050"><a:solidFill><a:srgbClr val="FFFFFEFB"/></a:solidFill></a:ln></c:spPr>'
+    + dPt + xcached(o.cats, o.vals) + '</c:ser>';
+  const dLbls = '<c:dLbls><c:numFmt formatCode="0.0%" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'
+    + xtxPr(1000, 'FFFFFFFF') + '<c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/>'
+    + '<c:showPercent val="1"/><c:showBubbleSize val="0"/></c:dLbls>';
+  return xChartSpace('<c:pieChart><c:varyColors val="1"/>' + ser + dLbls + '<c:firstSliceAng val="0"/></c:pieChart>', o.title);
+}
+function xDrawingXml(anchors) {
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+    + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + anchors.map((a, i) => '<xdr:oneCellAnchor><xdr:from><xdr:col>' + a.col + '</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>' + a.row + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
+      + '<xdr:ext cx="' + Math.round(a.w * 9525) + '" cy="' + Math.round(a.h * 9525) + '"/>'
+      + '<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="' + (i + 2) + '" name="Chart ' + (i + 1) + '"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>'
+      + '<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'
+      + '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+      + '<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId' + (i + 1) + '"/>'
+      + '</a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>').join('')
+    + '</xdr:wsDr>';
+}
+/* put real chart parts into an xlsx produced by ExcelJS */
+async function xlInjectCharts(buf, sheetName, anchors, breaks) {
+  if (!anchors.length && !(breaks && breaks.length)) return buf;
+  const zip = await JSZip.loadAsync(buf);
+  const wbXml = await zip.file('xl/workbook.xml').async('string');
+  const wbRels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const rels = {}; (wbRels.match(/<Relationship[^>]*>/g) || []).forEach(t => {
+    const id = (t.match(/Id="([^"]+)"/) || [])[1], tg = (t.match(/Target="([^"]+)"/) || [])[1];
+    if (id && tg) rels[id] = tg;
+  });
+  let sheetPath = null;
+  (wbXml.match(/<sheet[^>]*>/g) || []).forEach(t => {
+    const nm = (t.match(/name="([^"]+)"/) || [])[1];
+    const rid = (t.match(/r:id="([^"]+)"/) || [])[1];
+    if (nm === sheetName && rid && rels[rid]) sheetPath = rels[rid].replace(/^\/?xl\//, '').replace(/^\.\.\//, '');
+  });
+  if (!sheetPath) throw new Error('Could not find the ' + sheetName + ' sheet inside the workbook');
+  const sheetFile = 'xl/' + sheetPath;
+  const relsFile = sheetFile.replace(/([^/]+)$/, '_rels/$1.rels');
+  let sheetXml = await zip.file(sheetFile).async('string');
+  let sheetRels = zip.file(relsFile) ? await zip.file(relsFile).async('string') : null;
+
+  if (!anchors.length) {
+    if (breaks && breaks.length) {
+      const bOnly = '<rowBreaks count="' + breaks.length + '" manualBreakCount="' + breaks.length + '">'
+        + breaks.map(b => '<brk id="' + b + '" max="16383" man="1"/>').join('') + '</rowBreaks>';
+      zip.file(sheetFile, sheetXml.replace('</worksheet>', bOnly + '</worksheet>'));
+    }
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  anchors.forEach((a, i) => {
+    zip.file('xl/charts/chart' + (i + 1) + '.xml', a.xml);
+  });
+  zip.file('xl/drawings/drawing1.xml', xDrawingXml(anchors));
+  zip.file('xl/drawings/_rels/drawing1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + anchors.map((a, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart' + (i + 1) + '.xml"/>').join('')
+    + '</Relationships>');
+
+  let ridN = 1;
+  if (sheetRels) {
+    (sheetRels.match(/Id="rId(\d+)"/g) || []).forEach(m => { const n = Number(m.replace(/\D/g, '')); if (n >= ridN) ridN = n + 1; });
+    sheetRels = sheetRels.replace('</Relationships>', '<Relationship Id="rId' + ridN + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>');
+  } else {
+    sheetRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>';
+    ridN = 1;
+  }
+  zip.file(relsFile, sheetRels);
+  const rootTag = (sheetXml.match(/<worksheet[^>]*>/) || [''])[0];
+  if (rootTag && !/xmlns:r=/.test(rootTag)) {
+    sheetXml = sheetXml.replace(/<worksheet /, '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+  }
+  const breaksXml = (breaks && breaks.length)
+    ? '<rowBreaks count="' + breaks.length + '" manualBreakCount="' + breaks.length + '">'
+      + breaks.map(b => '<brk id="' + b + '" max="16383" man="1"/>').join('') + '</rowBreaks>'
+    : '';
+  sheetXml = sheetXml.replace('</worksheet>', breaksXml + '<drawing r:id="rId' + ridN + '"/></worksheet>');
+  zip.file(sheetFile, sheetXml);
+
+  let ct = await zip.file('[Content_Types].xml').async('string');
+  const add = '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
+    + anchors.map((a, i) => '<Override PartName="/xl/charts/chart' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>').join('');
+  ct = ct.replace('</Types>', add + '</Types>');
+  zip.file('[Content_Types].xml', ct);
+
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+/* ================= Excel export: model ================= */
+function xlModel(rows) {
+  const total = sum(rows.map(r => r.qty)), n = rows.length;
+  const byProj = group(rows, r => r.project, r => r.qty);
+  const byDest = group(rows, r => r.dest, r => r.qty);
+  const byBatch = group(rows, r => r.batch, r => r.qty);
+  const bySize = SIZE_IDX.map(j => [H[j], sum(rows.map(r => Number(r.row[j]) || 0))]).filter(d => d[1] > 0);
+  const dates = [...new Set(rows.map(r => r.date))].sort();
+  const layings = [...new Set(rows.map(r => r.laying).filter(v => v !== ''))].sort((a, b) => a - b);
+  const shifts = [...new Set(rows.map(r => r.shift).filter(v => v !== ''))].sort((a, b) => a - b);
+  const big = rows.slice().sort((a, b) => b.qty - a.qty)[0];
+  const midSum = sum(bySize.filter(s => /^(M|L|XL)\b/.test(s[0])).map(s => s[1]));
+  const destCount = new Map();
+  rows.forEach(r => destCount.set(r.dest, (destCount.get(r.dest) || 0) + 1));
+  const insights = [];
+  if (byProj.length) insights.push(`${byProj[0][0]} leads with ${fmt(byProj[0][1])} pcs (${p1(pct(byProj[0][1], total))} of qty).`);
+  if (byDest.length) insights.push('Qty by destination: ' + byDest.map(([k, v]) => `${k} ${fmt(v)} pcs (${p1(pct(v, total))})`).join(', ') + '.');
+  if (dates.length) insights.push(`Busiest day: ${dates[dates.length - 1]} with ${fmt(total)} pcs (${n} entries).`);
+  if (big) insights.push(`Largest single entry: PO ${big.po} ${big.project} · batch ${big.batch} · ${fmt(big.qty)} pcs.`);
+  if (midSum) insights.push(`Sizes M-XL cover ${fmt(midSum)} pcs (${p1(pct(midSum, total))}) of the day.`);
+  return {
+    total, n, avg: n ? Math.round(total / n) : 0, byProj, byDest, byBatch, bySize, big, insights,
+    date: dates[dates.length - 1] || '', shifts, layings, destCount,
+    projects: byProj.length, dests: byDest.length
+  };
+}
+const xlNiceDate = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', ''); };
+const xlFileName = rows => 'Daily-Cutting-' + ((rows[0] && rows[0].date) || 'export') + '.xlsx';
+
+/* ================= Excel export: styling helpers ================= */
+const XARGB = h => 'FF' + h;
+const XLDEST = ['FF5A1E', 'FF8B46', '7B7B88', 'B5AB9C'];
+const XCOL = { paper: 'F7F4EE', card: 'FFFEFB', ink: '1C1A17', ink2: '45403A', mut: '6F6960', dim: '878176', line: 'E6E0D3', soft: 'F6F1E7', track: 'ECE6D9', ac: 'FF5A1E', ac2: 'FF8B46', acSoft: 'FDE7DC', dest3: '7B7B88', ok: '157F3C' };
+function xf(cell, hex) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XARGB(hex) } }; }
+function xfont(hex, size, bold) { return { name: 'Calibri', size: size || 11, bold: !!bold, color: { argb: XARGB(hex) } }; }
+function xset(ws, ref, val, opts) {
+  const c = ws.getCell(ref);
+  if (val !== undefined) c.value = val;
+  const o = opts || {};
+  if (o.fill) xf(c, o.fill);
+  c.font = xfont(o.color || XCOL.ink, o.size || 11, o.bold);
+  if (o.align || o.valign || o.wrap || o.indent) c.alignment = { horizontal: o.align || 'left', vertical: o.valign || 'middle', wrapText: !!o.wrap, indent: o.indent || 0 };
+  if (o.fmt) c.numFmt = o.fmt;
+  if (o.italic) c.font.italic = true;
+  if (o.underline) c.font.underline = true;
+  return c;
+}
+function xlBlockFill(ws, c1, r1, c2, r2, hex) {
+  for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) xf(ws.getCell(r, c), hex);
+}
+function xlBlockBorder(ws, c1, r1, c2, r2, hex) {
+  const line = { style: 'thin', color: { argb: XARGB(hex) } };
+  for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+    const cell = ws.getCell(r, c), b = Object.assign({}, cell.border || {});
+    if (r === r1) b.top = line; if (r === r2) b.bottom = line;
+    if (c === c1) b.left = line; if (c === c2) b.right = line;
+    cell.border = b;
+  }
+}
+function xlTableHead(ws, row, cols, fill) {
+  cols.forEach(col => {
+    const c = ws.getCell(row, col.c);
+    c.value = col.t;
+    xf(c, fill || XCOL.ink);
+    c.font = xfont('FFFFFF', 9, true);
+    c.alignment = { horizontal: col.align || 'left', vertical: 'middle' };
+    c.border = { bottom: { style: 'thin', color: { argb: XARGB(XCOL.ink) } } };
+  });
+}
+
+/* ================= Excel export: Dashboard sheet ================= */
+function xlDashboard(wb, m) {
+  const ws = wb.addWorksheet('Dashboard', { views: [{ showGridLines: false }], properties: { tabColor: { argb: XARGB(XCOL.ac) } } });
+  ws.columns = [{ width: 2.5 }].concat(Array.from({ length: 12 }, (_, i) => ({ width: i === 8 || i === 9 ? 14 : 11 })));
+  const rowsH = { 1: 8, 2: 27, 3: 18, 4: 7, 5: 14, 6: 6, 7: 16, 8: 31, 9: 16, 10: 16, 11: 21, 12: 15, 30: 21, 31: 15, 37: 21, 45: 21, 46: 15, 61: 15 };
+  Object.keys(rowsH).forEach(r => { ws.getRow(Number(r)).height = rowsH[r]; });
+
+  /* paper */
+  xlBlockFill(ws, 1, 1, 13, 61, XCOL.paper);
+
+  /* ---- title band ---- */
+  xlBlockFill(ws, 2, 2, 13, 4, XCOL.ink);
+  ws.mergeCells('B2:D3'); ws.mergeCells('E2:I2'); ws.mergeCells('E3:I3'); ws.mergeCells('J2:M2'); ws.mergeCells('J3:M3');
+  xf(ws.getCell('B2'), XCOL.ac);
+  xset(ws, 'B2', 'DC', { color: 'FFFFFF', size: 15, bold: true, align: 'center' });
+  xset(ws, 'E2', 'Daily Cutting', { color: 'FFFFFF', size: 20, bold: true, valign: 'bottom' });
+  xset(ws, 'E3', 'Production dashboard · ' + xlNiceDate(m.date) + ' · ' + (m.shifts.length ? 'shift ' + m.shifts.join(', ') : 'all shifts'), { color: 'B3B3BF', size: 9.5, valign: 'top' });
+  xset(ws, 'J2', fmt(m.total) + ' pcs', { color: 'FF8B46', size: 18, bold: true, align: 'right', valign: 'bottom' });
+  xset(ws, 'J3', `${m.n} entries · ${m.projects} projects · ${m.dests} destinations`, { color: 'B3B3BF', size: 9.5, align: 'right', valign: 'top' });
+
+  /* ---- KPI cards ---- */
+  const cards = [
+    { c1: 2, hot: 1, lbl: 'QTY CUT', v: m.total, fmt: '#,##0" pcs"', f: `${m.n} entries · shift ${m.shifts.join(', ') || '—'}` },
+    { c1: 5, lbl: 'ENTRIES', v: m.n, fmt: '#,##0" rows"', f: `${m.projects} project${m.projects === 1 ? '' : 's'}` },
+    { c1: 8, lbl: 'AVG PER ENTRY', v: m.avg, fmt: '#,##0" pcs"', f: m.big ? `largest ${fmt(m.big.qty)} pcs` : '—' },
+    { c1: 11, lbl: 'BATCHES', v: m.byBatch.length, fmt: '#,##0', f: m.layings.length ? `laying ${m.layings[0]}-${m.layings[m.layings.length - 1]}` : '—' }
+  ];
+  cards.forEach(card => {
+    const c1 = card.c1, c2 = c1 + 2, L = ws.getCell(7, c1).address.replace(/\d+$/, '');
+    xlBlockFill(ws, c1, 7, c2, 9, card.hot ? XCOL.ac : XCOL.card);
+    xlBlockBorder(ws, c1, 7, c2, 9, card.hot ? XCOL.ac : XCOL.line);
+    const cA = L, cC = ws.getCell(9, c1 + 2).address.replace(/\d+$/, '');
+    ws.mergeCells(cA + '7:' + cC + '7'); ws.mergeCells(cA + '8:' + cC + '8'); ws.mergeCells(cA + '9:' + cC + '9');
+    xset(ws, cA + '7', card.lbl, { color: card.hot ? 'FFE2D2' : XCOL.mut, size: 8.5, bold: true });
+    xset(ws, cA + '8', card.v, { color: card.hot ? 'FFFFFF' : XCOL.ink, size: 21, bold: true, valign: 'bottom', fmt: card.fmt });
+    xset(ws, cA + '9', card.f, { color: card.hot ? 'FFE2D2' : XCOL.mut, size: 8.5, valign: 'top' });
+  });
+
+  /* ---- section 1: qty by project ---- */
+  ws.mergeCells('B11:I11'); ws.mergeCells('B12:I12');
+  xset(ws, 'B11', 'Qty by project', { size: 13, bold: true, valign: 'bottom' });
+  xset(ws, 'B12', 'Every project-colour of the day, in pieces. The table beside the chart is what the bars are drawn from.', { size: 9, color: XCOL.mut });
+  ws.mergeCells('J13:K13');
+  xlTableHead(ws, 13, [{ c: 10, t: 'PROJECT-COLOR' }, { c: 12, t: 'QTY', align: 'right' }, { c: 13, t: 'SHARE', align: 'right' }]);
+  m.byProj.forEach((p, i) => {
+    const r = 14 + i;
+    ws.mergeCells('J' + r + ':K' + r);
+    xset(ws, 'J' + r, p[0], { size: 10, color: XCOL.ink2 });
+    xset(ws, 'L' + r, p[1], { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+    xset(ws, 'M' + r, pct(p[1], m.total) / 100, { size: 10, align: 'right', color: XCOL.mut, fmt: '0.0%' });
+    xlBlockFill(ws, 10, r, 13, r, i % 2 ? XCOL.soft : XCOL.card);
+    [10, 11, 12, 13].forEach(c => { const cell = ws.getCell(r, c); cell.border = { bottom: { style: 'hair', color: { argb: XARGB(XCOL.line) } } }; });
+  });
+
+  /* ---- section 2: where it went ---- */
+  ws.mergeCells('B30:E30'); ws.mergeCells('B31:E31');
+  xset(ws, 'B30', 'Where it went', { size: 13, bold: true, valign: 'bottom' });
+  xset(ws, 'B31', 'Pieces by the destination each entry was sent to next.', { size: 9, color: XCOL.mut });
+  ws.mergeCells('F32:G32');
+  xlTableHead(ws, 32, [{ c: 6, t: 'DESTINATION' }, { c: 8, t: 'ENTRIES', align: 'right' }, { c: 9, t: 'QTY', align: 'right' }]);
+  m.byDest.forEach((d, i) => {
+    const r = 33 + i;
+    ws.mergeCells('F' + r + ':G' + r);
+    xset(ws, 'F' + r, d[0], { size: 10, bold: true, color: 'FFFFFF', fill: XLDEST[i % XLDEST.length] });
+    xset(ws, 'H' + r, m.destCount.get(d[0]) || 0, { size: 10, align: 'right', color: XCOL.mut });
+    xset(ws, 'I' + r, d[1], { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+    xlBlockFill(ws, 8, r, 9, r, i % 2 ? XCOL.soft : XCOL.card);
+    [6, 7, 8, 9].forEach(c => { ws.getCell(r, c).border = { bottom: { style: 'hair', color: { argb: XARGB(XCOL.line) } } }; });
+  });
+  const top = m.byDest[0];
+  xlBlockFill(ws, 11, 32, 13, 35, XCOL.acSoft);
+  xlBlockBorder(ws, 11, 32, 13, 35, 'F0C6AD');
+  ws.mergeCells('K32:M32'); ws.mergeCells('K33:M33'); ws.mergeCells('K34:M34'); ws.mergeCells('K35:M35');
+  xset(ws, 'K32', 'BIGGEST DESTINATION', { size: 8.5, bold: true, color: 'B8410B' });
+  xset(ws, 'K33', top ? top[0] : '—', { size: 17, bold: true, color: XCOL.ac, valign: 'bottom' });
+  xset(ws, 'K34', top ? `${fmt(top[1])} pcs · ${p1(pct(top[1], m.total))} of the day` : '—', { size: 10, color: 'B8410B', valign: 'top' });
+  xset(ws, 'K35', `${m.n} entries in view`, { size: 8.5, color: 'B8410B', valign: 'top' });
+
+  /* ---- section 3: qty by size ---- */
+  ws.mergeCells('B45:I45'); ws.mergeCells('B46:I46');
+  xset(ws, 'B45', 'Qty by size', { size: 13, bold: true, valign: 'bottom' });
+  xset(ws, 'B46', 'Pieces per size across every entry in view.', { size: 9, color: XCOL.mut });
+  ws.mergeCells('J47:K47');
+  xlTableHead(ws, 47, [{ c: 10, t: 'SIZE' }, { c: 12, t: 'QTY', align: 'right' }, { c: 13, t: 'SHARE', align: 'right' }]);
+  m.bySize.forEach((s, i) => {
+    const r = 48 + i;
+    ws.mergeCells('J' + r + ':K' + r);
+    xset(ws, 'J' + r, s[0], { size: 10, color: XCOL.ink2 });
+    xset(ws, 'L' + r, s[1], { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+    xset(ws, 'M' + r, pct(s[1], m.total) / 100, { size: 10, align: 'right', color: XCOL.mut, fmt: '0.0%' });
+    xlBlockFill(ws, 10, r, 13, r, i % 2 ? XCOL.soft : XCOL.card);
+    [10, 11, 12, 13].forEach(c => { ws.getCell(r, c).border = { bottom: { style: 'hair', color: { argb: XARGB(XCOL.line) } } }; });
+  });
+
+  /* ---- key insights (right rail, under the destination card) ---- */
+  ws.mergeCells('F37:M37');
+  xset(ws, 'F37', 'Key insights', { size: 13, bold: true, valign: 'bottom' });
+  m.insights.forEach((t, i) => {
+    const r = 38 + i;
+    ws.getRow(r).height = 17;
+    ws.mergeCells('F' + r + ':M' + r);
+    xset(ws, 'F' + r, (i + 1) + '.  ' + t, { size: 10, color: XCOL.ink2 });
+  });
+
+  /* ---- footer ---- */
+  ws.mergeCells('B61:M61');
+  xset(ws, 'B61', 'Source: Daily Cutting.xlsx, read live from the Neon cutting database · latest cutting day ' + m.date + ' · the Details sheet holds every entry and all 26 columns.', { size: 8.5, color: XCOL.dim, italic: true });
+
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.3 } };
+  ws.headerFooter = { oddFooter: '&L&8Daily Cutting · ' + m.date + ' · exported from the Daily Dashboard&R&8Page &P of &N' };
+  return ws;
+}
+
+/* ================= Excel export: Details sheet ================= */
+function xlDetails(wb, rows) {
+  const ws = wb.addWorksheet('Details', { views: [{ state: 'frozen', ySplit: 1, showGridLines: false }], properties: { tabColor: { argb: XARGB(XCOL.ink) } } });
+  const widths = [10, 30, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 10, 11, 9, 12, 12, 11, 8, 12, 12];
+  ws.columns = widths.map(w => ({ width: w }));
+  ws.getRow(1).height = 30;
+  H.forEach((h, j) => {
+    const c = ws.getCell(1, j + 1);
+    c.value = h;
+    xf(c, XCOL.ink);
+    c.font = xfont('FFFFFF', 9.5, true);
+    c.alignment = { horizontal: NUMCOLS.has(j) ? 'right' : 'left', vertical: 'middle', wrapText: true };
+    c.border = { bottom: { style: 'medium', color: { argb: XARGB(XCOL.ac) } } };
+  });
+  rows.forEach((e, i) => {
+    const r = i + 2;
+    H.forEach((h, j) => {
+      const c = ws.getCell(r, j + 1), v = e.row[j];
+      c.value = (v === '' || v == null) ? null : v;
+      c.font = xfont(XCOL.ink2, 10, j === QTY);
+      c.alignment = { horizontal: NUMCOLS.has(j) ? 'right' : 'left', vertical: 'middle' };
+      if (NUMCOLS.has(j)) c.numFmt = '#,##0';
+      if (j === QTY) c.font = xfont(XCOL.ink, 10, true);
+      if (i % 2) xf(c, XCOL.soft); else xf(c, XCOL.card);
+      c.border = { bottom: { style: 'hair', color: { argb: XARGB(XCOL.line) } } };
+    });
+  });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: rows.length + 1, column: H.length } };
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, printTitlesRow: '1:1', margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
+  return ws;
+}
+
+/* ================= Excel export: Cutting board sheet ================= */
+function xlBoard(wb, rows, m) {
+  const ws = wb.addWorksheet('Cutting board', { views: [{ showGridLines: false }], properties: { tabColor: { argb: XARGB(XCOL.ac2) } } });
+  ws.columns = [{ width: 10 }, { width: 9 }, { width: 30 }, { width: 9 }, { width: 56 }, { width: 14 }, { width: 14 }, { width: 13 }];
+  const order = ['Sewing', 'Printing', 'Embroidery', 'Not sent'];
+  const dests = [...new Set(rows.map(r => r.dest))].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib);
+  });
+  ws.mergeCells('A1:F1'); ws.mergeCells('A2:H2');
+  xset(ws, 'A1', 'Cutting board', { size: 18, bold: true });
+  xset(ws, 'A2', `Every entry of ${xlNiceDate(m.date)}, grouped by where it was sent next · ${m.n} entries · ${fmt(m.total)} pcs`, { size: 9.5, color: XCOL.mut });
+  ws.getRow(1).height = 24; ws.getRow(2).height = 16;
+
+  let r = 4, pageRows = 3;
+  const breaks = [];
+  dests.forEach(d => {
+    const list = rows.filter(x => x.dest === d).sort((a, b) => b.qty - a.qty);
+    const q = sum(list.map(x => x.qty));
+    const need = 2 + list.length + 1;
+    if (pageRows + need > 34 && pageRows > 3) { breaks.push(r - 1); pageRows = 0; }
+    pageRows += need;
+    const tone = d === 'Sewing' ? XCOL.ac : d === 'Printing' ? XCOL.ac2 : d === 'Embroidery' ? XCOL.dest3 : XCOL.mut;
+    xlBlockFill(ws, 1, r, 8, r, tone);
+    ws.mergeCells('A' + r + ':B' + r); ws.mergeCells('C' + r + ':H' + r);
+    xset(ws, 'A' + r, d, { color: 'FFFFFF', size: 12, bold: true });
+    xset(ws, 'C' + r, `${list.length} entr${list.length === 1 ? 'y' : 'ies'} · ${fmt(q)} pcs · ${p1(pct(q, m.total))} of the day`, { color: 'FFFFFF', size: 9.5, align: 'right', indent: 1 });
+    ws.getRow(r).height = 21;
+    r++;
+    xlTableHead(ws, r, [
+      { c: 1, t: 'PO NO' }, { c: 2, t: 'BATCH' }, { c: 3, t: 'PROJECT-COLOR' }, { c: 4, t: 'LAYING' },
+      { c: 5, t: 'SIZES' }, { c: 6, t: 'QTY', align: 'right' }, { c: 7, t: 'RECORD BY' }, { c: 8, t: 'STATUS' }
+    ]);
+    ws.getRow(r).height = 18;
+    r++;
+    list.forEach((e, i) => {
+      const cells = [
+        { c: 1, v: e.po, o: { size: 10, color: XCOL.ink2 } },
+        { c: 2, v: e.batch, o: { size: 10, color: XCOL.mut } },
+        { c: 3, v: e.project, o: { size: 10, color: XCOL.ink2 } },
+        { c: 4, v: e.laying === '' ? null : e.laying, o: { size: 10, color: XCOL.mut, align: 'center' } },
+        { c: 5, v: e.sizes.map(s => s[0].split(' ')[0] + ' ' + fmt(s[1])).join('  ·  '), o: { size: 9, color: XCOL.mut } },
+        { c: 6, v: e.qty, o: { size: 10, bold: true, align: 'right', fmt: '#,##0', indent: 1 } },
+        { c: 7, v: e.rec + (e.sv ? ' / ' + e.sv : ''), o: { size: 9.5, color: XCOL.mut } },
+        { c: 8, v: e.status || null, o: { size: 9.5, color: XCOL.mut } }
+      ];
+      cells.forEach(cc => {
+        const cell = xset(ws, ws.getCell(r, cc.c).address, cc.v, cc.o);
+        xf(cell, i % 2 ? XCOL.soft : XCOL.card);
+        cell.border = { bottom: { style: 'hair', color: { argb: XARGB(XCOL.line) } } };
+      });
+      ws.getRow(r).height = 17;
+      r++;
+    });
+    r++;
+  });
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
+  ws.headerFooter = { oddFooter: '&L&8Daily Cutting · ' + m.date + ' · cutting board&R&8Page &P of &N' };
+  return { ws, breaks };
+}
+
+/* ================= Excel export: build + download ================= */
+async function xlBuildWorkbook(rows) {
+  const m = xlModel(rows);
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Daily Dashboard';
+  wb.lastModifiedBy = 'Daily Dashboard';
+  wb.created = wb.modified = new Date();
+  wb.title = 'Daily Cutting · ' + m.date;
+  xlDashboard(wb, m);
+  xlDetails(wb, rows);
+  const board = xlBoard(wb, rows, m);
+
+  const raw = await wb.xlsx.writeBuffer();
+  const D = 'Dashboard';
+  const anchors = [
+    {
+      col: 1, row: 12, w: 640, h: 300,
+      xml: xBarChart({
+        title: null, rot: -2700000,
+        name: { ref: D + '!$L$13', val: 'Qty' },
+        cats: { ref: D + '!$J$14:$J$' + (13 + m.byProj.length), vals: m.byProj.map(p => p[0]) },
+        vals: { ref: D + '!$L$14:$L$' + (13 + m.byProj.length), vals: m.byProj.map(p => p[1]) }
+      })
+    },
+    {
+      col: 1, row: 31, w: 320, h: 230,
+      xml: xPieChart({
+        title: null,
+        name: { ref: D + '!$I$32', val: 'Qty' },
+        cats: { ref: D + '!$F$33:$F$' + (32 + m.byDest.length), vals: m.byDest.map(d => d[0]) },
+        vals: { ref: D + '!$I$33:$I$' + (32 + m.byDest.length), vals: m.byDest.map(d => d[1]) },
+        colors: ['FF5A1E', 'FF8B46', '7B7B88', 'B5AB9C']
+      })
+    },
+    {
+      col: 1, row: 46, w: 640, h: 240,
+      xml: xBarChart({
+        title: null, rot: 0,
+        name: { ref: D + '!$L$47', val: 'Qty' },
+        cats: { ref: D + '!$J$48:$J$' + (47 + m.bySize.length), vals: m.bySize.map(s => s[0]) },
+        vals: { ref: D + '!$L$48:$L$' + (47 + m.bySize.length), vals: m.bySize.map(s => s[1]) }
+      })
+    }
+  ];
+  const withCharts = await xlInjectCharts(raw, 'Dashboard', anchors, [29, 44]);
+  return xlInjectCharts(withCharts, 'Cutting board', [], board.breaks);
+}
+let xlLibs = null;
+function xlEnsureLibs() {
+  if (xlLibs) return xlLibs;
+  xlLibs = (async () => {
+    if (!window.JSZip) await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    if (!window.ExcelJS) await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    if (!window.JSZip || !window.ExcelJS) throw new Error('The Excel library could not load (offline?)');
+  })();
+  xlLibs.catch(() => { xlLibs = null; });
+  return xlLibs;
+}
+async function exportWorkbook() {
+  const btn = $('exportBtn');
+  if (btn.dataset.busy) return;
+  const rows = view();
+  if (!rows.length) { toast('Nothing in view to export', true); return; }
+  btn.dataset.busy = '1';
+  const label = btn.innerHTML;
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>Building…';
+  btn.disabled = true;
+  try {
+    await xlEnsureLibs();
+    const buf = await xlBuildWorkbook(rows);
+    const name = xlFileName(rows);
+    const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast(`Saved ${name} · ${rows.length} entries, 3 sheets`);
+  } catch (err) {
+    toast(err && err.message ? err.message : 'Could not build the Excel file', true);
+  } finally {
+    btn.innerHTML = label; btn.disabled = false; delete btn.dataset.busy;
+  }
+}
 
 function loadScript(src) {
   return new Promise((res, rej) => {
