@@ -1156,6 +1156,8 @@
   Object.assign(TPL.en, {
     'rep.lead.qty': 'The 5% allowance on the recorded quantity is {0} pcs across {1} lines ({2} of what was recorded). {3} pcs were cut against {4} recorded, leaving {5} short of the recorded quantity plus its allowance.',
     'rep.cap.qtyCap': 'The {0} largest of {1} lines. The total row covers every line in scope.',
+    'rep.lead.block': 'اليوم سجّل {0} قطعة في {1} قيد. المشاريع اللي في الشاشة مخططها {2} قطعة، والـ5% بتاعها {3}، والشيت كله قص منها {4}، والنهارده اتقص منها {5}.',
+    'rep.lead.block': 'Gün {1} satırda {0} adet kaydetti. Görünen projelerin planı {2} adet, %5\'i {3}, tüm sayfa bunlardan {4} kesti ve bugün {5} kesildi.',
     'rep.note.qty': "The allowance is 5% of each line's recorded quantity, rounded per line. Cut is the size breakdown recorded on that line, which is the only cut figure the sheet carries: there is no separate column for a quantity cut, and no ordered quantity other than the recorded one. Short is recorded plus the allowance minus what was cut."
   });
   Object.assign(TPL.ar, {
@@ -1164,6 +1166,7 @@
     'rep.note.qty': 'الـ5% بتتحسب على الكمية المسجلة في كل قيد، ومقربة لكل قيد. "اتقص" هو توزيع المقاسات المسجل في نفس القيد، وهو الرقم الوحيد للقص الموجود في الشيت: مفيش عمود منفصل لكمية القص، ولا كمية مطلوبة غير المسجلة. "ناقص" = المسجل + الـ5% ناقص اللي اتقص.'
   });
   Object.assign(TPL.tr, {
+    'rep.lead.block': 'The day recorded {0} pcs in {1} lines. The projects in view plan {2} pcs, their 5% is {3}, the whole sheet has cut {4} of them, and today they cut {5}.',
     'rep.lead.qty': 'Kayıtlı miktar üzerindeki %5 pay {1} satırda {0} parça (kayıtlının {2} kadarı). {4} parça kayıtlıya karşı {3} parça kesildi; kayıtlı miktar ve payına göre {5} parça eksik.',
     'rep.cap.qtyCap': '{1} satırın en büyük {0} tanesi. Toplam satırı kapsamdaki tüm satırları kapsar.',
     'rep.note.qty': 'Pay, her satırın kayıtlı miktarının %5\'i ve satır bazında yuvarlanır. "Kesilen", o satırda kayıtlı beden dökümüdür ve sayfanın taşıdığı tek kesim rakamıdır: ayrı bir kesilen miktar sütunu ve kayıtlıdan başka bir sipariş miktarı yok. Eksik = kayıtlı + pay - kesilen.'
