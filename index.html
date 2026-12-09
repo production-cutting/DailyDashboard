@@ -2614,9 +2614,26 @@ function setActive(i, instant) {
   const px = cx(Math.max(0, i - 1));
   const hasGsap = !!window.gsap;
   document.querySelectorAll('#chartSvg .bar').forEach(el => el.classList.toggle('on', Number(el.dataset.i) === i));
+  /* SVG geometry (x1, x2, cx, cy) is read-only as a property in Chrome, so it always goes through
+     the attribute; handing those keys straight to GSAP throws inside its ticker and stops the
+     crosshair mid-render. Geometry goes in gsap's attr block, the pill's left/top stay CSS. */
   const go = (t, props, dur, ease) => {
-    if (hasGsap && !instant) window.gsap.to(t, { ...props, duration: dur, ease, overwrite: 'auto' });
-    else Object.keys(props).forEach(k => { if (k === 'x1' || k === 'x2' || k === 'cx' || k === 'cy') t.setAttribute(k, props[k]); else t.style[k] = props[k] + 'px'; });
+    const geom = {}, css = {};
+    Object.keys(props).forEach(k => {
+      if (k === 'x1' || k === 'x2' || k === 'cx' || k === 'cy') geom[k] = props[k]; else css[k] = props[k];
+    });
+    const place = () => {
+      Object.keys(geom).forEach(k => t.setAttribute(k, geom[k]));
+      Object.keys(css).forEach(k => { t.style[k] = (typeof css[k] === 'number' ? css[k] + 'px' : css[k]); });
+    };
+    if (hasGsap && !instant) {
+      try {
+        const vars = { duration: dur, ease, overwrite: 'auto' };
+        if (Object.keys(geom).length) vars.attr = geom;
+        Object.keys(css).forEach(k => { vars[k] = css[k]; });
+        window.gsap.to(t, vars);
+      } catch (e) { place(); }   /* a tween that cannot run must still leave the crosshair where it belongs */
+    } else place();
   };
   go(lead, { x1: x, x2: x }, 0.36, 'power3.out');
   go(trail, { x1: px, x2: px }, 0.55, 'power3.inOut');
