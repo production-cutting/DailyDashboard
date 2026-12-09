@@ -787,7 +787,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 </head>
 <body>
 <div id="gate">
-  <form class="gate-card" id="gateForm" novalidate>
+  <form class="gate-card" id="gateForm" novalidate action="#" onsubmit="return false">
     <div class="gate-brand"><div class="logo">DC</div><div><b>Daily Cutting</b><span>Production</span></div></div>
     <h1 id="gateTitle">Sign in</h1>
     <p class="gate-sub" id="gateSub">Use the account your administrator gave you.</p>
@@ -1279,7 +1279,7 @@ function usRender() {
 }
 function dlgCard(title, sub, bodyHtml, okLabel) {
   const d = $('dlg');
-  d.innerHTML = '<form class="gate-card" id="dlgForm" novalidate><h1>' + esc(title) + '</h1><p class="gate-sub">' + sub + '</p>'
+  d.innerHTML = '<form class="gate-card" id="dlgForm" novalidate action="#" onsubmit="return false"><h1>' + esc(title) + '</h1><p class="gate-sub">' + sub + '</p>'
     + bodyHtml + '<div class="gate-err" id="dlgErr" hidden></div>'
     + '<div class="dlg-row"><button type="button" id="dlgCancel">Cancel</button><button type="submit" class="pri" id="dlgOk">' + esc(okLabel) + '</button></div></form>';
   d.classList.add('on');
