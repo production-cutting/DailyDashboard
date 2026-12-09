@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210w">
+<meta name="build" content="20261210x">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1387,7 +1388,10 @@ tfoot td{background:var(--soft);color:var(--tx);font-weight:700;border-top:2px s
 #netRows td.netmodel .car{display:inline-block;width:11px;color:var(--tx3);transition:transform .16s ease}
 #netRows td.netmodel.open .car{transform:rotate(90deg)}
 tr.netdet-row>td{padding:0 0 6px;background:var(--soft)}
-table.netdet{width:100%;border-collapse:separate;border-spacing:0;font-size:11.6px}
+table.netdet{width:100%;border-collapse:separate;border-spacing:0;font-size:11.6px;min-width:640px}
+.netdet-wrap{overflow-x:auto}
+table.netdet th .rg{display:block;font-size:9.6px;color:var(--tx3);font-weight:500;letter-spacing:0}
+table.netdet th.szl{position:sticky;left:0;background:var(--soft);z-index:2}
 table.netdet th,table.netdet td{padding:5px 10px;text-align:right;white-space:nowrap;color:var(--tx2)}
 table.netdet thead th{font-size:10.3px;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 table.netdet tbody th{text-align:left;font-weight:600;color:var(--tx3)}
@@ -1410,8 +1414,8 @@ tfoot td:first-child{text-align:left}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210w"></script>
-<script src="sheet-core.js?v=20261210w"></script>
+<script src="i18n.js?v=20261210x"></script>
+<script src="sheet-core.js?v=20261210x"></script>
 </head>
 <body>
 <div id="gate">
@@ -1489,7 +1493,8 @@ tfoot td:first-child{text-align:left}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210w</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210x</div>
+
 
 
 
@@ -1817,7 +1822,17 @@ tfoot td:first-child{text-align:left}
         </div>
       </div>
 
-      <div id="finderBlock" hidden></div>
+      <section class="card pad" id="finderSec" style="margin-top:18px" hidden>
+        <div class="chd">
+          <div>
+            <h3>Find a model</h3>
+            <div class="s">Type a model or a colour. Its sizes come up with the plan, the cutting, the balance and the layings recorded for it.</div>
+          </div>
+          <div class="rt"><input id="fmQ" placeholder="Model or colour…" autocomplete="off" spellcheck="false"
+            style="font:inherit;font-size:12.5px;padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:230px;outline:none"></div>
+        </div>
+        <div id="finderOut" style="margin-top:6px"><div class="netdet-empty">Nothing searched yet.</div></div>
+      </section>
 
       <div class="card tbl-card" id="details">
         <div class="tbl-head">
@@ -3558,7 +3573,7 @@ function render() {
   safe(() => renderLayingSizes(rows));
   safe(() => renderBatches(rows));
   safe(() => renderTable(rows));
-  safe(() => renderFinderBlock(rows));
+  safe(() => renderFinderBlock());
   safe(() => renderFilterMenus());
   /* the ink of the figures and of the lit card is measured on the cards that were just built */
   try { apInkRefresh(); } catch (e) {}
@@ -3613,6 +3628,8 @@ async function boot(hasImport) {
   greetLine();
   render();
 
+  const fm = $('fmQ');
+  if (fm && !fm.dataset.wired) { fm.dataset.wired = '1'; fm.addEventListener('input', () => { clearTimeout(fm._t); fm._t = setTimeout(() => renderFinderBlock(), 120); }); }
   const q = $('q');
   const PH = q.placeholder;
   const phFit = () => { q.placeholder = innerWidth < 640 ? 'Search' : PH; };
@@ -5571,19 +5588,26 @@ function recPlanHtml() {
    in the right-hand column. Built from the same netCalc row the table shows, so
    the two cannot disagree. */
 const NET_SIZE_ORDER = ['XXS','XS','S','M','L','XL','2XL','3XL','4XL','5XL','6XL','12-13','13-14','9-12'];
+/* every size column the sheet has, in the sheet's order, with the sheet's own
+   label (name and range on two lines) */
+const NET_SIZES = (() => {
+  const seen = new Set(), out = [];
+  SIZE_IDX.forEach(j => {
+    const k = sizeKey(H[j]);
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    const parts = String(H[j]).trim().split(/\s+/);
+    out.push({ key: k, name: parts[0] || k, range: parts.slice(1).join(' ') });
+  });
+  return out;
+})();
 function netDetailHtml(x) {
-  const keys = [...new Set([...Object.keys(x.netSizes || {}), ...Object.keys(x.cutSizes || {})])]
-    .filter(k => (Number(x.netSizes[k]) || 0) > 0 || (Number(x.cutSizes[k]) || 0) > 0)
-    .sort((a, b) => {
-      const ia = NET_SIZE_ORDER.indexOf(a), ib = NET_SIZE_ORDER.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
-  if (!keys.length) return '<div class="netdet-empty">This model has no size figures in the model table or in the sheet.</div>';
-  const net = keys.map(k => Number(x.netSizes[k]) || 0);
-  const p105 = net.map(v => Math.round(v * 1.05));
-  const cut = keys.map(k => Number(x.cutSizes[k]) || 0);
+  const netSizes = x.netSizes || {}, cutSizes = x.cutSizes || {};
+  const net = NET_SIZES.map(s => Number(netSizes[s.key]) || 0);
+  const p105 = net.map(v => v ? Math.round(v * 1.05) : 0);
+  const cut = NET_SIZES.map(s => Number(cutSizes[s.key]) || 0);
   const bal = cut.map((c, i) => c - p105[i]);
-  const pct = cut.map((c, i) => net[i] ? (c / net[i] * 100).toFixed(1) + '%' : '—');
+  const pct = cut.map((c, i) => net[i] ? (c / net[i] * 100).toFixed(1) + '%' : '\u2014');
   const tot = arr => arr.reduce((a, b) => a + b, 0);
   /* the Total column follows the row in the table above it: 105% of the whole
      model, and the balance as that minus the cutting, so the block and the table
@@ -5591,18 +5615,20 @@ function netDetailHtml(x) {
   const totNet = tot(net), totCut = tot(cut);
   const tot105 = totNet + Math.round(totNet * 0.05);
   const totBal = totCut - tot105;
-  const totPct = totNet ? (totCut / totNet * 100).toFixed(1) + '%' : '—';
+  const totPct = totNet ? (totCut / totNet * 100).toFixed(1) + '%' : '\u2014';
+  const dash = '\u2014';
   const line = (label, cells, total) => '<tr><th>' + label + '</th>'
     + cells.map(c => '<td>' + c + '</td>').join('') + '<td class="tot">' + total + '</td></tr>';
-  const signed = v => '<td class="' + (v < 0 ? 'neg' : (v > 0 ? 'pos' : '')) + '">' + fmt(v) + '</td>';
-  return '<table class="netdet"><thead><tr><th>Size</th>'
-    + keys.map(k => '<th>' + esc(k) + '</th>').join('') + '<th class="tot">Total</th></tr></thead><tbody>'
-    + line('Net', net.map(v => fmt(v)), fmt(totNet))
-    + line('105%', p105.map(v => fmt(v)), fmt(tot105))
-    + line('Cutting, all days', cut.map(v => fmt(v)), fmt(totCut))
-    + '<tr><th>Balance</th>' + bal.map(signed).join('') + '<td class="tot ' + (totBal < 0 ? 'neg' : '') + '">' + fmt(totBal) + '</td></tr>'
+  const signed = v => '<td class="' + (v < 0 ? 'neg' : (v > 0 ? 'pos' : '')) + '">' + (v ? fmt(v) : dash) + '</td>';
+  return '<div class="netdet-wrap"><table class="netdet"><thead><tr><th class="szl">Size</th>'
+    + NET_SIZES.map(s => '<th>' + esc(s.name) + (s.range ? '<span class="rg">' + esc(s.range) + '</span>' : '') + '</th>').join('')
+    + '<th class="tot">Total</th></tr></thead><tbody>'
+    + line('Net', net.map(v => v ? fmt(v) : dash), fmt(totNet))
+    + line('105%', p105.map(v => v ? fmt(v) : dash), fmt(tot105))
+    + line('Cutting, all days', cut.map(v => v ? fmt(v) : dash), fmt(totCut))
+    + '<tr><th>Balance</th>' + bal.map(signed).join('') + '<td class="tot ' + (totBal < 0 ? 'neg' : '') + '">' + (totBal ? fmt(totBal) : dash) + '</td></tr>'
     + line('Percentage', pct, totPct)
-    + '</tbody></table>';
+    + '</tbody></table></div>';
 }
 
 /* the model cell opens and closes its block; one block open at a time */
@@ -5620,27 +5646,46 @@ function netToggleModel(td) {
   td.classList.add('open');
 }
 
-/* Search a project or a colour and the result is that model's own block, with
-   its size lines, followed by the individual layings recorded for it. */
-function renderFinderBlock(rows) {
-  const box = $('finderBlock');
-  if (!box) return;
-  const q = String(state.q || '').trim().toUpperCase();
-  if (!q || !NET_LIST.length) { box.hidden = true; box.innerHTML = ''; return; }
+/* The model search has its own field: type a model or a colour and the result is
+   that model's own block - sizes across, Net / 105% / Cutting / Balance /
+   Percentage down, its Total column - with the layings recorded for it under it. */
+function renderFinderBlock() {
+  const sec = $('finderSec'), out = $('finderOut'), inp = $('fmQ');
+  if (!sec || !out) return;
+  if (!NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const q = normModel(inp ? inp.value : '');
+  if (!q) { out.innerHTML = '<div class="netdet-empty">Nothing searched yet.</div>'; return; }
   const hits = NET_LIST.filter(x => {
     const nm = (NETS.names && NETS.names[normModel(x.model)]) || x.model;
     return normModel(x.model).includes(q) || normModel(nm).includes(q);
   });
-  if (hits.length !== 1) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!hits.length) { out.innerHTML = '<div class="netdet-empty">No model or colour matches \u201c' + esc(inp.value) + '\u201d.</div>'; return; }
   const x = hits[0];
-  const lays = rows.filter(e => normModel(e.project) === normModel(x.model));
   const nm = (NETS.names && NETS.names[normModel(x.model)]) || x.model;
-  box.innerHTML = '<div class="card pad"><div class="chd"><div><h3>' + esc(nm) + '</h3>'
-    + '<div class="s">' + lays.length + ' laying' + (lays.length === 1 ? '' : 's')
-    + ' recorded in view, by size, with the plan and the balance · the layings themselves are listed in Details below</div></div></div>'
-    + netDetailHtml(x) + '</div>';
-  box.hidden = false;
+  const lays = (ENTRIES || []).filter(e => normModel(e.project) === normModel(x.model))
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.layingTxt || '').localeCompare(String(b.layingTxt || ''), 'en', { numeric: true }));
+  const szOrder = NET_SIZE_ORDER;
+  const layRows = lays.map(e => {
+    const szs = (e.sizes || []).slice().sort((p, q2) => {
+      const ip = szOrder.indexOf(sizeKey(p[0])), iq = szOrder.indexOf(sizeKey(q2[0]));
+      return (ip < 0 ? 99 : ip) - (iq < 0 ? 99 : iq);
+    }).map(p => esc(sizeKey(p[0])) + ' ' + fmt(p[1])).join('  ');
+    return '<tr><td class="mono">' + esc(e.po) + '</td><td>' + esc(nm) + '</td>'
+      + '<td class="r">' + (e.layingTxt ? esc(e.layingTxt) : '\u2014') + '</td>'
+      + '<td class="r">' + fmt(e.qty) + '</td><td class="szs">' + (szs || '\u2014') + '</td>'
+      + '<td>' + esc(e.type || '\u2014') + '</td><td class="mono">' + esc(e.date) + '</td></tr>';
+  }).join('');
+  out.innerHTML = '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 2px">'
+    + '<h3 style="margin:0;font-size:14px">' + esc(nm) + '</h3>'
+    + '<span class="chip" style="font-size:11px;padding:3px 9px">' + lays.length + ' laying' + (lays.length === 1 ? '' : 's') + ' in view</span></div>'
+    + netDetailHtml(x)
+    + (lays.length ? '<div style="overflow:auto;margin-top:12px"><table class="an-tb"><thead><tr>'
+        + '<th>PO</th><th>Project-colour</th><th class="r">Laying</th><th class="r">Qty</th><th>Sizes</th><th>Type</th><th>Date</th>'
+        + '</tr></thead><tbody>' + layRows + '</tbody></table></div>'
+      : '<div class="netdet-empty" style="margin-top:8px">No laying recorded for this model in the range in view.</div>');
 }
+
 function renderNetBlock(rows) {
   const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
   if (!sec || !tb) return;
@@ -5868,7 +5913,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210w'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210x'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
