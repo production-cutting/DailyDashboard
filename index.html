@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210r">
+<meta name="build" content="20261210s">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1377,11 +1378,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 .dterr{color:var(--ac);font-size:11.5px;font-weight:500}
-.tw tfoot{display:none}
-.nettot{position:sticky;bottom:0;z-index:4;display:flex;background:var(--soft);border-top:2px solid var(--line2);font-weight:700;font-size:11.8px;color:var(--tx);min-width:100%;width:max-content}
-.nettot span{padding:7px 4px;white-space:nowrap;text-align:right;flex:0 0 auto;box-sizing:border-box}
-.nettot span:first-child{text-align:left;padding-left:10px;position:sticky;left:0;background:var(--soft);z-index:5}
-@media print{.tw tfoot{display:table-footer-group}.nettot{display:none}}
+tfoot td{background:var(--soft);color:var(--tx);font-weight:700;border-top:2px solid var(--line2)}
 .noplan{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
 #ovType,#rType{width:186px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
 #ovType:focus,#rType:focus{outline:none;border-color:var(--ac)}
@@ -1396,8 +1393,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210r"></script>
-<script src="sheet-core.js?v=20261210r"></script>
+<script src="i18n.js?v=20261210s"></script>
+<script src="sheet-core.js?v=20261210s"></script>
 </head>
 <body>
 <div id="gate">
@@ -1475,7 +1472,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210r</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210s</div>
+
 
 
 
@@ -1729,7 +1727,6 @@ table.us .uu{color:var(--mut);font-size:11.5px}
               <tbody id="netRows"></tbody>
               <tfoot id="netTot"></tfoot>
             </table>
-            <div class="nettot" id="netTotBar" hidden></div>
           </div>
           <div class="foot-note" id="netNote" style="margin-top:10px"></div>
         </div>
@@ -3653,9 +3650,6 @@ async function boot(hasImport) {
 
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const rows = view(); renderChart(rows); renderSizes(rows); renderTrend(rows); renderDestDay(rows); renderLayingSizes(rows);
-    /* the total bar copies column widths, so it has to be re-laid on a resize */
-    if (NET_CELLS) netTotBar(NET_CELLS);
-    if (AN_CELLS) { const t = document.querySelector('#anCardNet .an-tb'); if (t) netTotBar(AN_CELLS, 'anNetTotBar', t); }
   }, 140); });
 
   document.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => {
@@ -4874,13 +4868,11 @@ function anNetCard(rows) {
     pct(r.totAll.net ? r.totAll.cutAll / r.totAll.net : null)];
   box.innerHTML = head + '<div class="an-tablewrap" style="max-height:406px;overflow:auto;margin:0 0 4px"><table class="an-tb"><thead><tr><th>Model</th>'
     + '<th class="r">Net</th><th class="r">5%</th><th class="r">Net + 5%</th><th class="r">' + when.replace('cut ', 'Cut ') + '</th>'
-    + '<th class="r">Cut, all days</th><th class="r">Balance, all days</th><th class="r">Cut / Net, all days</th></tr></thead><tbody>' + body + '</tbody><tfoot>' + totRow + '</tfoot></table>'
-    + '<div class="nettot" id="anNetTotBar" hidden></div></div>'
+    + '<th class="r">Cut, all days</th><th class="r">Balance, all days</th><th class="r">Cut / Net, all days</th></tr></thead><tbody>' + body + '</tbody><tfoot>' + totRow + '</tfoot></table></div>'
     + '<p class="foot-note" style="margin-top:9px">Net is the planned quantity for each model from the sheet\u2019s model table ("'
     + esc(NETS.sheet || 'Project') + '"); it is not per day. The cut is the rows in view, so the balance moves with the day picked.</p>';
   box.hidden = false;
   AN_CELLS = anCells;
-  netTotBar(anCells, 'anNetTotBar', box.querySelector('.an-tb'));
   /* clip on a whole row, so the card never ends with half a model showing */
   const tw = box.querySelector('.an-tablewrap');
   if (tw) {
@@ -5549,37 +5541,6 @@ function recPlanHtml() {
 
 /* the total row stays on screen under the scrolling table: a bar that copies the
    table's own column widths, so every figure sits under the column it totals */
-let NET_CELLS = null, AN_CELLS = null;
-function netTotBar(cells, barId, tableEl) {
-  const bar = $(barId || 'netTotBar');
-  const table = tableEl || ($('netRows') && $('netRows').closest('table'));
-  if (!bar) return;
-  if (!cells || !cells.length || !table) { bar.hidden = true; return; }
-  bar.innerHTML = cells.map(c => '<span>' + c + '</span>').join('');
-  const heads = [...table.querySelectorAll('thead th')], spans = [...bar.children];
-  const headW = heads.map(th => th.getBoundingClientRect().width);
-  if (spans[0] && headW[0] && headW[0] < 200) { spans[0].title = spans[0].textContent; spans[0].textContent = 'Total'; }
-  /* every cell sits exactly under its column: the width is the header's own,
-     and the type shrinks until the figure fits inside it */
-  const meas = document.createElement('span');
-  meas.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:nowrap;padding:0 4px;font-weight:700';
-  document.body.appendChild(meas);
-  const fits = (fs) => { meas.style.fontSize = fs + 'px'; return spans.every((sp, i) => { meas.textContent = sp.textContent; return meas.getBoundingClientRect().width <= (headW[i] || 0) + 0.5; }); };
-  let size = 11.8;
-  for (const fs of [11.8, 11.2, 10.6, 10, 9.4, 8.8]) { if (fits(fs)) { size = fs; break; } size = fs; }
-  meas.remove();
-  bar.style.fontSize = size + 'px';
-  spans.forEach((sp, i) => { if (headW[i]) sp.style.width = headW[i] + 'px'; });
-  bar.hidden = false;
-
-  /* the bar is a sibling of the table inside the same scroller, so a sideways
-     scroll moves both; keep them equal anyway in case a wrapper is ever split */
-  const wrap = bar.parentElement;
-  if (wrap && wrap !== table.parentElement && !wrap.dataset.barSync) {
-    wrap.dataset.barSync = '1';
-    wrap.addEventListener('scroll', () => { bar.style.transform = 'translateX(' + wrap.scrollLeft + 'px)'; }, { passive: true });
-  }
-}
 function renderNetBlock(rows) {
   const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
   if (!sec || !tb) return;
@@ -5610,7 +5571,6 @@ function renderNetBlock(rows) {
   const tot = $('netTot');
   if (tot) tot.innerHTML = '<tr>' + cells.map((c, i) => '<td' + (i ? ' class="r"' : '') + '>' + c + '</td>').join('') + '</tr>';
   NET_CELLS = cells;
-  netTotBar(cells);
   if (cnt) cnt.textContent = r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' cut ' + when;
   if (note) {
     note.textContent = 'Net is the planned quantity for each model from the sheet\u2019s model table ("'
@@ -5803,7 +5763,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210r'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210s'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
