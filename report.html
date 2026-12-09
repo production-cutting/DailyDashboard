@@ -453,6 +453,8 @@ function repStats(rows) {
     recs: [...new Set(rows.map(e => e.rec).filter(Boolean))],
     statusN: rows.filter(e => e.status).length,
     typeN: rows.filter(e => e.type).length,
+    cut: rows.reduce((a, e) => a + e.sizes.reduce((x, s) => x + s[1], 0), 0),
+    allow: rows.reduce((a, e) => a + Math.round(e.qty * 0.05), 0),
     sizeOk: rows.filter(e => e.sizes.length && e.sizes.reduce((a, s) => a + s[1], 0) === e.qty).length
   };
 }
@@ -602,7 +604,17 @@ function repRender() {
   const cap4 = T('rep.cap.lay', commonN, n, fmt(commonQ), p1(commonQ * commonN, total), bigLays.length, fmt(600), p1(bigQ, total));
   let t4 = S.byBatch.map(b => `<tr>${td(esc(b.key))}${td(esc(topKey(b.dests) ? [...b.pos][0] || '' : ''))}${td(fmt(b.entries), 1)}${td(fmt(b.qty), 1)}${td(fmt(Math.round(b.qty / b.entries)), 1)}${td(esc(layList(b.lays)))}</tr>`).join('');
 
-  /* ---- 5 findings ---- */
+  /* ---- 5 recorded quantity, the 5% and the shortfall ---- */
+  const CAP5 = 400;
+  const allowOf = e => Math.round(e.qty * 0.05);
+  const cutOf = e => e.sizes.reduce((x, s) => x + s[1], 0);
+  const shortOf = e => e.qty + allowOf(e) - cutOf(e);
+  const qtyRows = rows.slice().sort((a, b) => b.qty - a.qty).slice(0, CAP5);
+  let t5 = qtyRows.map(e => `<tr>${td(esc(e.po), 1)}${td(esc(e.project))}${td(esc(e.batch), 1)}${td(esc(e.laying === '' ? '—' : String(e.laying)), 1)}${td(fmt(e.qty), 1)}${td(fmt(allowOf(e)), 1)}${td(fmt(cutOf(e)), 1)}${td(fmt(shortOf(e)), 1)}</tr>`).join('');
+  t5 += `<tr class="tot">${td('')}${td(esc(tt('Total')))}${td('')}${td('')}${td(fmt(total), 1)}${td(fmt(S.allow), 1)}${td(fmt(S.cut), 1)}${td(fmt(total + S.allow - S.cut), 1)}</tr>`;
+  const lead5 = T('rep.lead.qty', fmt(S.allow), n, p1(S.allow, total), fmt(S.cut), fmt(total), fmt(total + S.allow - S.cut));
+
+  /* ---- 6 findings ---- */
   const F = [];
   if (pj.length >= 3) F.push([T('rep.f.concT'), T('rep.f.concB', top3[0].key, fmt(top3[0].qty), top3[1].key, fmt(top3[1].qty), top3[2].key, fmt(top3[2].qty), p1(top3q, total))]);
   if (commonN >= 3 && commonQ > 0) F.push([T('rep.f.layT'), T('rep.f.layB', commonN, fmt(commonQ), p1(commonQ * commonN, total), bigLays.length, p1(bigQ, total))]);
@@ -679,21 +691,34 @@ function repRender() {
       ${table(th('Batch') + th('Project') + th('Entries', 1) + th('Pieces', 1) + th('Avg laying', 1) + th('Layings', 1), t4)}
     </section>
     <section>
-      <h2><span class="n">5</span>${esc(tt('What the numbers say'))}</h2>
+      <h2><span class="n">5</span>${esc(tt('Recorded quantity, the 5% and the shortfall'))}</h2>
+      <p class="lead">${esc(lead5)}</p>
+      <div class="kpis">
+        <div class="kpi"><b>${fmt(total)}</b><span>${esc(tt('recorded'))}</span></div>
+        <div class="kpi"><b>${fmt(S.allow)}</b><span>${esc(tt('5% allowance'))}</span></div>
+        <div class="kpi"><b>${fmt(S.cut)}</b><span>${esc(tt('cut'))}</span></div>
+        <div class="kpi"><b>${fmt(total + S.allow - S.cut)}</b><span>${esc(tt('short'))}</span></div>
+      </div>
+      ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Recorded', 1) + th('5%', 1) + th('Cut', 1) + th('Short', 1), t5, 'tight')}
+      <p class="cap">${esc(rows.length > CAP5 ? T('rep.cap.qtyCap', CAP5, n) : '')}</p>
+      <div class="note">${esc(T('rep.note.qty'))}</div>
+    </section>
+    <section>
+      <h2><span class="n">6</span>${esc(tt('What the numbers say'))}</h2>
       <ul class="find">${F.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>
     </section>
     <section class="pb">
-      <h2><span class="n">6</span>${esc(tt('What to fix in the record'))}</h2>
+      <h2><span class="n">7</span>${esc(tt('What to fix in the record'))}</h2>
       <ul class="find">${Q.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>
       ${note ? `<div class="note">${esc(note)}</div>` : ''}
     </section>
     <section>
-      <h2><span class="n">7</span>${esc(tt('Every entry of the day'))}</h2>
+      <h2><span class="n">8</span>${esc(tt('Every entry of the day'))}</h2>
       <p class="lead">${esc(rows.length > CAP ? T('rep.entriesCap', CAP, n) : T('rep.entriesAll', n))}</p>
       ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Pieces', 1) + th('Sent to') + th('Sizes', 1), t7, 'tight')}
     </section>
     <section>
-      <h2><span class="n">8</span>${esc(tt('Source and method'))}</h2>
+      <h2><span class="n">9</span>${esc(tt('Source and method'))}</h2>
       <p class="lead">${esc(T('rep.src.body'))}</p>
       <p class="src" style="border-top:0;margin-top:0;padding-top:0"><b>${esc(tt('Source.'))}</b> ${esc(T('rep.src.live'))}</p>
       <p class="src"><b>${esc(tt('Filters'))}</b> ${esc(chipsText())}</p>

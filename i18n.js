@@ -1132,5 +1132,29 @@
     'rep.src.live': 'Daily Cutting.xlsx, API üzerinden Neon kesim veritabanından canlı okunuyor.',
     'rep.src.method': 'Her rakam kapsamdaki {1} kayıt ({0} parça) ve aynı toplama ulaşan beden satırları üzerinde bir toplamdır. Paylar kapsam toplamına göredir; ortalamalar kayıt başına parçadır, bir kayıt bir serimdir. {3} tarihinde oluşturuldu.'
   });
+  /* ---- the quantity block: recorded, the 5% allowance, cut, short ---- */
+  Object.assign(D.ar, {
+    'Recorded quantity, the 5% and the shortfall': 'الكمية المسجلة والـ5% والناقص',
+    'recorded': 'المسجل', '5% allowance': 'الـ5%', 'cut': 'اتقص', 'short': 'ناقص'
+  });
+  Object.assign(D.tr, {
+    'Recorded quantity, the 5% and the shortfall': 'Kayıtlı miktar, %5 ve eksik',
+    'recorded': 'kayıtlı', '5% allowance': '%5 pay', 'cut': 'kesilen', 'short': 'eksik'
+  });
+  Object.assign(TPL.en, {
+    'rep.lead.qty': 'The 5% allowance on the recorded quantity is {0} pcs across {1} lines ({2} of what was recorded). {3} pcs were cut against {4} recorded, leaving {5} short of the recorded quantity plus its allowance.',
+    'rep.cap.qtyCap': 'The {0} largest of {1} lines. The total row covers every line in scope.',
+    'rep.note.qty': "The allowance is 5% of each line's recorded quantity, rounded per line. Cut is the size breakdown recorded on that line, which is the only cut figure the sheet carries: there is no separate column for a quantity cut, and no ordered quantity other than the recorded one. Short is recorded plus the allowance minus what was cut."
+  });
+  Object.assign(TPL.ar, {
+    'rep.lead.qty': 'الـ5% على الكمية المسجلة = {0} قطعة على {1} قيد ({2} من المسجل). اللي اتقص {3} قطعة مقابل {4} مسجلة، يعني ناقص {5} عن المسجل زايد الـ5%.',
+    'rep.cap.qtyCap': 'أكبر {0} قيد من {1}. صف الإجمالي بيغطي كل القيود في النطاق.',
+    'rep.note.qty': 'الـ5% بتتحسب على الكمية المسجلة في كل قيد، ومقربة لكل قيد. "اتقص" هو توزيع المقاسات المسجل في نفس القيد، وهو الرقم الوحيد للقص الموجود في الشيت: مفيش عمود منفصل لكمية القص، ولا كمية مطلوبة غير المسجلة. "ناقص" = المسجل + الـ5% ناقص اللي اتقص.'
+  });
+  Object.assign(TPL.tr, {
+    'rep.lead.qty': 'Kayıtlı miktar üzerindeki %5 pay {1} satırda {0} parça (kayıtlının {2} kadarı). {4} parça kayıtlıya karşı {3} parça kesildi; kayıtlı miktar ve payına göre {5} parça eksik.',
+    'rep.cap.qtyCap': '{1} satırın en büyük {0} tanesi. Toplam satırı kapsamdaki tüm satırları kapsar.',
+    'rep.note.qty': 'Pay, her satırın kayıtlı miktarının %5\'i ve satır bazında yuvarlanır. "Kesilen", o satırda kayıtlı beden dökümüdür ve sayfanın taşıdığı tek kesim rakamıdır: ayrı bir kesilen miktar sütunu ve kayıtlıdan başka bir sipariş miktarı yok. Eksik = kayıtlı + pay - kesilen.'
+  });
   window.I18N = { t: t, tf: tf, apply: apply, setLang: setLang, restore: restore, get lang() { return lang; } };
 })();
