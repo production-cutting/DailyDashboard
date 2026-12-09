@@ -2265,11 +2265,12 @@ function renderInsights(rows) {
   const mid = sizeTotals.filter(s => /^(M|L|XL)\b/.test(s[0]));
   const midSum = sum(mid.map(s => s[1]));
   const items = [];
-  if (byProj.length) items.push(`${esc(byProj[0][0])} leads with <b>${fmt(byProj[0][1])} pcs</b> (${p1(pct(byProj[0][1], total))} of qty).`);
-  if (byDest.length) items.push('Qty by destination: ' + byDest.map(([k, v]) => `<b>${esc(k)}</b> ${fmt(v)} pcs (${p1(pct(v, total))})`).join(', ') + '.');
-  if (byDate.length) items.push(`Busiest day: <b>${esc(byDate[0][0])}</b> with ${fmt(byDate[0][1])} pcs (${rows.filter(r => r.date === byDate[0][0]).length} entries).`);
-  if (big) items.push(`Largest single entry: <b>PO ${esc(big.po)} ${esc(big.project)}</b> · batch ${esc(big.batch)} · ${fmt(big.qty)} pcs.`);
-  if (midSum) items.push(`Sizes M–XL cover <b>${fmt(midSum)} pcs</b> (${p1(pct(midSum, total))}) of the day.`);
+  const TT = (k, a, b, c) => (window.I18N ? I18N.tf(k, a, b, c) : '');
+  if (byProj.length) items.push(TT('ins.leads', esc(byProj[0][0]), `<b>${fmt(byProj[0][1])} pcs</b>`, p1(pct(byProj[0][1], total))));
+  if (byDest.length) items.push(TT('ins.dest', byDest.map(([k, v]) => TT('ins.destItem', `<b>${esc(k)}</b>`, fmt(v), p1(pct(v, total)))).join(', ')));
+  if (byDate.length) items.push(TT('ins.busiest', `<b>${esc(byDate[0][0])}</b>`, fmt(byDate[0][1]), rows.filter(r => r.date === byDate[0][0]).length));
+  if (big) items.push(TT('ins.largest', `<b>PO ${esc(big.po)} ${esc(big.project)}</b>`, esc(big.batch), fmt(big.qty)));
+  if (midSum) items.push(TT('ins.sizes', `<b>${fmt(midSum)} pcs</b>`, p1(pct(midSum, total))));
   $('insList').innerHTML = items.map((t, i) => `<li><span class="k">${i + 1}</span><span>${t}</span></li>`).join('')
     || '<li><span class="k">·</span><span>No rows match the current filters.</span></li>';
 }
@@ -2752,10 +2753,11 @@ function xlModel(rows) {
   const destCount = new Map();
   rows.forEach(r => destCount.set(r.dest, (destCount.get(r.dest) || 0) + 1));
   const insights = [];
-  if (byProj.length) insights.push(`${byProj[0][0]} leads with ${fmt(byProj[0][1])} pcs (${p1(pct(byProj[0][1], total))} of qty).`);
-  if (byDest.length) insights.push('Qty by destination: ' + byDest.map(([k, v]) => `${k} ${fmt(v)} pcs (${p1(pct(v, total))})`).join(', ') + '.');
-  if (dates.length) insights.push(`Busiest day: ${dates[dates.length - 1]} with ${fmt(total)} pcs (${n} entries).`);
-  if (big) insights.push(`Largest single entry: PO ${big.po} ${big.project} · batch ${big.batch} · ${fmt(big.qty)} pcs.`);
+  const TT2 = (k, a, b, c) => (window.I18N ? I18N.tf(k, a, b, c) : '');
+  if (byProj.length) insights.push(TT2('ins.leads', byProj[0][0], `${fmt(byProj[0][1])} pcs`, p1(pct(byProj[0][1], total))));
+  if (byDest.length) insights.push(TT2('ins.dest', byDest.map(([k, v]) => TT2('ins.destItem', k, fmt(v), p1(pct(v, total)))).join(', ')));
+  if (dates.length) insights.push(TT2('ins.busiest', dates[dates.length - 1], fmt(total), n));
+  if (big) insights.push(TT2('ins.largest', `PO ${big.po} ${big.project}`, big.batch, fmt(big.qty)));
   if (midSum) insights.push(`Sizes M-XL cover ${fmt(midSum)} pcs (${p1(pct(midSum, total))}) of the day.`);
   return {
     total, n, avg: n ? Math.round(total / n) : 0, byProj, byDest, byBatch, bySize, big, insights,
@@ -4399,6 +4401,8 @@ function apApply(save) {
   if (AP.font === 'default') d.removeAttribute('data-font'); else d.setAttribute('data-font', AP.font);
   if (AP.style === 'default') d.removeAttribute('data-style'); else d.setAttribute('data-style', AP.style);
   if (window.I18N) I18N.setLang(AP.lang);
+  /* sentences built from data are regenerated in the new language */
+  if (window.I18N && typeof render === 'function') { try { render(); } catch (e) {} }
   apMark();
   if (save) {
     try { localStorage.setItem(AP_KEY, JSON.stringify(AP)); localStorage.setItem('dd-theme', AP.theme); } catch (e) {}
