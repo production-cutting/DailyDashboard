@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209t">
+<meta name="build" content="20261209u">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1318,8 +1319,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209t"></script>
-<script src="sheet-core.js?v=20261209t"></script>
+<script src="i18n.js?v=20261209u"></script>
+<script src="sheet-core.js?v=20261209u"></script>
 </head>
 <body>
 <div id="gate">
@@ -1396,7 +1397,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209t</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209u</div>
+
 
 
 
@@ -1480,8 +1482,11 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <h1>Today's cutting</h1>
           <div class="sub" id="headSub">No workbook loaded</div>
           <div class="ovday" id="ovDayWrap" hidden>
-            <label for="ovDay">Day</label>
-            <select id="ovDay"></select>
+            <label for="ovFrom">Days</label>
+            <select id="ovFrom"></select>
+            <span class="ovdash">to</span>
+            <select id="ovTo"></select>
+            <button type="button" class="kbtn" id="ovAll">All days</button>
             <span id="ovDayNote"></span>
           </div>
         </div>
@@ -3129,7 +3134,7 @@ async function boot(hasImport) {
   }
   if (IMPORT_ACTIVE) {
     const dm = /[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search || '');
-    if (dm) { OV_DAY = dm[1]; OV_DAY_LOCK = true; applyOverviewDay(); }
+    if (dm) { OV_FROM = OV_TO = dm[1]; OV_ALL = false; OV_DAY_LOCK = true; applyOverviewDay(); }
     else ovDayUi(ovDays());
   }
   const hr = new Date().getHours();
@@ -4014,7 +4019,7 @@ function anToggle(k, v) {
   if (k === 'days' && AN.src === 'file') {
     if (s.size === 1 && s.has(v)) return;
     s.clear(); s.add(v);
-    OV_DAY = v; OV_DAY_LOCK = true;
+    OV_DAY = v; OV_FROM = OV_TO = v; OV_ALL = false; OV_DAY_LOCK = true;
     anSyncUrl();
     applyOverviewDay();
     return;
@@ -4684,6 +4689,8 @@ async function restoreSavedImport() {
 
 /* the same rows feed the table on the overview - one cutting day at a time */
 let IMPORT_ROWS = null, OV_DAY = '', OV_DAY_LOCK = false, NETS = null;
+/* the range the page follows: one day, a stretch of days, or every day in the sheet */
+let OV_FROM = '', OV_TO = '', OV_ALL = false;
 function ovDays() {
   return [...new Set((IMPORT_ROWS || []).map(r => String(r[DATE] || '')).filter(Boolean))].sort();
 }
@@ -4699,10 +4706,12 @@ function setOverviewRows(rows) {
 function applyOverviewDay() {
   const days = ovDays();
   if (days.length) {
-    /* a day asked for in the link is kept even when the sheet has no rows for it:
-       the page then says so and shows zero, instead of showing another day's numbers */
-    if (!OV_DAY || (!OV_DAY_LOCK && !days.includes(OV_DAY))) OV_DAY = days[days.length - 1];
-    RAW = IMPORT_ROWS.filter(r => String(r[DATE] || '') === OV_DAY);
+    if (!OV_FROM || !days.includes(OV_FROM)) OV_FROM = days[0];
+    if (!OV_TO || !days.includes(OV_TO)) OV_TO = days[days.length - 1];
+    if (OV_TO < OV_FROM) OV_TO = OV_FROM;
+    if (OV_ALL) RAW = IMPORT_ROWS.slice();
+    else RAW = IMPORT_ROWS.filter(r => { const d = String(r[DATE] || ''); return !!d && d >= OV_FROM && d <= OV_TO; });
+    OV_DAY = (!OV_ALL && OV_FROM === OV_TO) ? OV_FROM : '';
   } else {
     OV_DAY = '';
     RAW = IMPORT_ROWS.slice();
@@ -4717,7 +4726,11 @@ function applyOverviewDay() {
   /* one day on the dashboard is the same one day on the analysis page */
   if (AN.src === 'file' && AN.ready) {
     AN.f.days.clear();
-    if (OV_DAY) AN.f.days.add(OV_DAY);
+    if (OV_ALL) AN.days.forEach(d => AN.f.days.add(d));
+    else if (days.length) {
+      const inRange = days.filter(d => d >= OV_FROM && d <= OV_TO);
+      (inRange.length ? inRange : [OV_TO]).forEach(d => AN.f.days.add(d));
+    }
     if (AN.view === 'analytics') anRender();
   }
 }
@@ -4821,7 +4834,7 @@ function mfRender() {
     const whole = netCalc((IMPORT_ROWS || []).map(anEntry), NETS).list.find(x => normModel(x.model) === pick);
     const dayR = netCalc(ENTRIES || [], NETS).list.find(x => normModel(x.model) === pick);
     if (whole) figs += '<p class="foot-note" style="margin:2px 0 6px"><b>Whole record</b> \u00b7 every day in the sheet</p>' + figTable(whole);
-    if (dayR) figs += '<p class="foot-note" style="margin:14px 0 6px"><b>This day only</b> \u00b7 ' + esc(OV_DAY ? anDayLong(OV_DAY) : 'the day picked') + '</p>' + figTable(dayR);
+    if (dayR) figs += '<p class="foot-note" style="margin:14px 0 6px"><b>' + (OV_ALL ? 'All days' : (OV_FROM === OV_TO ? 'This day only' : 'These days')) + '</b>' + (OV_ALL ? '' : ' \u00b7 ' + esc(ovRangeLabel(ovDays()))) + '</p>' + figTable(dayR);
   }
   const rowsHtml = dayRows.length
     ? '<div class="tw" style="margin-top:10px"><table><thead><tr>'
@@ -4838,7 +4851,7 @@ function mfRender() {
         + '<td class="r">' + (r.shift === '' ? '\u2014' : r.shift) + '</td>'
         + '<td>' + esc(r.dest) + '</td><td>' + esc(r.status || '\u2014') + '</td></tr>').join('')
       + '</tbody></table></div>'
-    : '<p class="foot-note" style="margin-top:10px">No rows for ' + esc(name) + ' on ' + esc(OV_DAY ? anDayLong(OV_DAY) : 'this day') + '.</p>';
+    : '<p class="foot-note" style="margin-top:10px">No rows for ' + esc(name) + ' in ' + esc(ovRangeLabel(ovDays())) + '.</p>';
   out.innerHTML = figs + rowsHtml;
 }
 
@@ -4910,16 +4923,33 @@ function renderNetBlock(rows) {
     }
   }
 }
+function ovRangeLabel(days) {
+  if (!days.length) return 'no date column';
+  if (OV_ALL) return 'All days \u00b7 ' + days.length + ' days';
+  if (OV_FROM === OV_TO) return anDayLong(OV_FROM);
+  return anDayLong(OV_FROM) + ' \u2013 ' + anDayLong(OV_TO);
+}
 function ovDayUi(days) {
-  const wrap = $('ovDayWrap'), sel = $('ovDay');
-  if (!wrap || !sel) return;
+  const wrap = $('ovDayWrap'), from = $('ovFrom'), to = $('ovTo'), all = $('ovAll');
+  if (!wrap || !from || !to) return;
   wrap.hidden = !IMPORT_ACTIVE;
-  const list = (OV_DAY && !days.includes(OV_DAY)) ? [OV_DAY].concat(days) : days;
-  sel.innerHTML = list.map(d => '<option value="' + esc(d) + '">' + esc(anDayLong(d)) + (days.includes(d) ? '' : ' - no rows') + '</option>').join('');
-  if (OV_DAY) sel.value = OV_DAY;
-  sel.onchange = () => { OV_DAY = sel.value; OV_DAY_LOCK = true; applyOverviewDay(); };
+  const opts = days.map(d => '<option value="' + esc(d) + '">' + esc(anDayLong(d)) + '</option>').join('');
+  from.innerHTML = opts; to.innerHTML = opts;
+  if (days.length) {
+    if (!days.includes(OV_FROM)) OV_FROM = days[0];
+    if (!days.includes(OV_TO)) OV_TO = days[days.length - 1];
+    from.value = OV_FROM; to.value = OV_TO;
+  }
+  from.disabled = to.disabled = OV_ALL;
+  if (all) {
+    all.classList.toggle('on', OV_ALL);
+    all.textContent = OV_ALL ? 'All days \u00b7 on' : 'All days';
+  }
+  from.onchange = () => { OV_FROM = from.value; if (OV_TO < OV_FROM) OV_TO = OV_FROM; OV_ALL = false; OV_DAY_LOCK = true; applyOverviewDay(); };
+  to.onchange = () => { OV_TO = to.value; if (OV_TO < OV_FROM) OV_FROM = OV_TO; OV_ALL = false; OV_DAY_LOCK = true; applyOverviewDay(); };
+  if (all) all.onclick = () => { OV_ALL = !OV_ALL; OV_DAY_LOCK = true; applyOverviewDay(); };
   const chip = $('dateChip');
-  if (chip) chip.textContent = days.length ? anDayLong(OV_DAY) : 'no date column';
+  if (chip) chip.textContent = ovRangeLabel(days);
 }
 function ovDayNote(days) {
   const el = $('ovDayNote');
@@ -4965,7 +4995,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209t'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209u'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
