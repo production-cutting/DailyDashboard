@@ -272,6 +272,44 @@ function netCalc(entries, nets) {
     withNet: list.filter(r => r.net != null).length, noNet: list.filter(r => r.net == null).length };
 }
 
+/* The whole project against one day: every model in the sheet's model table,
+   whether or not this day cut it, so the balance says how much of the plan the
+   day still leaves. Same rounding as the per-model block. */
+function netProjectTotal(entries, nets) {
+  const cutBy = new Map();
+  (entries || []).forEach(e => {
+    const k = normModel(e.project);
+    if (!cutBy.has(k)) cutBy.set(k, { qty: 0, sizes: {} });
+    const c = cutBy.get(k);
+    c.qty += Number(e.qty) || 0;
+    (e.sizes || []).forEach(sz => { const sk = sizeKey(sz[0]); c.sizes[sk] = (c.sizes[sk] || 0) + (Number(sz[1]) || 0); });
+  });
+  const rows = (nets && nets.rows) || [];
+  const seen = new Set();
+  let net = 0, allow = 0, need = 0, cut = 0, bal = 0, models = 0, cutModels = 0;
+  rows.forEach(n => {
+    const k = normModel(n.model);
+    seen.add(k);
+    models++;
+    const c = cutBy.get(k) || { qty: 0, sizes: {} };
+    net += n.qty;
+    allow += n.qty * 0.05;
+    need += n.qty * 1.05;
+    cut += c.qty;
+    if (c.qty > 0) cutModels++;
+    const keys = Object.keys(n.sizes || {});
+    if (keys.length) keys.forEach(sz => { bal += roundHalf((c.sizes[sz] || 0) - n.sizes[sz] * 1.05); });
+    else bal += roundHalf(c.qty - n.qty * 1.05);
+  });
+  /* a model this day cut but the model table does not carry: its cut counts,
+     its Net is unknown, so it is left out of the plan figures */
+  let unknownCut = 0, unknownModels = 0;
+  cutBy.forEach((c, k) => { if (!seen.has(k)) { unknownCut += c.qty; unknownModels++; } });
+  cut += unknownCut;
+  return { net: net, allow: allow, need: need, cut: cut, bal: bal, ratio: net ? cut / net : null,
+    models: models, cutModels: cutModels, unknownCut: unknownCut, unknownModels: unknownModels };
+}
+
 /* ---------- a sheet that is not a cutting table ---------- */
 function pfNumber(v) {
   if (typeof v === 'number') return isFinite(v) ? v : null;
