@@ -6,7 +6,7 @@
 
 try {
   self.importScripts('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
-  self.importScripts('sheet-core.js?v=20261210n');
+  self.importScripts('sheet-core.js?v=20261210o');
 } catch (e) {
   self.__loadError = String((e && e.message) || e);
 }
