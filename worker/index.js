@@ -5643,7 +5643,8 @@ var pubUser = /* @__PURE__ */ __name((u) => ({
   active: u.active !== false,
   pending: u.pending === true,
   last_login_at: u.last_login_at || null,
-  created_at: u.created_at || null
+  created_at: u.created_at || null,
+  avatar: u.avatar_at ? String(new Date(u.avatar_at).getTime()) : null
 }), "pubUser");
 var schemaReady = false;
 async function ensureSchema(sql) {
@@ -5656,6 +5657,7 @@ async function ensureSchema(sql) {
       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'dd_users' and column_name = 'email')
       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'dd_users' and column_name = 'pending')
       and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'dd_users_email_uidx')
+      and to_regclass('public.dd_avatars') is not null
     ) as ok`;
   if (chk && chk.ok) {
     schemaReady = true;
@@ -5710,6 +5712,15 @@ async function ensureSchema(sql) {
         v text not null,
         updated_at timestamptz not null default now()
       )`);
+      await safe(() => sql`create table if not exists public.dd_avatars (
+        user_id integer primary key references public.dd_users(id) on delete cascade,
+        mime text not null,
+        data text not null,
+        bytes integer not null default 0,
+        width integer,
+        height integer,
+        updated_at timestamptz not null default now()
+      )`);
       schemaReady = true;
 }
 __name(ensureSchema, "ensureSchema");
@@ -5736,7 +5747,8 @@ async function currentUser(sql, request) {
   if (!m) return null;
   const th = await sha256hex(m[1].trim());
   const [row] = await sql`
-    select u.id, u.username, u.display_name, u.email, u.role, u.perms, u.active, u.pending, u.last_login_at, u.created_at
+    select u.id, u.username, u.display_name, u.email, u.role, u.perms, u.active, u.pending, u.last_login_at, u.created_at,
+      (select a.updated_at from public.dd_avatars a where a.user_id = u.id) as avatar_at
     from public.dd_sessions s join public.dd_users u on u.id = s.user_id
     where s.token_hash = ${th} and s.expires_at > now()`;
   if (!row || row.active === false || row.pending === true) return null;
@@ -6041,7 +6053,7 @@ async function doLogin(sql, request, origin) {
   await sql`insert into public.dd_sessions (token_hash, user_id, expires_at, ip, ua)
     values (${await sha256hex(token)}, ${u.id}, ${exp.toISOString()}, ${ip}, ${(request.headers.get("user-agent") || "").slice(0, 200)})`;
   await sql`update public.dd_users set last_login_at = now() where id = ${u.id}`;
-  return json({ token, expires_at: exp.toISOString(), user: pubUser(u) }, 200, origin);
+  return json({ token, expires_at: exp.toISOString(), user: pubUser(await withAvatar(sql, u)) }, 200, origin);
 }
 __name(doLogin, "doLogin");
 async function doSelfPassword(sql, request, origin, me) {
@@ -6060,7 +6072,8 @@ async function doSelfPassword(sql, request, origin, me) {
 }
 __name(doSelfPassword, "doSelfPassword");
 async function listUsers(sql, origin) {
-  const rows = await sql`select id, username, display_name, email, role, perms, active, pending, created_at, last_login_at
+  const rows = await sql`select id, username, display_name, email, role, perms, active, pending, created_at, last_login_at,
+      (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
     from public.dd_users order by pending desc, id`;
   const flags = await signupFlags(sql);
   return json({ users: rows.map(pubUser), roles: ROLES, perms: ALL_PERMS, settings: flags }, 200, origin);
@@ -6123,7 +6136,9 @@ async function patchUser(sql, request, origin, id, me) {
     }
   }
   if (nextActive === false || nextPending === true) await sql`delete from public.dd_sessions where user_id = ${id}`;
-  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, created_at, last_login_at from public.dd_users where id = ${id}`;
+  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, created_at, last_login_at,
+      (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
+    from public.dd_users where id = ${id}`;
   return json({ user: pubUser(u) }, 200, origin);
 }
 __name(patchUser, "patchUser");
@@ -6149,6 +6164,161 @@ async function deleteUser(sql, origin, id, me) {
   return json({ ok: true }, 200, origin);
 }
 __name(deleteUser, "deleteUser");
+async function withAvatar(sql, u) {
+  if (!u) return u;
+  const [a] = await sql`select updated_at from public.dd_avatars where user_id = ${u.id}`;
+  return Object.assign({}, u, { avatar_at: a ? a.updated_at : null });
+}
+__name(withAvatar, "withAvatar");
+var AVATAR_MAX_BYTES = 900 * 1024;
+var AVATAR_MIN_SIDE = 24;
+var AVATAR_MAX_SIDE = 4096;
+function u16be(b, i) {
+  return (b[i] << 8) | b[i + 1];
+}
+__name(u16be, "u16be");
+function u16le(b, i) {
+  return (b[i + 1] << 8) | b[i];
+}
+__name(u16le, "u16le");
+function u32be(b, i) {
+  return ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+}
+__name(u32be, "u32be");
+function sniffImage(b) {
+  if (!b || b.length < 26) return null;
+  if (b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71 && b[4] === 13 && b[5] === 10 && b[6] === 26 && b[7] === 10) {
+    if (b[12] !== 73 || b[13] !== 72 || b[14] !== 68 || b[15] !== 82) return null;
+    return { mime: "image/png", width: u32be(b, 16), height: u32be(b, 20) };
+  }
+  if (b[0] === 255 && b[1] === 216 && b[2] === 255) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 255) {
+        i++;
+        continue;
+      }
+      const m = b[i + 1];
+      if (m === 255) {
+        i++;
+        continue;
+      }
+      if (m === 216 || m === 1 || m >= 208 && m <= 215) {
+        i += 2;
+        continue;
+      }
+      const len = u16be(b, i + 2);
+      if (len < 2) return null;
+      const isSOF = m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204;
+      if (isSOF) return { mime: "image/jpeg", height: u16be(b, i + 5), width: u16be(b, i + 7) };
+      if (m === 218) return null;
+      i += 2 + len;
+    }
+    return null;
+  }
+  if (b[0] === 82 && b[1] === 73 && b[2] === 70 && b[3] === 70 && b[8] === 87 && b[9] === 69 && b[10] === 66 && b[11] === 80) {
+    const chunk = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (chunk === "VP8 ") {
+      if (b[23] !== 157 || b[24] !== 1 || b[25] !== 42) return null;
+      return { mime: "image/webp", width: u16le(b, 26) & 16383, height: u16le(b, 28) & 16383 };
+    }
+    if (chunk === "VP8L") {
+      if (b[20] !== 47) return null;
+      const bits = (b[21] | b[22] << 8 | b[23] << 16 | b[24] << 24) >>> 0;
+      return { mime: "image/webp", width: (bits & 16383) + 1, height: (bits >> 14 & 16383) + 1 };
+    }
+    if (chunk === "VP8X") {
+      return { mime: "image/webp", width: (b[24] | b[25] << 8 | b[26] << 16) + 1, height: (b[27] | b[28] << 8 | b[29] << 16) + 1 };
+    }
+    return null;
+  }
+  return null;
+}
+__name(sniffImage, "sniffImage");
+function bytesToB64(b) {
+  let s = "";
+  const step = 32768;
+  for (let i = 0; i < b.length; i += step) s += String.fromCharCode.apply(null, b.subarray(i, i + step));
+  return btoa(s);
+}
+__name(bytesToB64, "bytesToB64");
+function b64ToBytes(s) {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+__name(b64ToBytes, "b64ToBytes");
+var avatarHits = /* @__PURE__ */ new Map();
+function avatarAllowed(id) {
+  const now = Date.now();
+  const r = avatarHits.get(id);
+  if (!r || now - r.t > 10 * 60 * 1e3) {
+    avatarHits.set(id, { n: 1, t: now });
+    if (avatarHits.size > 2e3) avatarHits.clear();
+    return true;
+  }
+  r.n++;
+  r.t = now;
+  return r.n <= 20;
+}
+__name(avatarAllowed, "avatarAllowed");
+async function putAvatar(sql, request, origin, me) {
+  if (!avatarAllowed(me.id)) return json({ error: "too_many_uploads", hint: "wait a few minutes and try again" }, 429, origin);
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > AVATAR_MAX_BYTES) return json({ error: "too_large", hint: "that image is too big" }, 413, origin);
+  let buf;
+  try {
+    buf = new Uint8Array(await request.arrayBuffer());
+  } catch (e) {
+    return json({ error: "bad_body" }, 400, origin);
+  }
+  if (!buf.length) return json({ error: "bad_image", hint: "that file is empty" }, 400, origin);
+  if (buf.length > AVATAR_MAX_BYTES) return json({ error: "too_large", hint: "that image is too big" }, 413, origin);
+  const info = sniffImage(buf);
+  if (!info) return json({ error: "bad_image", hint: "upload a JPG, PNG or WebP photo" }, 415, origin);
+  if (info.width < AVATAR_MIN_SIDE || info.height < AVATAR_MIN_SIDE) return json({ error: "image_too_small", hint: "that image is too small" }, 400, origin);
+  if (info.width > AVATAR_MAX_SIDE || info.height > AVATAR_MAX_SIDE) return json({ error: "image_too_large", hint: "that image is too big" }, 400, origin);
+  const data = bytesToB64(buf);
+  await sql`insert into public.dd_avatars (user_id, mime, data, bytes, width, height, updated_at)
+    values (${me.id}, ${info.mime}, ${data}, ${buf.length}, ${info.width}, ${info.height}, now())
+    on conflict (user_id) do update set mime = excluded.mime, data = excluded.data, bytes = excluded.bytes,
+      width = excluded.width, height = excluded.height, updated_at = now()`;
+  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, last_login_at, created_at,
+      (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
+    from public.dd_users where id = ${me.id}`;
+  return json({ ok: true, user: pubUser(u) }, 200, origin);
+}
+__name(putAvatar, "putAvatar");
+async function dropAvatar(sql, origin, me) {
+  await sql`delete from public.dd_avatars where user_id = ${me.id}`;
+  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, last_login_at, created_at,
+      (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
+    from public.dd_users where id = ${me.id}`;
+  return json({ ok: true, user: pubUser(u) }, 200, origin);
+}
+__name(dropAvatar, "dropAvatar");
+async function sendAvatar(sql, request, origin, id) {
+  const [row] = await sql`select mime, data, bytes, updated_at from public.dd_avatars where user_id = ${id}`;
+  if (!row) return new Response(null, { status: 404, headers: { "cache-control": "no-store", ...corsHeaders(origin) } });
+  const bytes = b64ToBytes(row.data);
+  const etag = '"' + new Date(row.updated_at).getTime().toString(36) + "-" + bytes.length.toString(36) + '"';
+  if ((request.headers.get("if-none-match") || "").split(",").map((s) => s.trim()).includes(etag)) {
+    return new Response(null, { status: 304, headers: { etag, "cache-control": "private, max-age=31536000, immutable", ...corsHeaders(origin) } });
+  }
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "content-type": row.mime || "image/jpeg",
+      "content-length": String(bytes.length),
+      etag,
+      "cache-control": "private, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+      ...corsHeaders(origin)
+    }
+  });
+}
+__name(sendAvatar, "sendAvatar");
 var index_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -6184,6 +6354,10 @@ var index_default = {
         return json({ ok: true }, 200, origin);
       }
       if (path === "/api/auth/password" && method === "POST") return await doSelfPassword(sql, request, origin, me);
+      if (path === "/api/profile/avatar" && method === "POST") return await putAvatar(sql, request, origin, me);
+      if (path === "/api/profile/avatar" && method === "DELETE") return await dropAvatar(sql, origin, me);
+      const av = path.match(/^\/api\/avatar\/(\d+)$/);
+      if (av && method === "GET") return await sendAvatar(sql, request, origin, Number(av[1]));
       if (path === "/api/admin/users") {
         if (!has(me, "users")) return json({ error: "forbidden", need: "users" }, 403, origin);
         if (method === "GET") return await listUsers(sql, origin);

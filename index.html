@@ -194,9 +194,11 @@ input,select{font:inherit;color:inherit}
 .spacer{flex:1}
 .who{display:flex;align-items:center;gap:8px;padding-left:4px;flex:0 0 auto}
 .who .av{
-  width:28px;height:28px;border-radius:99px;display:grid;place-items:center;font-size:11.5px;font-weight:600;
-  background:linear-gradient(150deg,var(--av1),var(--av2));border:1px solid var(--av-bd);color:var(--av-tx);
+  width:30px;height:30px;border-radius:calc(8px * var(--rk));display:grid;place-items:center;font-size:10.5px;font-weight:700;
+  letter-spacing:.02em;overflow:hidden;position:relative;
+  background:linear-gradient(160deg,var(--ac2),var(--ac3));color:#1a0d06;
 }
+.who .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .who .n{font-size:12px;font-weight:600;line-height:1.15}
 .who .r{font-size:10.5px;color:var(--dim)}
 
@@ -1054,6 +1056,37 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .us-act button:hover{background:var(--btnhover);color:var(--tx)}
 .us-act button.danger:hover{border-color:var(--err-bd);color:var(--err-tx);background:var(--err-bg)}
 .us-note{margin:0 0 14px;font-size:12px;color:var(--mut);line-height:1.6}
+/* ---------- profile photos ---------- */
+.avt{position:relative;display:grid;place-items:center;overflow:hidden;flex:0 0 auto;border-radius:calc(9px * var(--rk));
+  background:linear-gradient(160deg,var(--ac2),var(--ac3));color:#1a0d06;font-weight:700;letter-spacing:.02em;
+  box-shadow:0 6px 18px -10px color-mix(in srgb,var(--ac) 90%,transparent)}
+.avt b{font-weight:700;line-height:1}
+.avt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.us-av{width:32px;height:32px;font-size:11px}
+.us-name{display:flex;align-items:center;gap:10px}
+.us-name > div{min-width:0}
+.umenu .hd.hd-av{display:flex;align-items:center;gap:10px}
+.umenu .hd.hd-av .um-av{display:grid;width:34px;height:34px;font-size:12px;margin:0;flex:0 0 auto}
+.pf-top{display:flex;align-items:center;gap:14px;margin:2px 0 12px}
+.pf-av{width:72px;height:72px;font-size:20px;border-radius:calc(18px * var(--rk))}
+.pf-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pf-meta b{font-size:14px;color:var(--tx)}
+.pf-meta span{font-size:11.5px;color:var(--mut)}
+.pf-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.pf-btn{background:var(--soft);border:1px solid var(--line2);color:var(--tx2);border-radius:calc(9px * var(--rk));
+  padding:8px 12px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.pf-btn:hover{background:var(--btnhover);color:var(--tx)}
+.pf-btn.pri{background:var(--ac);border-color:var(--ac);color:#1a0d05}
+.pf-btn.ghost{background:none}
+.pf-crop{margin-top:10px;display:flex;flex-direction:column;gap:9px;align-items:center}
+.pf-crop[hidden]{display:none}
+.pf-crop canvas{width:240px;height:240px;max-width:100%;border-radius:calc(14px * var(--rk));touch-action:none;cursor:grab;
+  border:1px solid var(--line2);background:var(--soft)}
+.pf-crop canvas:active{cursor:grabbing}
+.pf-zoom{display:flex;align-items:center;gap:9px;width:100%;font-size:11.5px;color:var(--mut)}
+.pf-zoom input{flex:1;accent-color:var(--ac)}
+.pf-crop-row{display:flex;gap:8px;width:100%}
+.pf-crop-row button{flex:1}
 /* dialog */
 #dlg{position:fixed;inset:0;z-index:320;display:none;align-items:center;justify-content:center;padding:22px;background:var(--scrim)}
 #dlg.on{display:flex}
@@ -1183,14 +1216,15 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.2-.9-1.6-.9-2.5 0-.8.6-1.4 1.5-1.4H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2Z"/><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="8.4" r="1.1" fill="currentColor" stroke="none"/></svg>
       </button>
       <div class="who" id="who" tabindex="0" role="button" aria-haspopup="menu" aria-label="Account menu">
-        <div class="av" id="whoAv">M</div>
+        <div class="av" id="whoAv" aria-hidden="true"></div>
         <div class="txt">
           <div class="n" id="whoName">Mahmoud</div>
           <div class="r" id="whoRole">Cutting</div>
         </div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;opacity:.65;flex:0 0 auto"><path d="m6 9 6 6 6-6"/></svg>
         <div class="umenu" id="uMenu" role="menu">
-          <div class="hd"><b id="uMenuName">Mahmoud</b><span id="uMenuSub">—</span></div>
+          <div class="hd hd-av"><span class="avt um-av" id="uMenuAv" aria-hidden="true"></span><div><b id="uMenuName">Mahmoud</b><span id="uMenuSub">—</span></div></div>
+          <button type="button" data-a="profile">Profile</button>
           <button type="button" data-a="appearance">Appearance &amp; colours</button>
           <button type="button" data-a="pass">Change my password</button>
           <button type="button" data-a="users" id="uMenuUsers" style="display:none">Users &amp; roles</button>
@@ -1552,7 +1586,7 @@ async function apiFetch(path, opts) {
   const o = Object.assign({ cache: 'no-store' }, opts || {});
   o.headers = Object.assign({}, o.headers || {});
   if (AUTH.token) o.headers.authorization = 'Bearer ' + AUTH.token;
-  if (o.body && typeof o.body !== 'string') { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(o.body); }
+  if (o.body && typeof o.body !== 'string' && !(typeof Blob !== 'undefined' && o.body instanceof Blob) && !(o.body instanceof ArrayBuffer)) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(o.body); }
   const res = await fetch(API + path, o);
   if (res.status === 401 && !/^\/api\/(auth\/(login|state)|setup)/.test(path)) {
     saveToken(null); AUTH.user = null;
@@ -1713,9 +1747,9 @@ async function gateSubmit(ev) {
 function applyUser() {
   const u = AUTH.user; if (!u) return;
   const name = u.display_name || u.username;
-  const initial = (name.replace(/[^A-Za-z\u0600-\u06FF]/g, '')[0] || 'U').toUpperCase();
+  avFill($('whoAv'), u);
+  avFill($('uMenuAv'), u);
   if ($('whoName')) $('whoName').textContent = name.split(' ')[0];
-  if ($('whoAv')) $('whoAv').textContent = initial;
   if ($('uMenuName')) $('uMenuName').textContent = name;
   if ($('uMenuSub')) $('uMenuSub').textContent = '@' + u.username + ' · ' + (ROLE_LABEL[u.role] || u.role) + (canDo('upload') ? '' : ' · view only');
   const admin = canDo('users'), exp = canDo('export'), up = canDo('upload');
@@ -1736,6 +1770,67 @@ function startApp() {
   appStarted = true;
   boot();
   anInit();
+}
+
+/* ================= profile photos ================= */
+const AV_CACHE = new Map();
+const AV_PENDING = new Map();
+function avKey(u) { return u && u.avatar ? String(u.id) + ':' + String(u.avatar) : ''; }
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < parts.length && out.length < 2; i++) {
+    const m = parts[i].match(/[A-Za-z\u0600-\u06FF\u0400-\u04FF]/);
+    if (m) out.push(m[0].toUpperCase());
+  }
+  return out.join('') || '?';
+}
+function avLoad(u) {
+  const k = avKey(u);
+  if (!k) return Promise.resolve(null);
+  if (AV_CACHE.has(k)) return Promise.resolve(AV_CACHE.get(k));
+  let p = AV_PENDING.get(k);
+  if (!p) {
+    p = fetch(API + '/api/avatar/' + encodeURIComponent(u.id) + '?v=' + encodeURIComponent(u.avatar), {
+      headers: { authorization: 'Bearer ' + AUTH.token }, cache: 'force-cache'
+    }).then(r => (r.ok ? r.blob() : null)).then(b => {
+      const url = b ? URL.createObjectURL(b) : null;
+      if (url) AV_CACHE.set(k, url);
+      AV_PENDING.delete(k);
+      return url;
+    }).catch(() => { AV_PENDING.delete(k); return null; });
+    AV_PENDING.set(k, p);
+  }
+  return p;
+}
+function avFill(el, u) {
+  if (!el) return;
+  const k = avKey(u);
+  el.dataset.avk = k;
+  el.classList.toggle('has', false);
+  el.innerHTML = '<b>' + esc(initials(u && (u.display_name || u.username))) + '</b>';
+  if (!k) return;
+  avLoad(u).then(url => {
+    if (!url || el.dataset.avk !== k) return;
+    const img = document.createElement('img');
+    img.alt = ''; img.src = url;
+    el.innerHTML = ''; el.appendChild(img);
+    el.classList.add('has');
+  });
+}
+function avDropCache(id) {
+  const pre = String(id) + ':';
+  Array.from(AV_CACHE.keys()).forEach(k => {
+    if (k.indexOf(pre) === 0) { try { URL.revokeObjectURL(AV_CACHE.get(k)); } catch (e) {} AV_CACHE.delete(k); }
+  });
+  Array.from(AV_PENDING.keys()).forEach(k => { if (k.indexOf(pre) === 0) AV_PENDING.delete(k); });
+}
+function usRefreshSelf() {
+  if (!AUTH.user || !USERS.list.length) return;
+  const i = USERS.list.findIndex(x => x.id === AUTH.user.id);
+  if (i < 0) return;
+  USERS.list[i] = Object.assign({}, USERS.list[i], { avatar: AUTH.user.avatar, display_name: AUTH.user.display_name });
+  usRender();
 }
 
 /* ================= users and roles ================= */
@@ -1779,7 +1874,7 @@ function usRender() {
     const self = AUTH.user && u.id === AUTH.user.id;
     const perms = (u.perms || []).map(p => '<i>' + esc(PERM_LABEL[p] || p) + '</i>').join('');
     return '<tr>'
-      + '<td><div class="un">' + esc(u.display_name || u.username) + (self ? ' <span class="uu">(you)</span>' : '') + '</div><div class="uu">@' + esc(u.username) + '</div></td>'
+      + '<td><div class="us-name"><span class="avt us-av" data-av="' + u.id + '" aria-hidden="true"></span><div><div class="un">' + esc(u.display_name || u.username) + (self ? ' <span class="uu">(you)</span>' : '') + '</div><div class="uu">@' + esc(u.username) + '</div></div></div></td>'
       + '<td class="uu">' + (u.email ? esc(u.email) : '<span style="opacity:.55">no email</span>') + '</td>'
       + '<td><span class="us-pill ' + (u.role === 'admin' ? 'admin' : '') + '">' + esc(ROLE_LABEL[u.role] || u.role) + '</span>' + (u.custom ? ' <span class="uu">custom</span>' : '') + '</td>'
       + '<td><div class="us-perms">' + (perms || '<i>none</i>') + '</div></td>'
@@ -1793,6 +1888,7 @@ function usRender() {
         + '<button type="button" class="danger" data-a="del" data-id="' + u.id + '">Delete</button>')
       + '</div></td></tr>';
   }).join('');
+  USERS.list.forEach(u => avFill(tb.querySelector('[data-av="' + u.id + '"]'), u));
   const n = USERS.list.length, act = USERS.list.filter(u => u.active).length;
   if ($('usSub')) $('usSub').textContent = n + (n === 1 ? ' account' : ' accounts') + ' · ' + act + ' active';
   const note = $('usMailNote');
@@ -1960,6 +2056,113 @@ function pwDialog() {
   };
 }
 
+/* ================= profile ================= */
+function profileDialog() {
+  const u = AUTH.user || {};
+  const name = u.display_name || u.username;
+  const form = dlgCard('Profile', 'Signed in as @' + esc(u.username) + '.',
+    '<div class="pf-top"><span class="avt pf-av" id="pfAv" aria-hidden="true"></span>'
+    + '<div class="pf-meta"><b>' + esc(name) + '</b><span>' + esc(ROLE_LABEL[u.role] || u.role) + '</span>'
+    + '<span>' + esc(u.email || 'No email on this account') + '</span></div></div>'
+    + '<p class="us-note" id="pfNote">Your photo shows next to your name in the header and in the users list. Without a photo you get your initials.</p>'
+    + '<div class="pf-actions"><button type="button" class="pf-btn" id="pfPick">' + (u.avatar ? 'Change photo' : 'Upload photo') + '</button>'
+    + '<button type="button" class="pf-btn ghost" id="pfClear"' + (u.avatar ? '' : ' hidden') + '>Remove photo</button></div>'
+    + '<input type="file" id="pfFile" accept="image/jpeg,image/png,image/webp" hidden>'
+    + '<div class="pf-crop" id="pfCrop" hidden>'
+    + '<canvas id="pfCanvas" width="240" height="240"></canvas>'
+    + '<label class="pf-zoom"><span>Zoom</span><input type="range" id="pfZoom" min="100" max="320" step="1" value="100"></label>'
+    + '<div class="pf-crop-row"><button type="button" class="pf-btn" id="pfDiscard">Cancel</button>'
+    + '<button type="button" class="pf-btn pri" id="pfSave">Save photo</button></div>'
+    + '</div>', 'Done');
+  avFill($('pfAv'), u);
+  if ($('dlgCancel')) $('dlgCancel').style.display = 'none';
+  const S = 240, OUT = 512;
+  const cv = $('pfCanvas'), ctx = cv.getContext('2d');
+  let bmp = null, zoom = 1, offX = 0, offY = 0, busy = false;
+  function scale() { return Math.max(S / bmp.width, S / bmp.height) * zoom; }
+  function draw() {
+    if (!bmp) return;
+    const k = scale(), w = bmp.width * k, h = bmp.height * k;
+    const mx = Math.max(0, (w - S) / 2), my = Math.max(0, (h - S) / 2);
+    offX = Math.min(mx, Math.max(-mx, offX));
+    offY = Math.min(my, Math.max(-my, offY));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    ctx.drawImage(bmp, (S - w) / 2 + offX, (S - h) / 2 + offY, w, h);
+  }
+  function resetCrop() { bmp = null; zoom = 1; offX = 0; offY = 0; $('pfCrop').hidden = true; $('pfFile').value = ''; }
+  $('pfPick').onclick = () => $('pfFile').click();
+  $('pfDiscard').onclick = () => { resetCrop(); dlgFail(''); };
+  $('pfZoom').oninput = () => { zoom = Number($('pfZoom').value) / 100; draw(); };
+  $('pfFile').onchange = async () => {
+    const f = $('pfFile').files && $('pfFile').files[0];
+    if (!f) return;
+    dlgFail('');
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return dlgFail('Use a JPG, PNG or WebP image.');
+    if (f.size > 12 * 1024 * 1024) return dlgFail('That image is bigger than 12 MB. Pick a smaller one.');
+    try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+    catch (e) { try { bmp = await createImageBitmap(f); } catch (e2) { bmp = null; } }
+    if (!bmp) return dlgFail('That image could not be read. Try a JPG or PNG.');
+    zoom = 1; offX = 0; offY = 0; $('pfZoom').value = 100;
+    $('pfCrop').hidden = false;
+    draw();
+  };
+  let drag = null;
+  cv.addEventListener('pointerdown', ev => {
+    if (!bmp) return;
+    drag = { x: ev.clientX, y: ev.clientY, ox: offX, oy: offY };
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (!drag || !bmp) return;
+    offX = drag.ox + (ev.clientX - drag.x);
+    offY = drag.oy + (ev.clientY - drag.y);
+    draw();
+  });
+  const endDrag = () => { drag = null; };
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  $('pfSave').onclick = async () => {
+    if (!bmp || busy) return;
+    busy = true; dlgBusy(true, 'Saving…'); dlgFail('');
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = OUT;
+      const g = c.getContext('2d');
+      const k = scale(), w = bmp.width * k, h = bmp.height * k, sc = OUT / S;
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, OUT, OUT);
+      g.drawImage(bmp, ((S - w) / 2 + offX) * sc, ((S - h) / 2 + offY) * sc, w * sc, h * sc);
+      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+      if (!blob) throw new Error('Could not prepare the image');
+      const res = await apiFetch('/api/profile/avatar', { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.hint) || 'Could not save the photo');
+      const me = (AUTH.user || {}).id;
+      AUTH.user = data.user;
+      avDropCache(me);
+      applyUser(); usRefreshSelf();
+      dlgClose(); toast('Photo updated');
+    } catch (ex) {
+      dlgFail(ex.message || 'Could not save the photo');
+    } finally { busy = false; dlgBusy(false); }
+  };
+  $('pfClear').onclick = async () => {
+    if (busy) return;
+    busy = true; dlgBusy(true, 'Removing…');
+    try {
+      const r = await apiJson('/api/profile/avatar', { method: 'DELETE' });
+      const me = (AUTH.user || {}).id;
+      AUTH.user = r.user;
+      avDropCache(me);
+      applyUser(); usRefreshSelf();
+      dlgClose(); toast('Photo removed');
+    } catch (ex) { dlgFail(ex.message || 'Could not remove the photo'); }
+    finally { busy = false; dlgBusy(false); }
+  };
+  form.onsubmit = ev => { ev.preventDefault(); dlgClose(); };
+}
+
 /* ================= start ================= */
 async function bootAuth() {
   $('gateForm').addEventListener('submit', gateSubmit);
@@ -1974,6 +2177,7 @@ async function bootAuth() {
       $('uMenu').classList.remove('on');
       const a = b.dataset.a;
       if (a === 'appearance') apOpen(true);
+      else if (a === 'profile') profileDialog();
       else if (a === 'pass') pwDialog();
       else if (a === 'users') anShow('users');
       else if (a === 'out') signOut();
