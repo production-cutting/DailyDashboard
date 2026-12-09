@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209l">
+<meta name="build" content="20261209m">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1309,8 +1310,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209l"></script>
-<script src="sheet-core.js?v=20261209l"></script>
+<script src="i18n.js?v=20261209m"></script>
+<script src="sheet-core.js?v=20261209m"></script>
 </head>
 <body>
 <div id="gate">
@@ -1387,7 +1388,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209l</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209m</div>
+
 
 
 
@@ -4636,7 +4638,7 @@ function mfRender() {
   if (cnt) cnt.textContent = dayRows.length + ' row' + (dayRows.length === 1 ? '' : 's') + ' this day \u00b7 ' + fmt(qty) + ' pcs';
   let figs = '';
   if (NETS && NETS.rows && NETS.rows.length) {
-    const calc = netCalc(RAW || [], NETS);
+    const calc = netCalc(ENTRIES || [], NETS);
     const row = calc.list.find(x => normModel(x.model) === pick);
     if (row) {
       const f = n => (n == null || isNaN(n)) ? '\u2014' : fmt(Math.round(n));
@@ -4790,7 +4792,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209l'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209m'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
