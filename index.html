@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210u">
+<meta name="build" content="20261210v">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1408,8 +1409,8 @@ tfoot td:first-child{text-align:left}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210u"></script>
-<script src="sheet-core.js?v=20261210u"></script>
+<script src="i18n.js?v=20261210v"></script>
+<script src="sheet-core.js?v=20261210v"></script>
 </head>
 <body>
 <div id="gate">
@@ -1487,7 +1488,8 @@ tfoot td:first-child{text-align:left}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210u</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210v</div>
+
 
 
 
@@ -5839,7 +5841,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210u'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210v'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -5962,7 +5964,8 @@ async function pushSheetToServer(out, label) {
     byDay.get(d).push({
       po: r[0] == null ? '' : String(r[0]), project: r[1] == null ? '' : String(r[1]),
       batch: r[2] == null ? '' : String(r[2]),
-      laying: r[3] === '' || r[3] == null ? null : (Number(r[3]) || null),
+      /* the sheet's own laying text, exactly as written: 5 (PS1), 1-2, 5 \u0645\u0643\u0631\u0631 */
+      laying: (() => { const L = ddLaying(r[3]); return L.raw === '' ? null : L.raw; })(),
       qty, type: r[TYPE] || '', rec: r[REC] || '', sv: r[SV] || '',
       shift: r[SHIFT] === '' || r[SHIFT] == null ? null : Number(r[SHIFT]),
       dest: r[DEST] || '', status: r[STATUS] || '', sizes
