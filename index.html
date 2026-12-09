@@ -104,6 +104,9 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
+/* figures he can recolour; --numc is unset until he picks, so nothing changes by default */
+.kpi .v,.daycard .v,.ecard .v,.an-kpi .v,td.n,.tot td.n,.pf-tbl td.n,.kpi .v b,.kpi .v strong{color:var(--numc,inherit)}
+.kpi.hot .v{color:var(--ac-ink)}   /* the lit card keeps its own ink, whatever he picks */
 ::selection{background:color-mix(in srgb,var(--ac) 35%,transparent)}
 
 .app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,var(--bg-side) 0 235px,var(--gutter) 235px 236px,var(--bg) 236px)}
@@ -1469,6 +1472,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <label class="ap-custom"><input type="color" id="apBg" aria-label="Background colour">Background</label>
         <label class="ap-custom"><input type="color" id="apPanel" aria-label="Panel colour">Panels</label>
         <label class="ap-custom"><input type="color" id="apChart" aria-label="Chart colour">Chart bars</label>
+        <label class="ap-custom"><input type="color" id="apNum" aria-label="Number colour">Numbers</label>
       </div>
       <div class="ap-sec">
         <div class="ap-lab">Click sound</div>
@@ -2178,7 +2182,7 @@ function renderSplit(rows) {
         <circle cx="43" cy="43" r="34" fill="none" stroke="var(--track2)" stroke-width="9"/>
         <circle cx="43" cy="43" r="34" fill="none" stroke="var(--ac)" stroke-width="9" stroke-linecap="round"
           stroke-dasharray="${(share / 100 * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 43 43)"/>
-        <text x="43" y="48" text-anchor="middle" fill="var(--tx)" font-size="16" font-weight="600" font-family="Inter,system-ui">${Math.round(share)}%</text>
+        <text x="43" y="48" text-anchor="middle" fill="var(--numc,var(--tx))" font-size="16" font-weight="600" font-family="Inter,system-ui">${Math.round(share)}%</text>
       </svg>
       <div class="lab">
         <b>${top ? esc(top[0]) : '—'}</b>
@@ -3495,7 +3499,7 @@ function anDonut(items, total) {
       <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Pieces by destination">
         <circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--track2)" stroke-width="27"/>
         ${rings}
-        <text x="100" y="96" text-anchor="middle" fill="var(--tx)" font-size="19" font-weight="600" font-family="Inter,system-ui">${fmt(total)}</text>
+        <text x="100" y="96" text-anchor="middle" fill="var(--numc,var(--tx))" font-size="19" font-weight="600" font-family="Inter,system-ui">${fmt(total)}</text>
         <text x="100" y="114" text-anchor="middle" fill="var(--mut)" font-size="10.5" font-family="Inter,system-ui">pieces</text>
       </svg>
       <div class="an-legend">
@@ -4432,7 +4436,7 @@ async function anExport() {
 }
 /* ================= appearance: colours and design ================= */
 const AP_KEY = 'dd-appearance';
-const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '', sound: 'on', click: 'tick' };
+const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '', sound: 'on', click: 'tick', numc: '' };
 const AP_THEMES = ['dark', 'light', 'grey'];
 const AP_SWATCHES = [
   ['#ff5a1e', 'Orange'], ['#f97316', 'Tangerine'], ['#fb923c', 'Peach'], ['#f59e0b', 'Gold'],
@@ -4444,6 +4448,37 @@ const AP_SWATCHES = [
   ['#b91c1c', 'Maroon'], ['#78716c', 'Stone'], ['#94a3b8', 'Slate'], ['#64748b', 'Steel'],
   ['#e2e8f0', 'Chalk'], ['#f5d0a9', 'Sand']
 ];
+
+/* contrast helpers: keep a picked colour readable on the surface behind it */
+function apHex(v) {
+  v = String(v || '').trim();
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
+  const m = v.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+  if (!m) return '';
+  return '#' + [1, 2, 3].map(i => Number(m[i]).toString(16).padStart(2, '0')).join('');
+}
+function apLum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function apContrast(a, b) {
+  const x = apLum(a), y = apLum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/* nudge the colour towards white or black until it stands out from the background */
+function apReadable(col, bg) {
+  const target = 4.5, dark = apLum(bg) < 0.35;
+  if (apContrast(col, bg) >= target) return col;
+  let out = col;
+  for (let k = 0.12; k <= 0.96; k += 0.12) {
+    out = apMix(col, dark ? k : -k);
+    if (apContrast(out, bg) >= target) return out;
+  }
+  return dark ? '#ffffff' : '#000000';
+}
 
 /* a lighter or darker version of a hex colour, for the shades each base implies */
 function apMix(hex, amt) {
@@ -4465,7 +4500,7 @@ function apLoad() {
       if (['cozy', 'compact'].includes(o.density)) AP.density = o.density;
       if (['default', 'serif', 'mono'].includes(o.font)) AP.font = o.font;
       if (['default', 'glass', '3d', 'flat', 'neon'].includes(o.style)) AP.style = o.style;
-      ['bgc', 'panelc', 'chartc'].forEach(k => { if (/^#[0-9a-f]{6}$/i.test(o[k] || '')) AP[k] = o[k].toLowerCase(); });
+      ['bgc', 'panelc', 'chartc', 'numc'].forEach(k => { if (/^#[0-9a-f]{6}$/i.test(o[k] || '')) AP[k] = o[k].toLowerCase(); });
       if (['on', 'off'].includes(o.sound)) AP.sound = o.sound;
       if (['tick', 'wood', 'pop', 'switch', 'deep', 'glass'].includes(o.click)) AP.click = o.click;
       if (['en', 'ar', 'tr'].includes(o.lang)) AP.lang = o.lang;
@@ -4499,6 +4534,7 @@ function apMark() {
   if ($('apBg')) $('apBg').value = AP.bgc || apMix(AP.theme === 'light' ? '#f7f4ee' : (AP.style === 'neon' ? '#03070c' : '#09090b'), 0);
   if ($('apPanel')) $('apPanel').value = AP.panelc || apMix(AP.theme === 'light' ? '#fffefb' : (AP.style === 'neon' ? '#061018' : '#101013'), 0);
   if ($('apChart')) $('apChart').value = AP.chartc || (AP.style === 'neon' ? '#123846' : '#2b2b33');
+  if ($('apNum')) $('apNum').value = AP.numc || AP.accent;
 }
 
 function apApply(save) {
@@ -4523,6 +4559,11 @@ function apApply(save) {
   else clear(['--panel', '--panel2', '--panel3']);
   if (AP.chartc) { d.style.setProperty('--bar', AP.chartc); d.style.setProperty('--barcap', apMix(AP.chartc, 0.22)); }
   else clear(['--bar', '--barcap']);
+  /* the colour of the numbers, kept readable on whatever surface is behind them */
+  if (AP.numc) {
+    const bg = apHex(getComputedStyle(d).getPropertyValue('--bg')) || (AP.theme === 'light' ? '#f7f4ee' : '#09090b');
+    d.style.setProperty('--numc', apReadable(AP.numc, bg));
+  } else clear(['--numc']);
   if (window.I18N) I18N.setLang(AP.lang);
   /* sentences built from data are regenerated in the new language */
   if (window.I18N && typeof render === 'function') { try { render(); } catch (e) {} }
@@ -4560,7 +4601,7 @@ function apInit() {
     const v = String(ev.target.value || '').toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(v)) { AP.accent = v; apApply(true); }
   });
-  const picks = { apBg: 'bgc', apPanel: 'panelc', apChart: 'chartc' };
+  const picks = { apBg: 'bgc', apPanel: 'panelc', apChart: 'chartc', apNum: 'numc' };
   Object.keys(picks).forEach(id => {
     if (!$(id)) return;
     $(id).addEventListener('input', ev => {
