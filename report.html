@@ -23,6 +23,17 @@ a{color:var(--ac2)}
 .gcard{width:100%;max-width:390px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 24px;box-shadow:0 18px 40px rgba(30,24,15,.10)}
 .gbrand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
 .glogo{width:38px;height:38px;border-radius:10px;background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 78%,#000));color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+.glogo{color:#1a0d06}
+.glogo svg{width:74%;height:74%;display:none}
+.glogo .m1{display:block}
+html[data-logo="2"] .glogo .m1,html[data-logo="3"] .glogo .m1{display:none}
+html[data-logo="2"] .glogo .m2,html[data-logo="3"] .glogo .m3{display:block}
+.gword{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+.gword b{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink)}
+.gword i{flex:1;height:1px;background:var(--line);border-radius:1px}
+.bar .b .blk{display:flex;flex-direction:column;line-height:1.15}
+.bar .b .blk b{font-size:13.5px;font-weight:700}
+.bar .b .blk span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .gbrand b{display:block;font-size:14px}.gbrand span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
 .gcard h1{font-size:19px;margin:0 0 4px}
 .gsub{margin:0 0 18px;color:var(--muted);font-size:13px}
@@ -140,7 +151,8 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 
 <div id="gate">
   <form class="gcard" id="gform" novalidate onsubmit="return false">
-    <div class="gbrand"><div class="glogo">DC</div><div><b>Mahmoud Elsayed</b><span>Data Analyst</span></div></div>
+    <div class="gword"><b data-i18n-skip>Cutting Production</b><i></i></div>
+    <div class="gbrand"><div class="glogo" aria-label="Mahmoud Elsayed"><svg class="mk m1" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 24V8l6 9 6-9v16"/><path d="M27.5 8H20.5v16h7M20.5 16h5"/></svg><svg class="mk m2" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25V9l11 10L27 9v16"/><path d="M21 3 11 29" stroke-width="1.6" stroke-dasharray="2.2 2.6" opacity=".7"/></svg><svg class="mk m3" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h17l5 5V27.5H5z" stroke-width="1.8" opacity=".75"/><path d="M9 21V11l3.2 4.6L15.4 11v10"/><path d="M23 11h-4.4v10H23M18.6 16h3.2"/></svg></div><div><b>Mahmoud Elsayed</b><span>Data Analyst</span></div></div>
     <h1>Sign in</h1>
     <p class="gsub">The report opens with the same account you use for the dashboard.</p>
     <label class="gfield"><span>Username or email</span><input id="gu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
@@ -153,7 +165,7 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 
 <div id="app" hidden>
   <div class="bar">
-    <div class="b"><div class="glogo">DC</div>Data Analyst</div>
+    <div class="b"><div class="glogo" aria-label="Mahmoud Elsayed"><svg class="mk m1" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 24V8l6 9 6-9v16"/><path d="M27.5 8H20.5v16h7M20.5 16h5"/></svg><svg class="mk m2" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25V9l11 10L27 9v16"/><path d="M21 3 11 29" stroke-width="1.6" stroke-dasharray="2.2 2.6" opacity=".7"/></svg><svg class="mk m3" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h17l5 5V27.5H5z" stroke-width="1.8" opacity=".75"/><path d="M9 21V11l3.2 4.6L15.4 11v10"/><path d="M23 11h-4.4v10H23M18.6 16h3.2"/></svg></div><div class="blk"><b data-i18n-skip>Cutting Production</b><span>Mahmoud Elsayed · Data Analyst</span></div></div>
     <div class="sp"></div>
     <span class="who" id="who"></span>
     <a class="btn noprint" href="index.html">Dashboard</a>
