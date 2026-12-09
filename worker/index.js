@@ -5865,7 +5865,7 @@ async function signupFlags(sql) {
 }
 __name(signupFlags, "signupFlags");
 function mailFrom(env) {
-  return !!(env && env.MAIL_FROM && (env.BREVO_API_KEY || env.RESEND_API_KEY));
+  return !!(env && env.MAIL_FROM && ((env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) || env.BREVO_API_KEY || env.RESEND_API_KEY));
 }
 __name(mailFrom, "mailFrom");
 function sixDigit() {
@@ -5890,9 +5890,40 @@ __name(forgotAllowed, "forgotAllowed");
 async function sendCodeMail(env, to, code, name) {
   const key = env.RESEND_API_KEY;
   const from = env.MAIL_FROM;
-  if (!from || (!key && !env.BREVO_API_KEY)) return { ok: false, error: "mail_not_configured" };
+  if (!from || (!key && !env.BREVO_API_KEY && !(env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY))) return { ok: false, error: "mail_not_configured" };
   const text = "Hello " + name + ",\n\nYour Cutting Production dashboard password code is " + code + ".\nIt works for 15 minutes and can be used once. If you did not ask for it, ignore this email.\n\n"
     + "\u0643\u0648\u062f \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0641\u064a \u0644\u0648\u062d\u0629 Cutting Production: " + code + "\n\u0635\u0627\u0644\u062d \u0644\u0645\u062f\u0629 15 \u062f\u0642\u064a\u0642\u0629 \u0648\u0644\u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.\n";
+  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
+    const mm = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
+    const addr = mm && mm[2] ? mm[2] : String(from).trim();
+    const nm = mm && mm[2] ? mm[1] || void 0 : void 0;
+    try {
+      const r = await fetch("https://api.mailjet.com/v3.1/send", {
+        method: "POST",
+        headers: {
+          authorization: "Basic " + btoa(env.MAILJET_API_KEY + ":" + env.MAILJET_SECRET_KEY),
+          "content-type": "application/json",
+          accept: "application/json"
+        },
+        body: JSON.stringify({ Messages: [{ From: { Email: addr, Name: nm }, To: [{ Email: to }], Subject: "Cutting Production password code: " + code, TextPart: text }] })
+      });
+      let detail = "";
+      let ok = r.ok;
+      if (!r.ok) {
+        detail = (await r.text()).slice(0, 300);
+      } else {
+        const body = await r.json().catch(() => null);
+        const st = body && body.Messages && body.Messages[0] && body.Messages[0].Status;
+        if (st && st !== "success") {
+          ok = false;
+          detail = JSON.stringify(body.Messages[0]).slice(0, 300);
+        }
+      }
+      return { ok, status: r.status, detail };
+    } catch (e) {
+      return { ok: false, error: String(e && e.message || e).slice(0, 200) };
+    }
+  }
   if (env.BREVO_API_KEY) {
     const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
     const sender = m && m[2] ? { name: m[1] || void 0, email: m[2] } : { email: String(from).trim() };

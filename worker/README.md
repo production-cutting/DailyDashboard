@@ -40,12 +40,17 @@ stays hidden until both are set:
 
 - `MAIL_FROM` - the sender, either `name@example.com` or `Cutting Production <name@example.com>`.
   It must be a sender the mail provider has verified.
-- `BREVO_API_KEY` (preferred: one verified sender address, no domain needed) or
-  `RESEND_API_KEY` (needs a domain verified in Resend; without one it only delivers to the
-  account owner's own address).
+- One provider key, checked in this order:
+  - `MAILJET_API_KEY` + `MAILJET_SECRET_KEY` (single verified sender address, no domain,
+    no phone verification),
+  - `BREVO_API_KEY` (single verified sender address, but Brevo now demands phone
+    verification before it will issue an API key),
+  - `RESEND_API_KEY` (needs a domain verified in Resend; without one it only delivers to the
+    account owner's own address).
 
     npx wrangler secret put MAIL_FROM
-    npx wrangler secret put BREVO_API_KEY
+    npx wrangler secret put MAILJET_API_KEY
+    npx wrangler secret put MAILJET_SECRET_KEY
 
 The code lives 15 minutes, is single use, dies after 5 wrong tries, and one account can ask
 for at most 5 codes an hour with a 60-second gap. The answer to /api/auth/forgot is the same
