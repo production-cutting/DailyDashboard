@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210b">
+<meta name="build" content="20261210c">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1355,9 +1356,16 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .dlg-row button:disabled{opacity:.6;cursor:default}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
+.rp{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:11px 0 6px}
+@media (max-width:640px){.rp{grid-template-columns:1fr}}
+.rp-c{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--tagbg)}
+.rp-l{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.rp-c b{display:block;font-size:19px;line-height:1.2;margin:2px 0 1px;color:var(--tx)}
+.rp-s{display:block;font-size:11px;color:var(--mut)}
+.rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210b"></script>
-<script src="sheet-core.js?v=20261210b"></script>
+<script src="i18n.js?v=20261210c"></script>
+<script src="sheet-core.js?v=20261210c"></script>
 </head>
 <body>
 <div id="gate">
@@ -1435,7 +1443,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210b</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210c</div>
+
 
 
 
@@ -1635,6 +1644,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             </div>
             <div class="rt"><span class="chip" style="font-size:11px;padding:4px 9px" id="projCount">0 models</span></div>
           </div>
+          <div id="projRecPlan"></div>
           <div class="tw" style="margin-top:10px">
             <table>
               <thead><tr>
@@ -1657,6 +1667,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             </div>
             <div class="rt"><span class="chip" style="font-size:11px;padding:4px 9px" id="netCount">0 models</span></div>
           </div>
+          <div id="netRecPlan"></div>
           <div class="tw" style="margin-top:10px">
             <table>
               <thead><tr>
@@ -5349,6 +5360,7 @@ function renderProjBlock(rows) {
   if (!sec || !tb) return;
   if (!IMPORT_ACTIVE || !NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
   const t = netProjectTotal(rows, NETS);
+  const strip = $('projRecPlan'); if (strip) strip.innerHTML = recPlanHtml();
   const f = n => (n == null || isNaN(n)) ? '\u2014' : fmt(Math.round(n));
   const ratio = v => (v == null || !isFinite(v)) ? '\u2014' : (v * 100).toFixed(1) + '%';
   tb.innerHTML = '<tr>'
@@ -5369,12 +5381,33 @@ function renderProjBlock(rows) {
   }
   sec.hidden = false;
 }
+/* The plan against what the sheet actually records. Two different things on
+   purpose: the plan is the model table's own quantity, the record is every row
+   in the sheet, all days, whatever range the page is showing. */
+function recPlanHtml() {
+  const plan = ((NETS && NETS.rows) || []).reduce((a, n) => a + (Number(n.qty) || 0), 0);
+  /* the imported rows are raw sheet rows (arrays), so the qty sits at QTY */
+  const rec = (IMPORT_ROWS || []).reduce((a, r) => a + (Array.isArray(r) ? (Number(r[QTY]) || 0) : (Number(r && r.qty) || 0)), 0);
+  const cell = (lbl, sub, v) => {
+    const five = Math.round(v * 0.05);
+    return '<div class="rp-c"><span class="rp-l">' + lbl + '</span>'
+      + '<b>' + fmt(Math.round(v)) + ' pcs</b>'
+      + '<span class="rp-s">' + sub + '</span>'
+      + '<span class="rp-p">5% ' + fmt(five) + ' \u00b7 with the 5% ' + fmt(Math.round(v) + five) + '</span></div>';
+  };
+  return '<div class="rp">'
+    + cell('Plan', 'the model table\u2019s planned quantity', plan)
+    + cell('Recorded', 'every row in the sheet, all days, not the range picked', rec)
+    + '</div>';
+}
+
 /* the sheet's own model table gives the Net; the cut follows the day picked */
 function renderNetBlock(rows) {
   const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
   if (!sec || !tb) return;
   if (!IMPORT_ACTIVE || !NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
   const r = netCalc(rows, NETS);
+  const strip = $('netRecPlan'); if (strip) strip.innerHTML = recPlanHtml();
   const f = n => (n == null || isNaN(n)) ? '—' : fmt(Math.round(n));
   const ratio = v => (v == null || !isFinite(v)) ? '—' : p1(v * 100, 1);
   tb.innerHTML = r.list.map(x => '<tr>'
@@ -5482,7 +5515,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210b'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210c'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
