@@ -569,9 +569,34 @@ tbody tr:hover td:first-child{background:#131318}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
 <script>
-/* ================= data ================= */
-const DATA = {"headers":["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date ▼","Record By","S.V Name","Shifts","Sent To","Status"],"rows":[]};
-const H = DATA.headers.map(h => String(h).replace(/\s*▼\s*/g, '').trim());
+/* ================= api ================= */
+const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
+const H = ["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date","Record By","S.V Name","Shifts","Sent To","Status"];
+async function loadDay(day) {
+  const res = await fetch(API + '/api/day/' + encodeURIComponent(day || 'latest'), { cache: 'no-store' });
+  if (!res.ok) throw new Error('The cutting API answered ' + res.status);
+  const data = await res.json();
+  if (!Array.isArray(data.rows) || !data.rows.length) throw new Error('The cutting API returned no rows for ' + data.date);
+  RAW = data.rows;
+  const tot = data.aggregates && data.aggregates.totals;
+  const qty = tot ? tot.qty : data.rows.reduce((a, r) => a + (Number(r[18]) || 0), 0);
+  $('srcNote').textContent = 'Source: Daily Cutting.xlsx \u00b7 read live from the Neon cutting database through the API \u00b7 latest cutting day, '
+    + data.date + ' (' + data.count + ' entries, ' + qty.toLocaleString('en-US') + ' pcs).';
+  return data;
+}
+function showLoadError(err) {
+  const el = document.createElement('div');
+  el.id = 'loadErr';
+  el.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99;max-width:min(560px,92vw);'
+    + 'background:#2a1408;border:1px solid #ff5a1e;border-radius:12px;padding:14px 16px;color:#ffd9c7;'
+    + 'font:13px/1.5 Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)';
+  el.innerHTML = '<b style="color:#fff">Could not load the cutting data.</b><br>'
+    + 'The dashboard reads its numbers from the cutting API. ' + (err && err.message ? esc(err.message) : 'Request failed') + '.'
+    + ' <button id="retryLoad" style="margin-left:6px;background:#ff5a1e;color:#1a0d05;border:0;border-radius:8px;padding:4px 10px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer">Retry</button>';
+  document.body.appendChild(el);
+  const b = document.getElementById('retryLoad');
+  if (b) b.onclick = () => { el.remove(); boot(); };
+}
 const SIZE_IDX = [4,5,6,7,8,9,10,11,12,13,14,15,16,17];
 const QTY = 18, TYPE = 19, DATE = 20, REC = 21, SV = 22, SHIFT = 23, DEST = 24, STATUS = 25;
 const NUMCOLS = new Set([3, ...SIZE_IDX, QTY, SHIFT]);
@@ -592,7 +617,7 @@ const group = (rows, key, val) => {
 const DESTCOL = { Sewing: '#ff5a1e', Printing: '#ff9a5c', Embroidery: '#7b7b88', 'Not sent': '#3a3a44' };
 
 /* ================= model ================= */
-let RAW = DATA.rows.slice();
+let RAW = [];
 let ENTRIES = [];
 function build() {
   ENTRIES = RAW.map(r => {
@@ -956,7 +981,13 @@ function render() {
 }
 
 /* ================= wire up ================= */
-function boot() {
+async function boot() {
+  try {
+    await loadDay();
+  } catch (err) {
+    showLoadError(err);
+    return;
+  }
   build();
   const dates = [...new Set(ENTRIES.map(e => e.date))].sort();
   const d = dates[dates.length - 1] || '';
@@ -1118,7 +1149,9 @@ boot();
 /* screenshot helper: ?hover=3 pins the crosshair on a bar */
 (function () {
   const m = location.search.match(/[?&]hover=(\d+)/);
-  if (m) setTimeout(() => setActive(Number(m[1]), true), 60);
+  if (!m) return;
+  const go = () => { if (CHART.bars.length) setActive(Number(m[1]), true); else setTimeout(go, 150); };
+  setTimeout(go, 60);
 })();
 </script>
 </body>
