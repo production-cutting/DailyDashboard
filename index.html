@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210j">
+<meta name="build" content="20261210k">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1370,6 +1371,9 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .dterr{color:var(--ac);font-size:11.5px;font-weight:500}
 #ovType,#rType{width:186px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
 #ovType:focus,#rType:focus{outline:none;border-color:var(--ac)}
+.dtx{width:104px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
+.dtx:focus{outline:none;border-color:var(--ac)}
+@media (max-width:520px){.dtx{width:96px}}
 .rp{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:11px 0 6px}
 @media (max-width:640px){.rp{grid-template-columns:1fr}}
 .rp-c{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--tagbg)}
@@ -1378,8 +1382,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210j"></script>
-<script src="sheet-core.js?v=20261210j"></script>
+<script src="i18n.js?v=20261210k"></script>
+<script src="sheet-core.js?v=20261210k"></script>
 </head>
 <body>
 <div id="gate">
@@ -1457,7 +1461,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210j</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210k</div>
+
 
 
 
@@ -1562,7 +1567,10 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             <span class="ovdash">to</span>
             <select id="ovTo"></select>
             <button type="button" class="kbtn" id="ovAll">All days</button>
-            <input id="ovType" type="text" placeholder="or type a date or a range" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <span class="ovdash">or type</span>
+            <input id="ovFromT" class="dtx" type="text" placeholder="From 1/12" aria-label="From date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <span class="ovdash">to</span>
+            <input id="ovToT" class="dtx" type="text" placeholder="To 9/12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
             <span id="ovTypeErr" class="dterr"></span>
             <span id="ovDayNote"></span>
           </div>
@@ -5548,8 +5556,19 @@ function ovDayUi(days) {
   /* one handler for both sources: the imported sheet filters in place, the
      live data has to be read for the days picked */
   const changed = () => { OV_DAY_LOCK = true; if (IMPORT_ACTIVE) applyOverviewDay(); else liveRangeLoad(); };
-  const ty = $('ovType');
-  if (ty) { ty.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ovTypeApply(); } }; ty.onchange = () => ovTypeApply(); }
+  /* two typed fields, always on screen: From and To, no dropdown to open */
+  const fi = $('ovFromT'), ti = $('ovToT');
+  if (fi && ti) {
+    const go = ev => { if (ev && ev.key && ev.key !== 'Enter') return; if (ev && ev.preventDefault) ev.preventDefault(); ovRangeApply(); };
+    fi.onkeydown = go; ti.onkeydown = go; fi.onchange = () => ovRangeApply(); ti.onchange = () => ovRangeApply();
+    const short = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+    if (document.activeElement !== fi && document.activeElement !== ti) {
+      if (OV_FROM && OV_TO) { fi.value = short(OV_FROM); ti.value = short(OV_TO); }
+      else { if (!fi.value) fi.value = short(OV_FROM); if (!ti.value) ti.value = short(OV_TO); }
+    }
+    /* focus selects what is there, so typing a new date replaces it */
+    fi.onfocus = () => fi.select(); ti.onfocus = () => ti.select();
+  }
   from.onchange = () => { OV_FROM = from.value; if (OV_TO < OV_FROM) OV_TO = OV_FROM; OV_ALL = false; changed(); };
   to.onchange = () => { OV_TO = to.value; if (OV_TO < OV_FROM) OV_FROM = OV_TO; OV_ALL = false; changed(); };
   if (all) all.onclick = () => { OV_ALL = !OV_ALL; changed(); };
@@ -5592,11 +5611,23 @@ async function liveRangeLoad() {
 
 /* a date typed by hand: read it, check it is a day the page has, and only then
    move. The header prints the day it resolved to, so a wrong read is visible. */
-function ovTypeApply() {
-  const ty = $('ovType'), err = $('ovTypeErr');
-  if (!ty) return;
+function ovRangeApply() {
+  const fi = $('ovFromT'), ti = $('ovToT'), err = $('ovTypeErr');
+  if (!fi || !ti) return;
   const days = ovDays();
-  const res = ddParseRange(ty.value, OV_TO || OV_FROM || (days.length ? days[days.length - 1] : ''));
+  const ref0 = OV_TO || OV_FROM || (days.length ? days[days.length - 1] : '');
+  /* a whole range pasted into one box still reads, otherwise From and To */
+  const aTxt = String(fi.value || '').trim(), bTxt = String(ti.value || '').trim();
+  let res;
+  if (aTxt && !bTxt && /[\u2013\u2014~]|\s-\s|\bto\b/i.test(aTxt)) res = ddParseRange(aTxt, ref0);
+  else {
+    const a = ddParseDate(aTxt, ref0);
+    if (!a.iso) { if (err) err.textContent = a.err === 'empty' ? '' : 'That date does not read. Try 1/12, 2026-12-01 or 9.'; return; }
+    const b = bTxt ? ddParseDate(bTxt, a.iso) : a;
+    if (!b.iso) { if (err) err.textContent = 'That date does not read. Try 9/12, 2026-12-09 or 9.'; return; }
+    res = { from: a.iso, to: b.iso };
+    if (res.to < res.from) { if (err) err.textContent = 'That range runs backwards. The first date has to be the earlier one.'; return; }
+  }
   const key = ddRangeErrKey(res);
   if (!res.from) {
     if (err) err.textContent = !key ? '' : (key === 'that range runs backwards'
@@ -5620,7 +5651,6 @@ function ovTypeApply() {
     from = fit.from; to = fit.to;
   }
   if (err) err.textContent = note;
-  ty.value = '';
   OV_FROM = from; OV_TO = to; OV_ALL = false; OV_DAY_LOCK = true;
   if (IMPORT_ACTIVE) applyOverviewDay(); else liveRangeLoad();
   ovDayUi(ovDays());
@@ -5670,7 +5700,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210j'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210k'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 

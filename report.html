@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210j">
+<meta name="build" content="20261210k">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -181,6 +182,8 @@ ul.find b{font-weight:650}
 .rpair{display:flex;align-items:flex-end;gap:6px}
 .rto{font-size:12px;color:var(--muted);padding:0 0 8px}
 #rFrom,#rTo{max-width:none;min-width:132px}
+.dtx{width:104px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
+.dtx:focus{outline:none;border-color:var(--accent)}
 .dterr{color:var(--accent);font-size:11.5px;font-weight:500}
 #rAll.on{border-color:var(--ac);color:var(--ac);font-weight:600}
 .rnote{font-size:12px;color:var(--muted);align-self:center;padding-bottom:2px}
@@ -234,8 +237,8 @@ ul.find b{font-weight:650}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
-<script src="i18n.js?v=20261210j"></script>
-<script src="sheet-core.js?v=20261210j"></script>
+<script src="i18n.js?v=20261210k"></script>
+<script src="sheet-core.js?v=20261210k"></script>
 </head>
 <body>
 
@@ -710,6 +713,10 @@ function repSetRange(from, to) {
   REP.f.days = new Set(REP.days.filter(d => d >= a && d <= b));
   REP.lastRange = { from: a, to: b };
 }
+/* 9 Dec 2026 -> 9/12, so the typed From and To boxes show the range on screen */
+function shortD(iso) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+}
 function repRangeNote(R) {
   if (!REP.days.length) return '';
   if (R.allOn) return tt('All days') + ' \u00b7 ' + REP.days.length + ' ' + tt('days');
@@ -730,7 +737,9 @@ function ctrlsHtml() {
         <span class="rto">${tt('to')}</span>
         <select id="rTo"${R.allOn ? ' disabled' : ''}>${days}</select>
         <button class="btn${R.allOn ? ' on' : ''}" id="rAll">${R.allOn ? tt('All days') + ' \u00b7 on' : tt('All days')}</button>
-        <input id="rType" type="text" placeholder="${esc(tt('or type a date or a range'))}" autocomplete="off" spellcheck="false" inputmode="numeric">
+        <input id="rFromT" class="dtx" type="text" placeholder="${esc(tt('From 1/12'))}" aria-label="${esc(tt('From date'))}" autocomplete="off" spellcheck="false" inputmode="numeric" value="${R.allOn ? '' : esc(shortD(R.from))}">
+        <span class="rto">${tt('to')}</span>
+        <input id="rToT" class="dtx" type="text" placeholder="${esc(tt('To 9/12'))}" aria-label="${esc(tt('To date'))}" autocomplete="off" spellcheck="false" inputmode="numeric" value="${R.allOn ? '' : esc(shortD(R.to))}">
         <span id="rTypeErr" class="dterr"></span>
         <span class="rnote" id="rNote">${esc(repRangeNote(R))}</span>
       </div>
@@ -1031,14 +1040,23 @@ function bindCtrls() {
   });
   /* a date typed by hand, same rules as the dashboard: read it, check the
      report has that day, then move. The range note prints what it resolved to. */
-  const ty = document.getElementById('rType');
-  if (ty) {
+  const fi = document.getElementById('rFromT'), ti = document.getElementById('rToT');
+  if (fi && ti) {
     const apply = () => {
       const err = document.getElementById('rTypeErr');
       const now = repRange();
-      const res = ddParseRange(ty.value, now.to || now.from || (REP.days[REP.days.length - 1] || ''));
-      const key = ddRangeErrKey(res);
-      if (!res.from) { if (err) err.textContent = key ? tt(key) : ''; return; }
+      const ref = now.to || now.from || (REP.days[REP.days.length - 1] || '');
+      const aTxt = String(fi.value || '').trim(), bTxt = String(ti.value || '').trim();
+      let res;
+      if (aTxt && !bTxt && /[\u2013\u2014~]|\s-\s|\bto\b/i.test(aTxt)) res = ddParseRange(aTxt, ref);
+      else {
+        const a = ddParseDate(aTxt, ref);
+        if (!a.iso) { if (err) err.textContent = a.err === 'empty' ? '' : tt('that date does not read'); return; }
+        const b = bTxt ? ddParseDate(bTxt, a.iso) : a;
+        if (!b.iso) { if (err) err.textContent = tt('that date does not read'); return; }
+        res = { from: a.iso, to: b.iso };
+        if (res.to < res.from) { if (err) err.textContent = tt('that range runs backwards'); return; }
+      }
       let from = res.from, to = res.to, note = '';
       if (from === to && !REP.days.includes(from)) { if (err) err.textContent = dayLong(from) + ' ' + tt('has no cutting rows'); return; }
       const fit = ddClampRange(res, REP.days);
@@ -1047,11 +1065,12 @@ function bindCtrls() {
       else if (fit.to !== to) note = dayLong(to) + ' ' + tt('has no cutting rows');
       from = fit.from; to = fit.to;
       if (err) err.textContent = note;
-      ty.value = '';
       repSetRange(from, to); repWriteUrl(); repUpdate();
     };
-    ty.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); apply(); } });
-    ty.addEventListener('change', apply);
+    const go = ev => { if (ev && ev.key && ev.key !== 'Enter') return; if (ev && ev.preventDefault) ev.preventDefault(); apply(); };
+    fi.addEventListener('keydown', go); ti.addEventListener('keydown', go);
+    fi.addEventListener('change', apply); ti.addEventListener('change', apply);
+    fi.addEventListener('focus', () => fi.select()); ti.addEventListener('focus', () => ti.select());
   }
   const c = document.getElementById('rClear');
   if (c) c.addEventListener('click', () => {
@@ -1075,7 +1094,8 @@ async function repBoot() {
 boot();
 </script>
 </body>
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210j</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210k</div>
+
 
 
 
