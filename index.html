@@ -740,6 +740,10 @@ body.authed #gate{display:none}
 .gate-btn{width:100%;padding:11px;border-radius:10px;border:0;background:var(--ac);color:#1a0d05;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .gate-btn:disabled{opacity:.6;cursor:default}
 .gate-foot{margin:14px 0 0;text-align:center;font-size:11px;color:var(--dim2)}
+.gate-alt{margin:11px 0 0;text-align:center}
+.gate-alt[hidden]{display:none !important}
+.gate-alt button{background:none;border:0;padding:2px 4px;color:var(--ac);font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.gate-alt button:hover{text-decoration:underline}
 /* ===== account menu ===== */
 .who{position:relative;cursor:pointer}
 .umenu{position:absolute;right:0;top:calc(100% + 8px);min-width:216px;background:var(--menu);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 18px 48px var(--sh-strong);display:none;z-index:60}
@@ -791,12 +795,15 @@ table.us .uu{color:var(--mut);font-size:11.5px}
     <div class="gate-brand"><div class="logo">DC</div><div><b>Daily Cutting</b><span>Production</span></div></div>
     <h1 id="gateTitle">Sign in</h1>
     <p class="gate-sub" id="gateSub">Use the account your administrator gave you.</p>
-    <label class="gate-field"><span>Username</span><input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-    <label class="gate-field"><span>Password</span><input id="gatePass" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="gate-field"><span id="gateUserLabel">Username</span><input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="gate-field" id="gatePassWrap"><span id="gatePassLabel">Password</span><input id="gatePass" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="gate-field" id="gateCodeWrap" hidden><span>Code from the email</span><input id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>
     <label class="gate-field" id="gateNameWrap" hidden><span>Display name</span><input id="gateName" autocomplete="name" placeholder="Optional"></label>
-    <label class="gate-field" id="gatePass2Wrap" hidden><span>Repeat password</span><input id="gatePass2" type="password" autocomplete="new-password"></label>
+    <label class="gate-field" id="gatePass2Wrap" hidden><span id="gatePass2Label">Repeat password</span><input id="gatePass2" type="password" autocomplete="new-password"></label>
     <div class="gate-err" id="gateErr" hidden></div>
     <button class="gate-btn" id="gateBtn" type="submit">Sign in</button>
+    <p class="gate-alt" id="gateForgotWrap" hidden><button type="button" id="gateForgot">Forgot your password?</button></p>
+    <p class="gate-alt" id="gateBackWrap" hidden><button type="button" id="gateBack">Back to sign in</button></p>
     <p class="gate-foot">Daily Cutting production dashboard</p>
   </form>
 </div>
@@ -1112,9 +1119,10 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           </div>
         </div>
         <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. No data leaves the API without a signed-in session.</p>
+        <p class="us-note" id="usMailNote"></p>
         <div class="us-wrap">
           <table class="us">
-            <thead><tr><th>User</th><th>Role</th><th>Permissions</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Permissions</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
             <tbody id="usRows"></tbody>
           </table>
         </div>
@@ -1132,6 +1140,7 @@ const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
 /* ================= auth ================= */
 const TOKEN_KEY = 'dd-token';
 const AUTH = { token: null, user: null, mode: 'login' };
+let MAIL_OK = false;
 try { AUTH.token = localStorage.getItem(TOKEN_KEY) || null; } catch (e) {}
 const canDo = p => !!(AUTH.user && (AUTH.user.perms || []).includes(p));
 function saveToken(t) {
@@ -1163,19 +1172,35 @@ async function apiJson(path, opts) {
 }
 function gateShow(mode, msg) {
   AUTH.mode = mode;
-  const setup = mode === 'setup';
+  const setup = mode === 'setup', forgot = mode === 'forgot', reset = mode === 'reset';
   document.body.classList.remove('authed');
-  $('gateTitle').textContent = setup ? 'Create the admin account' : 'Sign in';
+  $('gateTitle').textContent = setup ? 'Create the admin account'
+    : forgot ? 'Reset your password'
+    : reset ? 'Enter the code we emailed you'
+    : 'Sign in';
   $('gateSub').textContent = setup
     ? 'First run: the account you create here is the administrator. It can add everyone else and set what each of them can do.'
+    : forgot ? 'Type your username or the email on your account. If it matches, a 6-digit code goes to that email.'
+    : reset ? 'Type the 6-digit code, then choose a new password. The code works for 15 minutes.'
     : 'Use the account your administrator gave you.';
-  $('gatePass2Wrap').hidden = !setup;
+  $('gateUserLabel').textContent = (forgot || reset) ? 'Username or email' : 'Username';
+  $('gatePassLabel').textContent = reset ? 'New password' : 'Password';
+  $('gatePass2Label').textContent = reset ? 'Repeat the new password' : 'Repeat password';
+  $('gatePassWrap').hidden = forgot;
+  $('gateCodeWrap').hidden = !reset;
+  $('gatePass2Wrap').hidden = !(setup || reset);
   $('gateNameWrap').hidden = !setup;
-  $('gateBtn').textContent = setup ? 'Create admin account' : 'Sign in';
-  $('gatePass').setAttribute('autocomplete', setup ? 'new-password' : 'current-password');
+  $('gateBtn').textContent = setup ? 'Create admin account' : forgot ? 'Send me a code' : reset ? 'Set the new password' : 'Sign in';
+  $('gatePass').setAttribute('autocomplete', (setup || reset) ? 'new-password' : 'current-password');
+  $('gateForgotWrap').hidden = !(MAIL_OK && mode === 'login');
+  $('gateBackWrap').hidden = !(forgot || reset);
+  if (reset) $('gateCode').value = '';
   const e = $('gateErr');
   if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
-  setTimeout(() => { if (!$('gateUser').value) $('gateUser').focus(); else $('gatePass').focus(); }, 80);
+  setTimeout(() => {
+    if (reset) { ($('gateCode').value ? $('gatePass') : $('gateCode')).focus(); return; }
+    if (!$('gateUser').value) $('gateUser').focus(); else if (!$('gatePassWrap').hidden) $('gatePass').focus();
+  }, 80);
 }
 function gateHide() { document.body.classList.add('authed'); }
 async function gateSubmit(ev) {
@@ -1185,6 +1210,37 @@ async function gateSubmit(ev) {
   const password = $('gatePass').value;
   const fail = m => { err.hidden = false; err.textContent = m; };
   err.hidden = true;
+  if (AUTH.mode === 'forgot') {
+    const login = $('gateUser').value.trim().toLowerCase();
+    if (!login) return fail('Type your username or the email on your account.');
+    btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
+    try { await apiJson('/api/auth/forgot', { method: 'POST', body: { login } }); } catch (e) {}
+    btn.disabled = false;
+    gateShow('reset', 'If that account has an email, the code is on its way. Enter it below.');
+    $('gateUser').value = login;
+    return;
+  }
+  if (AUTH.mode === 'reset') {
+    const login = $('gateUser').value.trim().toLowerCase();
+    const code = $('gateCode').value.replace(/\D/g, '');
+    const pw = $('gatePass').value;
+    if (!login) return fail('Type your username or the email on your account.');
+    if (code.length !== 6) return fail('Type the 6 digits from the email.');
+    if (pw.length < 8) return fail('Use at least 8 characters for the new password.');
+    if (pw !== $('gatePass2').value) return fail('The two passwords do not match.');
+    btn.disabled = true; btn.textContent = 'Saving…'; err.hidden = true;
+    try {
+      await apiJson('/api/auth/reset', { method: 'POST', body: { login, code, password: pw } });
+      $('gatePass').value = ''; $('gatePass2').value = ''; $('gateCode').value = '';
+      gateShow('login', 'Password changed. Sign in with the new one.');
+      return;
+    } catch (ex) {
+      const c = ex.body && ex.body.error;
+      fail(c === 'bad_code' ? 'That code is not right.' : c === 'code_expired' ? 'That code has expired. Ask for a new one.'
+        : c === 'too_many_attempts' ? 'Too many wrong codes. Ask for a new one.' : (ex.message || 'Could not set the password'));
+    } finally { btn.disabled = false; btn.textContent = 'Set the new password'; }
+    return;
+  }
   if (!username || !password) return fail('Enter your username and password.');
   if (AUTH.mode === 'setup') {
     if (password.length < 8) return fail('Use at least 8 characters for the password.');
@@ -1264,6 +1320,7 @@ function usRender() {
     const perms = (u.perms || []).map(p => '<i>' + esc(PERM_LABEL[p] || p) + '</i>').join('');
     return '<tr>'
       + '<td><div class="un">' + esc(u.display_name || u.username) + (self ? ' <span class="uu">(you)</span>' : '') + '</div><div class="uu">@' + esc(u.username) + '</div></td>'
+      + '<td class="uu">' + (u.email ? esc(u.email) : '<span style="opacity:.55">no email</span>') + '</td>'
       + '<td><span class="us-pill ' + (u.role === 'admin' ? 'admin' : '') + '">' + esc(ROLE_LABEL[u.role] || u.role) + '</span>' + (u.custom ? ' <span class="uu">custom</span>' : '') + '</td>'
       + '<td><div class="us-perms">' + (perms || '<i>none</i>') + '</div></td>'
       + '<td><span class="us-pill ' + (u.active ? '' : 'off') + '">' + (u.active ? 'Active' : 'Disabled') + '</span></td>'
@@ -1277,6 +1334,10 @@ function usRender() {
   }).join('');
   const n = USERS.list.length, act = USERS.list.filter(u => u.active).length;
   if ($('usSub')) $('usSub').textContent = n + (n === 1 ? ' account' : ' accounts') + ' · ' + act + ' active';
+  const note = $('usMailNote');
+  if (note) note.innerHTML = MAIL_OK
+    ? 'Password codes go out by email: on the sign-in screen a user can tap <b>Forgot your password?</b>, get a 6-digit code, and set a new one without you.'
+    : '<b>Email codes are off.</b> The API has no sending key yet, so <b>Forgot your password?</b> stays hidden and you set passwords with <b>Password</b> here. Once the API gets RESEND_API_KEY and MAIL_FROM the code flow turns itself on.';
 }
 function dlgCard(title, sub, bodyHtml, okLabel) {
   const d = $('dlg');
@@ -1297,6 +1358,7 @@ function dlgBusy(on, label) {
 }
 const fldUser = v => '<label class="gate-field"><span>Username</span><input id="fUsername" value="' + esc(v || '') + '" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="e.g. ahmed"></label>';
 const fldName = v => '<label class="gate-field"><span>Display name</span><input id="fName" value="' + esc(v || '') + '" autocomplete="off" placeholder="Shown in the header"></label>';
+const fldEmail = v => '<label class="gate-field"><span>Email</span><input id="fEmail" type="email" value="' + esc(v || '') + '" autocomplete="off" placeholder="Where the password code goes"></label>';
 const fldPass = (label, id) => '<label class="gate-field"><span>' + esc(label) + '</span><input id="' + (id || 'fPass') + '" type="password" autocomplete="new-password"></label>';
 const fldRole = v => '<label class="gate-field"><span>Role</span><select id="fRole">'
   + Object.keys(USERS.roles).map(r => '<option value="' + r + '"' + (r === v ? ' selected' : '') + '>' + esc(ROLE_LABEL[r] || r) + '</option>').join('')
@@ -1321,33 +1383,37 @@ function dlgWireRole() {
 }
 function usAdd() {
   const form = dlgCard('Add a user', 'They sign in with this username and password, and see only what their permissions allow.',
-    fldUser('') + fldName('') + fldPass('Password') + fldRole('viewer') + fldPerms(USERS.roles.viewer || ['view']), 'Create user');
+    fldUser('') + fldName('') + fldEmail('') + fldPass('Password') + fldRole('viewer') + fldPerms(USERS.roles.viewer || ['view']), 'Create user');
   dlgWireRole();
   form.onsubmit = async ev => {
     ev.preventDefault();
     const username = $('fUsername').value.trim().toLowerCase();
     const password = $('fPass').value;
+    const email = $('fEmail').value.trim().toLowerCase();
     const role = $('fRole').value;
     const perms = dlgPerms();
     if (!username) return dlgFail('Enter a username.');
+    if (!email || email.indexOf('@') < 1) return dlgFail('Enter the email the password code should go to.');
     if (password.length < 8) return dlgFail('Use at least 8 characters for the password.');
     dlgBusy(true, 'Creating…'); dlgFail('');
     try {
       await apiJson('/api/admin/users', { method: 'POST', body: {
-        username, password, role,
+        username, password, email, role,
         display_name: $('fName').value.trim() || username,
         perms: samePerms(perms, USERS.roles[role] || []) ? null : perms
       } });
       dlgClose(); await usLoad(); toast('User ' + username + ' created');
     } catch (ex) {
-      dlgFail(ex.body && ex.body.error === 'username_taken' ? 'That username is already taken.' : (ex.message || 'Could not create the user'));
+      const code = ex.body && ex.body.error;
+      dlgFail(code === 'username_taken' ? 'That username is already taken.' : code === 'email_taken' ? 'That email is already on another account.'
+        : code === 'bad_email' ? 'That email does not look right.' : (ex.message || 'Could not create the user'));
       dlgBusy(false);
     }
   };
 }
 function usEdit(u) {
-  const form = dlgCard('Edit ' + (u.display_name || u.username), 'Change the role or fine-tune what this account can do.',
-    fldName(u.display_name || u.username) + fldRole(u.role) + fldPerms(u.perms || []), 'Save changes');
+  const form = dlgCard('Edit ' + (u.display_name || u.username), 'Change the email, the role, or fine-tune what this account can do.',
+    fldName(u.display_name || u.username) + fldEmail(u.email || '') + fldRole(u.role) + fldPerms(u.perms || []), 'Save changes');
   dlgWireRole();
   form.onsubmit = async ev => {
     ev.preventDefault();
@@ -1356,6 +1422,7 @@ function usEdit(u) {
     try {
       await apiJson('/api/admin/users/' + u.id, { method: 'PATCH', body: {
         display_name: $('fName').value.trim() || u.username,
+        email: $('fEmail').value.trim().toLowerCase(),
         role,
         perms: samePerms(perms, USERS.roles[role] || []) ? null : perms
       } });
@@ -1364,7 +1431,9 @@ function usEdit(u) {
       toast('Saved');
     } catch (ex) {
       const code = ex.body && ex.body.error;
-      dlgFail(code === 'last_admin' ? 'This is the only active admin, so it has to keep the admin role.' : (ex.message || 'Could not save'));
+      dlgFail(code === 'last_admin' ? 'This is the only active admin, so it has to keep the admin role.'
+        : code === 'email_taken' ? 'That email is already on another account.'
+        : code === 'bad_email' ? 'That email does not look right.' : (ex.message || 'Could not save'));
       dlgBusy(false);
     }
   };
@@ -1427,6 +1496,8 @@ function pwDialog() {
 /* ================= start ================= */
 async function bootAuth() {
   $('gateForm').addEventListener('submit', gateSubmit);
+  if ($('gateForgot')) $('gateForgot').addEventListener('click', () => gateShow('forgot'));
+  if ($('gateBack')) $('gateBack').addEventListener('click', () => gateShow('login'));
   const who = $('who');
   if (who) {
     who.addEventListener('click', ev => {
@@ -1455,11 +1526,13 @@ async function bootAuth() {
   if (AUTH.token) {
     try {
       const r = await apiJson('/api/auth/me');
+      MAIL_OK = !!r.mail;
       AUTH.user = r.user; gateHide(); applyUser(); startApp(); return;
     } catch (e) { saveToken(null); }
   }
   try {
     const st = await apiJson('/api/auth/state');
+    MAIL_OK = !!st.mail;
     gateShow(st.setup ? 'setup' : 'login');
   } catch (e) {
     gateShow('login', 'Cannot reach the dashboard API right now. Check the connection and reload.');
