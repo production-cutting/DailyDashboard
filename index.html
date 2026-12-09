@@ -922,11 +922,14 @@ body:not(.authed) #neonSky .orbit b:nth-child(2){left:-3px}
 }
 .apbtn svg{width:15px;height:15px}
 .apbtn:hover{color:var(--tx);border-color:var(--line2);background:var(--btnhover)}
-.apwrap{position:fixed;inset:0;z-index:280;display:none}
+.apwrap{position:fixed;inset:0;z-index:280;display:none;touch-action:none;overscroll-behavior:contain}
+body.ap-open{overflow:hidden}
+html:has(body.ap-open){overflow:hidden}
 .apwrap.on{display:block}
 .apscrim{position:absolute;inset:0;background:var(--scrim)}
 .ap{
   position:absolute;top:0;right:0;bottom:0;width:min(348px,94vw);display:flex;flex-direction:column;
+  touch-action:none;overscroll-behavior:contain;
   background:var(--panel);border-left:1px solid var(--line);box-shadow:-30px 0 60px -40px var(--sh-strong);
   animation:apIn .18s ease;
 }
@@ -935,11 +938,13 @@ body:not(.authed) #neonSky .orbit b:nth-child(2){left:-3px}
 .ap-hd b{font-size:14px;letter-spacing:-.01em}
 .ap-hd span{display:block;font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.45}
 .ap-x{
-  margin-left:auto;flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;
-  border:1px solid var(--line);border-radius:calc(8px * var(--rk));background:var(--soft);color:var(--tx3);font-size:13px;
+  margin:-6px -4px -6px auto;flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;
+  border:1px solid var(--line);border-radius:calc(11px * var(--rk));background:var(--soft);color:var(--tx3);font-size:15px;
+  touch-action:none;-webkit-tap-highlight-color:transparent;
 }
 .ap-x:hover{color:var(--tx);background:var(--btnhover)}
-.ap-bd{flex:1;overflow:auto;padding:14px 16px 4px}
+.ap-bd{flex:1;overflow:auto;padding:14px 16px 4px;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (max-width:640px){.apwrap .ap{width:min(348px,88vw)}}
 .ap-sec{margin-bottom:15px}
 .ap-lab{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
 .ap-seg{display:flex;gap:5px;flex-wrap:wrap}
@@ -4942,7 +4947,21 @@ function apInit() {
       '" aria-label="' + name + '"></button>').join('');
   }
   if ($('apOpen')) $('apOpen').onclick = () => apOpen(true);
-  if ($('apClose')) $('apClose').onclick = () => apOpen(false);
+  if ($('apClose')) {
+    const x = $('apClose');
+    x.onclick = () => apOpen(false);
+    /* a thumb rarely lands and lifts on the same pixel, so the close is taken on release
+       as long as the finger stayed on the button, instead of waiting for a click that may never come */
+    let x0 = null, y0 = null;
+    x.addEventListener('pointerdown', ev => { x0 = ev.clientX; y0 = ev.clientY; });
+    x.addEventListener('pointercancel', () => { x0 = null; });
+    x.addEventListener('pointerup', ev => {
+      if (x0 === null) return;
+      const moved = Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0);
+      x0 = null;
+      if (moved < 44) { ev.preventDefault(); apOpen(false); }
+    });
+  }
   if ($('apScrim')) $('apScrim').onclick = () => apOpen(false);
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && $('apWrap') && $('apWrap').classList.contains('on')) apOpen(false);
