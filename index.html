@@ -18,6 +18,7 @@
   if(a.corners==='sharp'||a.corners==='round')d.setAttribute('data-corners',a.corners);
   if(a.density==='compact')d.setAttribute('data-density','compact');
   if(a.font==='serif'||a.font==='mono')d.setAttribute('data-font',a.font);
+  if(a.style&&a.style!=='default')d.setAttribute('data-style',a.style);
 }catch(e){}})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -662,10 +663,55 @@ body.an-generic #anKpis,body.an-generic #anGrid,body.an-generic #anNotes,body.an
 #anProfile .pf-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;padding:3px 0}
 #anProfile .pf-bar .t{font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #anProfile .pf-bar .track{height:7px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:3px}
-#anProfile .pf-bar .fill{height:100%;border-radius:99px;background:var(--ac)}
+#anProfile .pf-bar .fill{display:block;height:100%;border-radius:99px;background:var(--ac)}
 #anProfile .pf-bar .v{font-size:11.5px;color:var(--tx3);font-variant-numeric:tabular-nums}
 #anProfile .pf-note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:2px 0 0}
 @media (max-width:760px){#anProfile .pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- whole looks: default, glass, 3D, flat ---------- */
+html[data-style="glass"] body{
+  background:
+    radial-gradient(1200px 620px at 8% -12%, color-mix(in srgb,var(--ac) 13%,transparent), transparent 62%),
+    radial-gradient(900px 520px at 102% -6%, color-mix(in srgb,var(--ac2) 11%,transparent), transparent 58%),
+    var(--bg);
+  background-attachment:fixed;
+}
+html[data-style="glass"] .card,html[data-style="glass"] .kpi,html[data-style="glass"] .ecard,
+html[data-style="glass"] .daycard,html[data-style="glass"] .an-card,html[data-style="glass"] .pf-card,
+html[data-style="glass"] .an-bar,html[data-style="glass"] .top,html[data-style="glass"] .side{
+  background:color-mix(in srgb,var(--panel) 66%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);
+  backdrop-filter:blur(18px) saturate(1.2);
+  border-color:color-mix(in srgb,var(--line2) 72%,transparent);
+}
+html[data-style="glass"] .side{background:color-mix(in srgb,var(--bg-side) 70%,transparent)}
+html[data-style="glass"] .kpi.hot{background:linear-gradient(155deg,color-mix(in srgb,var(--ac2) 88%,transparent),color-mix(in srgb,var(--ac3) 88%,transparent))}
+html[data-style="3d"] .card,html[data-style="3d"] .kpi,html[data-style="3d"] .ecard,
+html[data-style="3d"] .daycard,html[data-style="3d"] .an-card,html[data-style="3d"] .pf-card,html[data-style="3d"] .an-bar{
+  border-color:var(--line2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 26px -18px var(--sh-strong),0 3px 6px -4px var(--sh-soft);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+html[data-style="3d"] .card:hover,html[data-style="3d"] .kpi:hover,html[data-style="3d"] .ecard:hover{
+  transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 22px 38px -20px var(--sh-strong),0 4px 8px -4px var(--sh-soft);
+}
+html[data-style="3d"] .side{box-shadow:8px 0 30px -26px var(--sh-strong)}
+html[data-style="flat"] .card,html[data-style="flat"] .kpi,html[data-style="flat"] .ecard,
+html[data-style="flat"] .daycard,html[data-style="flat"] .an-card,html[data-style="flat"] .pf-card,
+html[data-style="flat"] .an-bar,html[data-style="flat"] .top,html[data-style="flat"] .side{box-shadow:none !important}
+html[data-style="flat"] .kpi.hot{background:var(--ac)}
+html[data-style="flat"] .btn.pri{background:var(--ac);background-image:none}
+html[data-style="flat"] .nav a.on{background:var(--acsoft);background-image:none}
+@media print{
+  html[data-style] .card,html[data-style] .kpi,html[data-style] .ecard,html[data-style] .an-card,
+  html[data-style] .daycard,html[data-style] .an-bar{
+    box-shadow:none !important;transform:none !important;
+    -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+    background:var(--panel) !important;
+  }
+  html[data-style] .kpi.hot{background:linear-gradient(155deg,var(--ac2) 0%,var(--ac3) 62%,color-mix(in srgb,var(--ac3) 84%,#000) 100%) !important}
+}
 
 /* ---------- appearance panel ---------- */
 .apbtn{
@@ -1312,6 +1358,15 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <div class="ap-lab">Accent colour</div>
         <div class="ap-sws" id="apSwatches" role="group" aria-label="Accent colour"></div>
         <label class="ap-custom"><input type="color" id="apColor" aria-label="Custom accent colour">Any colour you like</label>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Design</div>
+        <div class="ap-seg" id="apStyle" role="group" aria-label="Design">
+          <button type="button" data-v="default">Default</button>
+          <button type="button" data-v="glass">Glass</button>
+          <button type="button" data-v="3d">3D depth</button>
+          <button type="button" data-v="flat">Flat</button>
+        </div>
       </div>
       <div class="ap-sec">
         <div class="ap-lab">Corners</div>
@@ -3644,7 +3699,7 @@ function profileHtml(p) {
     + kpi('Rows', fmt(p.rows), 'below the header')
     + kpi('Columns', fmt(p.cols.length), textCols.length + ' text · ' + numCols.length + ' number' + (dateCol ? ' · ' + p.cols.filter(c => c.type === 'date').length + ' date' : ''))
     + kpi('Filled', fillPct + '%', fmt(p.cells - filledCells) + ' empty cells')
-    + kpi(dateCol ? 'Dates' : 'Distinct values', dateCol ? fmt(dateCol.first) + ' → ' + fmt(dateCol.last) : fmt(p.cols.reduce((n, c) => n + c.uniq, 0)), dateCol ? dateCol.months.length + ' month' + (dateCol.months.length === 1 ? '' : 's') : 'across all columns')
+    + kpi(dateCol ? 'Dates' : 'Distinct values', dateCol ? esc(dateCol.first) + ' → ' + esc(dateCol.last) : fmt(p.cols.reduce((n, c) => n + c.uniq, 0)), dateCol ? dateCol.months.length + ' month' + (dateCol.months.length === 1 ? '' : 's') : 'across all columns')
     + '</div>';
 
   /* the column table */
@@ -3673,7 +3728,8 @@ function profileHtml(p) {
   html += '</tbody></table></div></div>';
 
   /* the biggest values in the first numeric column */
-  const topNum = numCols.filter(c => c.max > 0)[0];
+  const notId = c => !/(^|\b)(id|no|number|code|#|ref)(\b|$)/i.test(c.label);
+  const topNum = numCols.filter(c => c.max > 0 && notId(c))[0] || numCols.filter(c => c.max > 0)[0];
   if (topNum) {
     const max = topNum.top[0] || 1;
     html += '<div class="pf-card"><h3>Biggest values · ' + esc(topNum.label) + '</h3><p class="sub">The five largest numbers in that column.</p>';
@@ -4238,7 +4294,7 @@ async function anExport() {
 }
 /* ================= appearance: colours and design ================= */
 const AP_KEY = 'dd-appearance';
-const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default' };
+const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default' };
 const AP_THEMES = ['dark', 'light', 'grey'];
 const AP_SWATCHES = [
   ['#ff5a1e', 'Orange'], ['#ef4444', 'Red'], ['#f43f5e', 'Rose'], ['#ec4899', 'Pink'],
@@ -4258,6 +4314,7 @@ function apLoad() {
       if (['soft', 'sharp', 'round'].includes(o.corners)) AP.corners = o.corners;
       if (['cozy', 'compact'].includes(o.density)) AP.density = o.density;
       if (['default', 'serif', 'mono'].includes(o.font)) AP.font = o.font;
+      if (['default', 'glass', '3d', 'flat'].includes(o.style)) AP.style = o.style;
     } catch (e) {}
   } else {
     try { const t = localStorage.getItem('dd-theme'); if (AP_THEMES.includes(t)) AP.theme = t; } catch (e) {}
@@ -4279,6 +4336,7 @@ function apMark() {
   set('#apCorners button', AP.corners);
   set('#apDensity button', AP.density);
   set('#apFont button', AP.font);
+  set('#apStyle button', AP.style);
   set('#apSwatches button', AP.accent);
   const c = $('apColor'); if (c) c.value = AP.accent;
 }
@@ -4296,6 +4354,7 @@ function apApply(save) {
   if (AP.corners === 'soft') d.removeAttribute('data-corners'); else d.setAttribute('data-corners', AP.corners);
   if (AP.density === 'cozy') d.removeAttribute('data-density'); else d.setAttribute('data-density', AP.density);
   if (AP.font === 'default') d.removeAttribute('data-font'); else d.setAttribute('data-font', AP.font);
+  if (AP.style === 'default') d.removeAttribute('data-style'); else d.setAttribute('data-style', AP.style);
   apMark();
   if (save) {
     try { localStorage.setItem(AP_KEY, JSON.stringify(AP)); localStorage.setItem('dd-theme', AP.theme); } catch (e) {}
@@ -4330,7 +4389,7 @@ function apInit() {
     const v = String(ev.target.value || '').toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(v)) { AP.accent = v; apApply(true); }
   });
-  const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font' };
+  const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font', apStyle: 'style' };
   Object.keys(groups).forEach(id => {
     if (!$(id)) return;
     $(id).addEventListener('click', ev => {
