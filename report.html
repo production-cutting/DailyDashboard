@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209x">
+<meta name="build" content="20261209y">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -36,6 +36,7 @@ localStorage.setItem(k,b);}catch(e){}})();
 
 
 
+
 <script>try{var l=localStorage.getItem('dd-logo');if(l==='2'||l==='3')document.documentElement.setAttribute('data-logo',l)}catch(e){}</script>
 <script>/* the report follows the accent colour picked on the dashboard */
 (function(){try{var a=JSON.parse(localStorage.getItem('dd-appearance')||'{}')||{};
@@ -44,7 +45,7 @@ if(a.lang==='ar'){var h=document.documentElement;h.setAttribute('lang','ar');h.s
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
 <script>/* a stored session: do not paint a sign-in card while we check it */
-try{if(localStorage.getItem('dd-token'))document.documentElement.setAttribute('data-session','1');}catch(e){}
+try{if(localStorage.getItem('dd-token')||sessionStorage.getItem('dd-token'))document.documentElement.setAttribute('data-session','1');}catch(e){}
 </script>
 <title>Cutting analysis report · Cutting Production</title>
 <style>
@@ -92,6 +93,8 @@ html[data-logo="2"] .glogo .m2,html[data-logo="3"] .glogo .m3{display:block}
 .gfield span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
 .gfield input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff;color:var(--ink)}
 .gfield input:focus{outline:2px solid color-mix(in srgb,var(--ac) 35%,transparent);border-color:var(--ac)}
+.grem{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--mut);margin:2px 0 6px;cursor:pointer;user-select:none}
+.grem input{width:15px;height:15px;accent-color:var(--ac);cursor:pointer;margin:0}
 .gerr{background:#fdeceb;border:1px solid #f5c9c5;color:#a3271b;border-radius:9px;padding:9px 11px;font-size:13px;margin-bottom:12px}
 .gbtn{width:100%;padding:11px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:14px;font-weight:650;cursor:pointer}
 .gbtn:disabled{opacity:.6;cursor:default}
@@ -215,8 +218,8 @@ ul.find b{font-weight:650}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
-<script src="i18n.js?v=20261209x"></script>
-<script src="sheet-core.js?v=20261209x"></script>
+<script src="i18n.js?v=20261209y"></script>
+<script src="sheet-core.js?v=20261209y"></script>
 </head>
 <body>
 
@@ -228,6 +231,7 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
     <p class="gsub">The report opens with the same account you use for the dashboard.</p>
     <label class="gfield"><span>Username or email</span><input id="gu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="gfield"><span>Password</span><input id="gp" type="password" autocomplete="current-password" required></label>
+    <label class="grem"><input type="checkbox" id="gRem" checked><span>Keep me signed in on this device</span></label>
     <div class="gerr" id="gerr" hidden></div>
     <button class="gbtn" id="gbtn" type="submit">Sign in</button>
     <p class="gfoot">Cutting Production dashboard</p>
@@ -252,9 +256,39 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 <script>
 const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
 const KEY = 'dd-token';
+const REMEMBER_KEY = 'dd-remember';
+const ALIVE_KEY = 'dd-alive';
+const SESSION_GRACE_MS = 5 * 60 * 1000;
 const $ = id => document.getElementById(id);
 let TOKEN = null;
-try { TOKEN = localStorage.getItem(KEY); } catch (e) {}
+/* the same session the dashboard signs in to: remembered in localStorage, or held
+   for this browser session only in sessionStorage when "keep me signed in" is off */
+try { TOKEN = localStorage.getItem(KEY) || sessionStorage.getItem(KEY); } catch (e) {}
+const rememberPref = () => { try { return localStorage.getItem(REMEMBER_KEY) !== '0'; } catch (e) { return true; } };
+function saveSession(t, remember) {
+  TOKEN = t || null;
+  try {
+    if (!t) { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); localStorage.removeItem(ALIVE_KEY); }
+    else {
+      localStorage.setItem(KEY, t); sessionStorage.removeItem(KEY);
+      localStorage.setItem(REMEMBER_KEY, remember === false ? '0' : '1');
+      localStorage.setItem(ALIVE_KEY, String(Date.now()));
+    }
+  } catch (e) {}
+}
+/* the same rule as the dashboard: a session that was not remembered ends with the
+   browser, and a new tab of the same browser session does not ask again */
+(function sessionAlive() {
+  try {
+    const remembered = localStorage.getItem(REMEMBER_KEY) !== '0';
+    const last = Number(localStorage.getItem(ALIVE_KEY) || 0);
+    if (!remembered && TOKEN && (!last || Date.now() - last > SESSION_GRACE_MS)) {
+      TOKEN = null; localStorage.removeItem(KEY); sessionStorage.removeItem(KEY);
+    }
+    localStorage.setItem(ALIVE_KEY, String(Date.now()));
+    setInterval(() => { try { localStorage.setItem(ALIVE_KEY, String(Date.now())); } catch (e) {} }, 60000);
+  } catch (e) {}
+})();
 /* language follows the same saved appearance record as the dashboard */
 try { const _ap = JSON.parse(localStorage.getItem('dd-appearance') || '{}') || {}; if (window.I18N) I18N.setLang(_ap.lang || 'en'); } catch (e) {}
 /* the dashboard hands the session over in the fragment (#t=...), so the report
@@ -266,8 +300,8 @@ try { const _ap = JSON.parse(localStorage.getItem('dd-appearance') || '{}') || {
   let t = '';
   try { t = decodeURIComponent(m[1]); } catch (e) { return; }
   if (!t) return;
-  TOKEN = t;
-  try { localStorage.setItem(KEY, t); localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
+  saveSession(t, true);
+  try { localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 })();
 /* a handoff that arrives as a plain hash change (same document) still counts */
@@ -277,8 +311,8 @@ window.addEventListener('hashchange', function () {
   let t = '';
   try { t = decodeURIComponent(m[1]); } catch (e) { return; }
   if (!t || t === TOKEN) return;
-  TOKEN = t;
-  try { localStorage.setItem(KEY, t); localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
+  saveSession(t, true);
+  try { localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
   location.reload();
 });
 
@@ -289,6 +323,8 @@ function showApp(user) {
   if (user) $('who').textContent = (user.display_name || user.username || '') + (user.role ? ' · ' + user.role : '');
 }
 function showGate(msg) {
+  const rem = $('gRem');
+  if (rem) rem.checked = rememberPref();
   bootWaitHide();
   $('app').hidden = true;
   $('gate').hidden = false;
@@ -335,7 +371,7 @@ function idleActivity() {
 async function idleExpire() {
   if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
   try { await fetch(API + '/api/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + TOKEN } }); } catch (e) {}
-  try { localStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); sessionStorage.setItem(IDLE_FLAG, '1'); } catch (e) {}
+  try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); sessionStorage.setItem(IDLE_FLAG, '1'); } catch (e) {}
   TOKEN = null;
   location.replace(location.pathname + location.search);
 }
@@ -362,7 +398,7 @@ async function boot() {
   const u = await me();
   if (u.user) { showApp(u.user); idleStart(); repBoot(); return; }
   if (u.offline) { showOffline(); return; }
-  if (u.gone) { try { localStorage.removeItem(KEY); } catch (e) {} TOKEN = null; }
+  if (u.gone) { saveSession(null); TOKEN = null; }
   showGate(notice);
 }
 /* the API is unreachable: keep the session and offer a retry, never a sign-out */
@@ -391,8 +427,8 @@ $('gform').addEventListener('submit', async ev => {
       showGate(code === 'bad_credentials' ? 'That username and password do not match an account.' : (b.hint || 'Could not sign in. Try again.'));
       return;
     }
-    TOKEN = b.token;
-    try { localStorage.setItem(KEY, TOKEN); } catch (e) {}
+    saveSession(b.token, !($('gRem') && !$('gRem').checked));
+    try { localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
     showApp(b.user || {}); idleStart(); repBoot();
   } catch (e) {
     showGate('Cannot reach the dashboard API right now. Check the connection and reload.');
@@ -403,7 +439,7 @@ $('gform').addEventListener('submit', async ev => {
 $('print').addEventListener('click', () => window.print());
 $('out').addEventListener('click', async () => {
   try { await fetch(API + '/api/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + TOKEN } }); } catch (e) {}
-  try { localStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); } catch (e) {}
+  try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); } catch (e) {}
   TOKEN = null; showGate();
 });
 
@@ -961,7 +997,8 @@ async function repBoot() {
 boot();
 </script>
 </body>
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209x</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209y</div>
+
 
 
 

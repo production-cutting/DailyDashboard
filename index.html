@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209x">
+<meta name="build" content="20261209y">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -36,11 +36,12 @@ localStorage.setItem(k,b);}catch(e){}})();
 
 
 
+
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
 <title>Cutting Production</title>
 <script>try{var l=localStorage.getItem('dd-logo');if(l==='2'||l==='3')document.documentElement.setAttribute('data-logo',l)}catch(e){}</script>
 <script>/* a stored session: do not paint a sign-in card while we check it */
-try{if(localStorage.getItem('dd-token'))document.documentElement.setAttribute('data-session','1');}catch(e){}
+try{if(localStorage.getItem('dd-token')||sessionStorage.getItem('dd-token'))document.documentElement.setAttribute('data-session','1');}catch(e){}
 </script>
 <script>/* appearance before first paint: no flash of the wrong palette or accent */
 (function(){try{
@@ -1230,6 +1231,9 @@ body.authed #gate{display:none}
 .gate-field span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
 .gate-field input,.gate-field select{width:100%;box-sizing:border-box;background:var(--soft);border:1px solid var(--line2);border-radius:calc(10px * var(--rk));padding:10px 12px;color:var(--tx);font:14px Inter,system-ui,sans-serif}
 .gate-field input:focus,.gate-field select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acsoft)}
+.gate-remember{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--mut);margin:2px 0 6px;cursor:pointer;user-select:none}
+.gate-remember input{width:15px;height:15px;accent-color:var(--ac);cursor:pointer;margin:0}
+.gate-remember span{line-height:1.3}
 .gate-err{margin:0 0 12px;padding:9px 11px;border-radius:calc(9px * var(--rk));background:var(--err-bg);border:1px solid var(--err-bd);color:var(--err-tx);font-size:12.5px;line-height:1.45}
 .gate-btn{width:100%;padding:11px;border-radius:calc(10px * var(--rk));border:0;background:var(--ac);color:#1a0d05;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .gate-btn:disabled{opacity:.6;cursor:default}
@@ -1348,8 +1352,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209x"></script>
-<script src="sheet-core.js?v=20261209x"></script>
+<script src="i18n.js?v=20261209y"></script>
+<script src="sheet-core.js?v=20261209y"></script>
 </head>
 <body>
 <div id="gate">
@@ -1364,6 +1368,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
     <label class="gate-field" id="gateCodeWrap" hidden><span>Code from the email</span><input id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>
     <label class="gate-field" id="gatePassWrap"><span id="gatePassLabel">Password</span><input id="gatePass" name="password" type="password" autocomplete="current-password" required></label>
     <label class="gate-field" id="gatePass2Wrap" hidden><span id="gatePass2Label">Repeat password</span><input id="gatePass2" type="password" autocomplete="new-password"></label>
+    <label class="gate-remember" id="gateRememberWrap"><input type="checkbox" id="gateRemember" checked><span>Keep me signed in on this device</span></label>
     <div class="gate-err" id="gateErr" hidden></div>
     <button class="gate-btn" id="gateBtn" type="submit">Sign in</button>
     <p class="gate-alt" id="gateForgotWrap" hidden><button type="button" id="gateForgot">Forgot your password?</button></p>
@@ -1426,7 +1431,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209x</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209y</div>
+
 
 
 
@@ -1958,11 +1964,42 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
 /* ================= auth ================= */
 const TOKEN_KEY = 'dd-token';
+const REMEMBER_KEY = 'dd-remember';
+const ALIVE_KEY = 'dd-alive';
+const SESSION_GRACE_MS = 5 * 60 * 1000;
+let ALIVE_TIMER = null;
 const AUTH = { token: null, user: null, mode: 'login' };
 let MAIL_OK = false;
 let SIGNUP_OK = false;
 let SIGNUP_APPROVAL = true;
-try { AUTH.token = localStorage.getItem(TOKEN_KEY) || null; } catch (e) {}
+/* one session for the whole site: the dashboard, the analysis, the report and the
+   report's print view all read this same token, so a sign-in on any of them is a
+   sign-in on all of them. "Keep me signed in" puts it in localStorage, which
+   survives closing the browser; without it the token lives in sessionStorage and
+   goes away when the browser closes. */
+try { AUTH.token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || null; } catch (e) {}
+/* one session for the whole site, in one place. Every page of the site reads the
+   same token, so signing in anywhere signs in everywhere, and the report link
+   carries no token of its own.
+   "Keep me signed in" ticked: the token stays until he signs out.
+   Unticked: the token is dropped once the browser has been closed, which shows up
+   as a heartbeat older than five minutes on the next visit. A new tab of the same
+   browser session keeps the heartbeat fresh, so it does not ask again. */
+function sessionAlive() {
+  try {
+    const remembered = localStorage.getItem(REMEMBER_KEY) !== '0';
+    const last = Number(localStorage.getItem(ALIVE_KEY) || 0);
+    if (!remembered && AUTH.token && (!last || Date.now() - last > SESSION_GRACE_MS)) {
+      AUTH.token = null;
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+    }
+    localStorage.setItem(ALIVE_KEY, String(Date.now()));
+    if (ALIVE_TIMER) clearInterval(ALIVE_TIMER);
+    ALIVE_TIMER = setInterval(() => { try { localStorage.setItem(ALIVE_KEY, String(Date.now())); } catch (e) {} }, 60000);
+  } catch (e) {}
+}
+sessionAlive();
 document.addEventListener('DOMContentLoaded', () => {
   syncReportLink();
   const a = document.getElementById('navReport');
@@ -1977,15 +2014,29 @@ const canDo = p => {
     : (ROLE_PERMS[AUTH.user.role] || AUTH.user.perms || []);
   return perms.indexOf(p) >= 0;
 };
-function saveToken(t) {
+function saveToken(t, remember) {
   AUTH.token = t || null;
-  try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  const keep = remember !== false;
+  try {
+    if (!t) {
+      localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(ALIVE_KEY);
+    } else {
+      localStorage.setItem(TOKEN_KEY, t); sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.setItem(REMEMBER_KEY, keep ? '1' : '0');
+      localStorage.setItem(ALIVE_KEY, String(Date.now()));
+    }
+  } catch (e) {}
   syncReportLink();
+}
+const rememberOn = () => { const el = $('gateRemember'); return !el || el.checked; };
+function rememberPref() {
+  try { return localStorage.getItem(REMEMBER_KEY) !== '0'; } catch (e) { return true; }
 }
 function syncReportLink() {
   const a = document.getElementById('navReport');
   if (!a) return;
-  a.href = AUTH.token ? 'report.html#t=' + encodeURIComponent(AUTH.token) : 'report.html';
+  /* no token in the link: the report reads the same session this page is using */
+  a.href = 'report.html';
 }
 function ddShow(el, on) { if (el) el.style.display = on ? '' : 'none'; }
 async function apiFetch(path, opts) {
@@ -2042,6 +2093,9 @@ function gateShow(mode, msg) {
   $('gateForgotWrap').hidden = !(MAIL_OK && mode === 'login');
   $('gateSignupWrap').hidden = !(SIGNUP_OK && mode === 'login');
   $('gateBackWrap').hidden = !(forgot || reset || signup);
+  const remWrap = $('gateRememberWrap'), rem = $('gateRemember');
+  if (remWrap) remWrap.hidden = !(mode === 'login' || setup);
+  if (rem) rem.checked = rememberPref();
   if (reset) $('gateCode').value = '';
   $('gateName').placeholder = signup ? 'Your name' : 'Optional';
   const e = $('gateErr');
@@ -2136,7 +2190,7 @@ async function gateSubmit(ev) {
       await apiJson('/api/setup', { method: 'POST', body: { username, password, display_name: $('gateName').value.trim() || username } });
     }
     const r = await apiJson('/api/auth/login', { method: 'POST', body: { username, password } });
-    saveToken(r.token); AUTH.user = r.user;
+    saveToken(r.token, rememberOn()); AUTH.user = r.user;
     $('gatePass').value = ''; $('gatePass2').value = '';
     gateHide(); applyUser(); startApp(); idleStart();
     toast('Signed in as ' + (r.user.display_name || r.user.username));
@@ -5360,7 +5414,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209x'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209y'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
