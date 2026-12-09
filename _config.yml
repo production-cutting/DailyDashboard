@@ -1,0 +1,16 @@
+# GitHub Pages builds this repo with Jekyll from the root of main.
+# The list below is Jekyll's default exclude list (setting exclude replaces the
+# defaults, so they are repeated here) plus worker/: the Cloudflare Worker source
+# is kept in the repo but must not be published as part of the site.
+exclude:
+  - .sass-cache
+  - .jekyll-cache
+  - gemfiles
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
+  - worker
