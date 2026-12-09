@@ -263,7 +263,24 @@
       "pieces cut": "قطع مقصوصة",
       "pcs / laying": "قطعة / فرشة",
       "pieces": "قطعة",
-      "Pieces": "القطع"
+      "Pieces": "القطع",
+      "Sewing": "خياطة",
+      "Printing": "طباعة",
+      "Embroidery": "تطريز",
+      "Pointed at": "المشار إليه",
+      "Sent To": "الوجهة",
+      "Project-Color": "المشروع واللون",
+      "Laying No": "رقم الفرشة",
+      "Qty": "الكمية",
+      "Date": "التاريخ",
+      "Record By": "سجّلها",
+      "S.V Name": "اسم المشرف",
+      "No filters — showing every cutting day loaded.": "مفيش فلاتر — بيتم عرض كل أيام القص المحمّلة.",
+      "manages users and everything else,": "بيدير المستخدمين وكل حاجة تانية،",
+      "can see the data, export it and upload sheets,": "يقدر يشوف البيانات ويصدّرها ويحمّل شيتات،",
+      "of day": "من اليوم",
+      "· all": "· الكل",
+      "Admin": "أدمن"
     },
     tr: {
       /* shell and navigation */
@@ -519,7 +536,24 @@
       "Cutting analysis": "Kesim analizi",
       "pieces cut": "kesilen parça",
       "pcs / laying": "parça / serim",
-      "pieces": "parça"
+      "pieces": "parça",
+      "Sewing": "Dikim",
+      "Printing": "Baskı",
+      "Embroidery": "Nakış",
+      "Pointed at": "Seçili olan",
+      "Sent To": "Gönderildiği yer",
+      "Project-Color": "Proje-renk",
+      "Laying No": "Serim no",
+      "Qty": "Adet",
+      "Date": "Tarih",
+      "Record By": "Kaydeden",
+      "S.V Name": "Şef adı",
+      "No filters — showing every cutting day loaded.": "Filtre yok — yüklenen tüm kesim günleri gösteriliyor.",
+      "manages users and everything else,": "kullanıcıları ve diğer her şeyi yönetir,",
+      "can see the data, export it and upload sheets,": "veriyi görür, dışa aktarır ve tablo yükler,",
+      "of day": "günün",
+      "· all": "· tümü",
+      "Admin": "Yönetici"
     }
   };
 
