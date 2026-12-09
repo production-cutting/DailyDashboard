@@ -272,6 +272,34 @@ function netCalc(entries, nets) {
     withNet: list.filter(r => r.net != null).length, noNet: list.filter(r => r.net == null).length };
 }
 
+
+/* A date typed by hand, read the ways people actually write one: 2026-12-09,
+   9/12/2026, 09/12/26, and a bare day number inside the month already shown.
+   Returns {iso} or {err} so the caller can say what went wrong instead of
+   quietly jumping somewhere else. */
+function ddParseDate(txt, refIso) {
+  const raw = String(txt == null ? '' : txt).trim().replace(/\s+/g, '');
+  if (!raw) return { err: 'empty' };
+  const ref = /^\d{4}-\d{2}-\d{2}$/.test(String(refIso || '')) ? String(refIso) : new Date().toISOString().slice(0, 10);
+  const mk = (y, m, d) => {
+    const yy = Number(y), mm = Number(m), dd = Number(d);
+    if (!(yy >= 1900 && yy <= 2999 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31)) return null;
+    const dt = new Date(yy, mm - 1, dd);
+    if (dt.getFullYear() !== yy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) return null;
+    const p2 = n => String(n).padStart(2, '0');
+    return String(yy) + '-' + p2(mm) + '-' + p2(dd);
+  };
+  let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(raw))) { const iso = mk(m[1], m[2], m[3]); return iso ? { iso: iso } : { err: 'bad_date' }; }
+  if ((m = /^(\d{1,2})[\/.,-](\d{1,2})[\/.,-](\d{2}|\d{4})$/.exec(raw))) {
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    const iso = mk(y, m[2], m[1]);
+    return iso ? { iso: iso } : { err: 'bad_date' };
+  }
+  if ((m = /^(\d{1,2})$/.exec(raw))) { const iso = mk(ref.slice(0, 4), ref.slice(5, 7), m[1]); return iso ? { iso: iso } : { err: 'bad_date' }; }
+  return { err: 'unreadable' };
+}
+
 /* The whole project against one day: every model in the sheet's model table,
    whether or not this day cut it, so the balance says how much of the plan the
    day still leaves. Same rounding as the per-model block. */
