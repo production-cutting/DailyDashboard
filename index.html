@@ -768,6 +768,10 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .us-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:600;border:1px solid var(--line2);background:var(--chipbg);color:var(--tx3)}
 .us-pill.admin{background:var(--acsoft);border-color:rgba(255,90,30,.35);color:var(--ac-text)}
 .us-pill.off{background:var(--none-bg);border-color:var(--none-bd);color:var(--none-tx)}
+.us-pill.pend{background:var(--acsoft);border-color:rgba(255,90,30,.35);color:var(--ac-text)}
+.us-set{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.us-set label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer}
+.us-set input{accent-color:var(--ac);margin:0}
 .us-perms{display:flex;gap:4px;flex-wrap:wrap}
 .us-perms i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--tagbg);color:var(--tx3);border:1px solid var(--line)}
 .us-act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
@@ -795,14 +799,16 @@ table.us .uu{color:var(--mut);font-size:11.5px}
     <div class="gate-brand"><div class="logo">DC</div><div><b>Daily Cutting</b><span>Production</span></div></div>
     <h1 id="gateTitle">Sign in</h1>
     <p class="gate-sub" id="gateSub">Use the account your administrator gave you.</p>
-    <label class="gate-field"><span id="gateUserLabel">Username</span><input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="gate-field" id="gateUserWrap"><span id="gateUserLabel">Username</span><input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="gate-field" id="gatePassWrap"><span id="gatePassLabel">Password</span><input id="gatePass" name="password" type="password" autocomplete="current-password" required></label>
     <label class="gate-field" id="gateCodeWrap" hidden><span>Code from the email</span><input id="gateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></label>
-    <label class="gate-field" id="gateNameWrap" hidden><span>Display name</span><input id="gateName" autocomplete="name" placeholder="Optional"></label>
+    <label class="gate-field" id="gateNameWrap" hidden><span>Your name</span><input id="gateName" autocomplete="name" placeholder="Optional"></label>
+    <label class="gate-field" id="gateEmailWrap" hidden><span>Email</span><input id="gateEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
     <label class="gate-field" id="gatePass2Wrap" hidden><span id="gatePass2Label">Repeat password</span><input id="gatePass2" type="password" autocomplete="new-password"></label>
     <div class="gate-err" id="gateErr" hidden></div>
     <button class="gate-btn" id="gateBtn" type="submit">Sign in</button>
     <p class="gate-alt" id="gateForgotWrap" hidden><button type="button" id="gateForgot">Forgot your password?</button></p>
+    <p class="gate-alt" id="gateSignupWrap" hidden><button type="button" id="gateSignup">Create an account</button></p>
     <p class="gate-alt" id="gateBackWrap" hidden><button type="button" id="gateBack">Back to sign in</button></p>
     <p class="gate-foot">Daily Cutting production dashboard</p>
   </form>
@@ -1118,8 +1124,9 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             <button class="btn pri" id="usAdd">+ Add user</button>
           </div>
         </div>
-        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. No data leaves the API without a signed-in session.</p>
+        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. People can also create their own account from the sign-in screen; a new account is always a Viewer, and it waits here for your approval unless you switch that off below. No data leaves the API without a signed-in session.</p>
         <p class="us-note" id="usMailNote"></p>
+        <div class="us-set" id="usSet"></div>
         <div class="us-wrap">
           <table class="us">
             <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Permissions</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
@@ -1141,6 +1148,8 @@ const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
 const TOKEN_KEY = 'dd-token';
 const AUTH = { token: null, user: null, mode: 'login' };
 let MAIL_OK = false;
+let SIGNUP_OK = false;
+let SIGNUP_APPROVAL = true;
 try { AUTH.token = localStorage.getItem(TOKEN_KEY) || null; } catch (e) {}
 const canDo = p => !!(AUTH.user && (AUTH.user.perms || []).includes(p));
 function saveToken(t) {
@@ -1172,33 +1181,41 @@ async function apiJson(path, opts) {
 }
 function gateShow(mode, msg) {
   AUTH.mode = mode;
-  const setup = mode === 'setup', forgot = mode === 'forgot', reset = mode === 'reset';
+  const setup = mode === 'setup', forgot = mode === 'forgot', reset = mode === 'reset', signup = mode === 'signup';
   document.body.classList.remove('authed');
   $('gateTitle').textContent = setup ? 'Create the admin account'
+    : signup ? 'Create your account'
     : forgot ? 'Reset your password'
     : reset ? 'Enter the code we emailed you'
     : 'Sign in';
   $('gateSub').textContent = setup
     ? 'First run: the account you create here is the administrator. It can add everyone else and set what each of them can do.'
+    : signup ? (SIGNUP_APPROVAL
+      ? 'Your name, your email and a password. New accounts see the analysis only, and the administrator approves them before the first sign-in.'
+      : 'Your name, your email and a password. The account opens right away and can see the analysis only.')
     : forgot ? 'Type your username or the email on your account. If it matches, a 6-digit code goes to that email.'
     : reset ? 'Type the 6-digit code, then choose a new password. The code works for 15 minutes.'
     : 'Use the account your administrator gave you.';
   $('gateUserLabel').textContent = (forgot || reset) ? 'Username or email' : 'Username';
   $('gatePassLabel').textContent = reset ? 'New password' : 'Password';
   $('gatePass2Label').textContent = reset ? 'Repeat the new password' : 'Repeat password';
+  $('gateUserWrap').hidden = signup;
   $('gatePassWrap').hidden = forgot;
   $('gateCodeWrap').hidden = !reset;
-  $('gatePass2Wrap').hidden = !(setup || reset);
-  $('gateNameWrap').hidden = !setup;
-  $('gateBtn').textContent = setup ? 'Create admin account' : forgot ? 'Send me a code' : reset ? 'Set the new password' : 'Sign in';
-  $('gatePass').setAttribute('autocomplete', (setup || reset) ? 'new-password' : 'current-password');
+  $('gateEmailWrap').hidden = !signup;
+  $('gatePass2Wrap').hidden = !(setup || reset || signup);
+  $('gateNameWrap').hidden = !(setup || signup);
+  $('gateBtn').textContent = setup ? 'Create admin account' : signup ? 'Create my account' : forgot ? 'Send me a code' : reset ? 'Set the new password' : 'Sign in';
+  $('gatePass').setAttribute('autocomplete', (setup || reset || signup) ? 'new-password' : 'current-password');
   $('gateForgotWrap').hidden = !(MAIL_OK && mode === 'login');
-  $('gateBackWrap').hidden = !(forgot || reset);
+  $('gateSignupWrap').hidden = !(SIGNUP_OK && mode === 'login');
+  $('gateBackWrap').hidden = !(forgot || reset || signup);
   if (reset) $('gateCode').value = '';
   const e = $('gateErr');
   if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
   setTimeout(() => {
     if (reset) { ($('gateCode').value ? $('gatePass') : $('gateCode')).focus(); return; }
+    if (signup) { ($('gateName').value ? $('gateEmail') : $('gateName')).focus(); return; }
     if (!$('gateUser').value) $('gateUser').focus(); else if (!$('gatePassWrap').hidden) $('gatePass').focus();
   }, 80);
 }
@@ -1210,6 +1227,38 @@ async function gateSubmit(ev) {
   const password = $('gatePass').value;
   const fail = m => { err.hidden = false; err.textContent = m; };
   err.hidden = true;
+  if (AUTH.mode === 'signup') {
+    const name = $('gateName').value.trim();
+    const email = $('gateEmail').value.trim().toLowerCase();
+    const pw = $('gatePass').value;
+    if (!name) return fail('Type your name.');
+    if (!email || email.indexOf('@') < 1) return fail('Type your email address.');
+    if (pw.length < 8) return fail('Use at least 8 characters for the password.');
+    if (pw !== $('gatePass2').value) return fail('The two passwords do not match.');
+    btn.disabled = true; btn.textContent = 'Creating…'; err.hidden = true;
+    try {
+      const r = await apiJson('/api/auth/register', { method: 'POST', body: { display_name: name, email, password: pw } });
+      $('gatePass').value = ''; $('gatePass2').value = '';
+      if (r.pending) {
+        $('gateUser').value = email;
+        gateShow('login', 'Account created. The administrator has to approve it before the first sign-in. Use this email and your password.');
+        return;
+      }
+      const s = await apiJson('/api/auth/login', { method: 'POST', body: { username: r.username || email, password: pw } });
+      saveToken(s.token); AUTH.user = s.user;
+      gateHide(); applyUser(); startApp();
+      toast('Welcome, ' + (s.user.display_name || s.user.username));
+      return;
+    } catch (ex) {
+      const c = ex.body && ex.body.error;
+      fail(c === 'email_taken' ? 'That email already has an account. Sign in instead.'
+        : c === 'signup_closed' ? 'Self sign-up is closed. Ask the administrator for an account.'
+        : c === 'too_many_attempts' ? 'Too many tries. Wait a few minutes.'
+        : c === 'bad_email' ? 'That email does not look right.'
+        : (ex.message || 'Could not create the account'));
+    } finally { btn.disabled = false; btn.textContent = 'Create my account'; }
+    return;
+  }
   if (AUTH.mode === 'forgot') {
     const login = $('gateUser').value.trim().toLowerCase();
     if (!login) return fail('Type your username or the email on your account.');
@@ -1261,6 +1310,7 @@ async function gateSubmit(ev) {
   } catch (ex) {
     const code = ex.body && ex.body.error;
     fail(code === 'bad_credentials' ? 'That username and password do not match an account.'
+      : code === 'pending_approval' ? 'This account is waiting for the administrator to approve it.'
       : code === 'too_many_attempts' ? 'Too many tries. Wait 15 minutes and try again.'
       : code === 'setup_closed' ? 'This dashboard already has an administrator. Sign in instead.'
       : code === 'username_taken' ? 'That username is already taken.'
@@ -1296,7 +1346,7 @@ function startApp() {
 }
 
 /* ================= users and roles ================= */
-const USERS = { list: [], roles: {}, perms: ['view', 'export', 'upload', 'users'] };
+const USERS = { list: [], roles: {}, perms: ['view', 'export', 'upload', 'users'], settings: { signup: true, approval: true } };
 const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', viewer: 'Viewer' };
 const PERM_LABEL = { view: 'See the analysis', export: 'Export to Excel', upload: 'Upload Excel', users: 'Manage users' };
 function usDate(s) {
@@ -1311,7 +1361,24 @@ async function usLoad() {
   USERS.list = r.users || [];
   USERS.roles = r.roles || {};
   USERS.perms = r.perms || USERS.perms;
+  if (r.settings) USERS.settings = r.settings;
   usRender();
+  usSetRender();
+}
+function usSetRender() {
+  const box = $('usSet'); if (!box) return;
+  const s = USERS.settings || {};
+  box.innerHTML = '<label><input type="checkbox" id="setSignup"' + (s.signup ? ' checked' : '') + '> Let people create their own account</label>'
+    + '<label><input type="checkbox" id="setApproval"' + (s.approval ? ' checked' : '') + '> New accounts wait for my approval</label>';
+  $('setSignup').onchange = () => usSetSave({ signup: $('setSignup').checked });
+  $('setApproval').onchange = () => usSetSave({ approval: $('setApproval').checked });
+}
+async function usSetSave(patch) {
+  try {
+    const r = await apiJson('/api/admin/settings', { method: 'PATCH', body: patch });
+    USERS.settings = r; usSetRender();
+    toast('Saved');
+  } catch (ex) { toast(ex.message || 'Could not save that setting', true); usSetRender(); }
 }
 function usRender() {
   const tb = $('usRows'); if (!tb) return;
@@ -1323,10 +1390,11 @@ function usRender() {
       + '<td class="uu">' + (u.email ? esc(u.email) : '<span style="opacity:.55">no email</span>') + '</td>'
       + '<td><span class="us-pill ' + (u.role === 'admin' ? 'admin' : '') + '">' + esc(ROLE_LABEL[u.role] || u.role) + '</span>' + (u.custom ? ' <span class="uu">custom</span>' : '') + '</td>'
       + '<td><div class="us-perms">' + (perms || '<i>none</i>') + '</div></td>'
-      + '<td><span class="us-pill ' + (u.active ? '' : 'off') + '">' + (u.active ? 'Active' : 'Disabled') + '</span></td>'
+      + '<td><span class="us-pill ' + (u.pending ? 'pend' : u.active ? '' : 'off') + '">' + (u.pending ? 'Waiting' : u.active ? 'Active' : 'Disabled') + '</span></td>'
       + '<td class="uu">' + esc(usDate(u.last_login_at)) + '</td>'
       + '<td><div class="us-act">'
       + '<button type="button" data-a="edit" data-id="' + u.id + '">Edit</button>'
+      + (u.pending ? '<button type="button" data-a="ok" data-id="' + u.id + '">Approve</button>' : '')
       + '<button type="button" data-a="pw" data-id="' + u.id + '">Password</button>'
       + (self ? '' : '<button type="button" data-a="toggle" data-id="' + u.id + '">' + (u.active ? 'Disable' : 'Enable') + '</button>'
         + '<button type="button" class="danger" data-a="del" data-id="' + u.id + '">Delete</button>')
@@ -1438,6 +1506,12 @@ function usEdit(u) {
     }
   };
 }
+async function usApprove(u) {
+  try {
+    await apiJson('/api/admin/users/' + u.id, { method: 'PATCH', body: { pending: false } });
+    await usLoad(); toast((u.display_name || u.username) + ' approved');
+  } catch (ex) { toast(ex.message || 'Could not approve', true); }
+}
 function usPw(u) {
   const form = dlgCard('New password for ' + (u.display_name || u.username), 'They will be signed out everywhere and sign in with this one.',
     fldPass('New password') + fldPass('Repeat new password', 'fPass2'), 'Set password');
@@ -1497,6 +1571,7 @@ function pwDialog() {
 async function bootAuth() {
   $('gateForm').addEventListener('submit', gateSubmit);
   if ($('gateForgot')) $('gateForgot').addEventListener('click', () => gateShow('forgot'));
+  if ($('gateSignup')) $('gateSignup').addEventListener('click', () => gateShow('signup'));
   if ($('gateBack')) $('gateBack').addEventListener('click', () => gateShow('login'));
   const who = $('who');
   if (who) {
@@ -1516,6 +1591,7 @@ async function bootAuth() {
     const b = ev.target.closest('button[data-a]'); if (!b) return;
     const u = USERS.list.find(x => x.id === Number(b.dataset.id)); if (!u) return;
     if (b.dataset.a === 'edit') usEdit(u);
+    else if (b.dataset.a === 'ok') usApprove(u);
     else if (b.dataset.a === 'pw') usPw(u);
     else if (b.dataset.a === 'toggle') usToggle(u);
     else if (b.dataset.a === 'del') usDel(u);
@@ -1533,6 +1609,8 @@ async function bootAuth() {
   try {
     const st = await apiJson('/api/auth/state');
     MAIL_OK = !!st.mail;
+    SIGNUP_OK = st.signup !== false;
+    SIGNUP_APPROVAL = st.approval !== false;
     gateShow(st.setup ? 'setup' : 'login');
   } catch (e) {
     gateShow('login', 'Cannot reach the dashboard API right now. Check the connection and reload.');
