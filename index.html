@@ -75,7 +75,7 @@ html[data-theme="grey"]{
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 html{scroll-padding-top:64px}
-#board,#analytics,#details,#insights{scroll-margin-top:64px}
+#board,#sizes-batches,#details,#insights{scroll-margin-top:64px}
 body{
   background:var(--bg);color:var(--tx);
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -433,6 +433,170 @@ tbody tr:hover td:first-child{background:var(--soft)}
   .two{gap:10px}
 }
 
+/* ---------- analytics view (Power BI style) ---------- */
+#viewAnalytics{display:none}
+body.view-analytics #viewDash{display:none}
+body.view-analytics #viewAnalytics{display:block}
+#viewAnalytics .an-bar{margin-bottom:12px}
+.an-slicers{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-start}
+.an-sl{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
+.an-sl-l{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.an-seg-row{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px;flex-wrap:wrap;max-width:100%}
+.an-seg-row button{padding:4px 10px;border-radius:7px;font-size:11.5px;color:var(--mut);white-space:nowrap;line-height:1.5}
+.an-seg-row button:hover{color:var(--tx)}
+.an-seg-row button.on{background:var(--seg-on);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line2)}
+.an-seg-row button.on[data-v=""]{color:var(--ac-text);box-shadow:inset 0 0 0 1px rgba(255,90,30,.35)}
+.an-dd{position:relative}
+.an-sl-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px;color:var(--tx2);max-width:270px;text-align:left}
+.an-sl-btn:hover{border-color:var(--line2)}
+.an-sl-btn .an-sl-l{font-size:9.5px;flex:0 0 auto}
+.an-sl-btn .an-sl-v{font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.an-sl-btn .an-sl-v.act{color:var(--ac-text)}
+.an-sl-btn svg{width:11px;height:11px;color:var(--mut);flex:0 0 auto}
+.an-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:284px;max-width:min(86vw,284px);background:var(--menu);border:1px solid var(--line2);border-radius:12px;box-shadow:0 24px 50px -20px var(--sh-strong);padding:8px}
+.an-pop[hidden]{display:none}
+.an-pop-q{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--tx);font:inherit;font-size:12px;outline:none}
+.an-pop-q:focus{border-color:rgba(255,90,30,.5)}
+.an-pop-list{max-height:232px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:1px}
+.an-opt{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:7px;font-size:12px;color:var(--tx2);cursor:pointer}
+.an-opt:hover{background:var(--menuhover)}
+.an-opt input{width:13px;height:13px;accent-color:#ff5a1e;flex:0 0 auto;margin:0}
+.an-opt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-opt b{font-size:10.5px;color:var(--dim);font-weight:500}
+.an-pop-foot{display:flex;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.an-pop-foot button{flex:1;padding:5px;border-radius:7px;font-size:11px;color:var(--tx3);background:var(--soft2);border:1px solid var(--line)}
+.an-pop-foot button:hover{color:var(--tx);border-color:var(--line2)}
+.an-bar-foot{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);flex-wrap:wrap}
+.an-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.an-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:99px;background:var(--acsoft);border:1px solid rgba(255,90,30,.28);font-size:11.5px;color:var(--tx2)}
+.an-chip i{font-style:normal;color:var(--dim);font-size:9.5px;text-transform:uppercase;letter-spacing:.07em}
+.an-chip b{font-weight:600;color:var(--tx)}
+.an-chip button{width:16px;height:16px;border-radius:99px;display:grid;place-items:center;background:rgba(0,0,0,.14);color:var(--tx2);font-size:11px;line-height:1;flex:0 0 auto}
+.an-chip button:hover{background:rgba(255,90,30,.4);color:#fff}
+.an-chips .none{font-size:11.5px;color:var(--dim)}
+.an-reset{margin-left:auto;padding:6px 12px;font-size:11.5px}
+.an-reset[disabled]{opacity:.45;pointer-events:none}
+.an-kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:12px}
+.an-kpis .kpi{min-height:0;padding:11px 13px}
+.an-kpis .kpi .v{font-size:21px;margin-top:5px}
+.an-kpis .kpi .f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-kpis .kpi .lbl{font-size:11px}
+.an-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.an-card{padding:14px 15px;display:flex;flex-direction:column;min-width:0}
+.an-s7{grid-column:span 7}
+.an-s5{grid-column:span 5}
+.an-full{grid-column:1/-1}
+.an-card .chd{margin-bottom:10px;align-items:flex-start}
+.an-card .chd .rt{margin-left:auto;flex:0 0 auto}
+.an-note{font-size:11px;color:var(--dim);line-height:1.5;margin-top:9px}
+.an-note b{color:var(--tx3);font-weight:600}
+.an-hb{display:flex;flex-direction:column;gap:1px}
+.an-hb-row{display:block;padding:5px 7px;border-radius:9px;width:100%;text-align:left;border:1px solid transparent}
+.an-hb-row:hover{background:var(--soft2);border-color:var(--line)}
+.an-hb-row.on{background:var(--acsoft);border-color:rgba(255,90,30,.35)}
+.an-hb-top{display:flex;align-items:baseline;gap:8px;font-size:11.8px}
+.an-hb-l{color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.an-hb-v{font-weight:600;font-variant-numeric:tabular-nums}
+.an-hb-p{color:var(--mut);font-size:11px;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.an-hb-tr{height:7px;border-radius:99px;background:var(--track);margin-top:5px;overflow:hidden}
+.an-hb-tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ac2),var(--ac))}
+.an-hb-row.dim .an-hb-tr i{opacity:.4}
+.an-cols{display:flex;gap:5px;align-items:stretch;height:186px;margin-top:4px;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
+.an-cols-few{justify-content:center}
+.an-cols-few .an-col{flex:0 0 auto;width:104px}
+.an-cols-single{height:150px}
+.an-col{flex:1 1 0;min-width:26px;display:flex;flex-direction:column;gap:7px}
+.an-col-t{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center}
+.an-col-t i{width:100%;max-width:46px;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--bar);display:block}
+.an-col-t b{position:absolute;left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;color:var(--tx2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.an-col-l{font-size:10px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-col.hot .an-col-t i{background:linear-gradient(180deg,var(--ac2),var(--ac))}
+.an-donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.an-donut svg{flex:0 0 auto;overflow:visible}
+.an-donut .an-legend{flex:1;min-width:150px;display:flex;flex-direction:column;gap:4px}
+.an-lg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2);padding:5px 7px;border-radius:8px;border:1px solid transparent;width:100%;text-align:left}
+.an-lg:hover{background:var(--soft2)}
+.an-lg.on{background:var(--acsoft);border-color:rgba(255,90,30,.3)}
+.an-lg i{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
+.an-lg .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-lg .q{font-weight:600;font-variant-numeric:tabular-nums}
+.an-lg .p{color:var(--mut);font-size:11px;min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.an-mx{font-size:11.5px}
+.an-mx th,.an-mx td{padding:6px 8px;text-align:right;white-space:nowrap}
+.an-mx thead th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:600;cursor:default}
+.an-mx thead th:hover{color:var(--dim)}
+.an-mx th:first-child,.an-mx td:first-child{text-align:left;cursor:default}
+.an-mx tbody td{font-variant-numeric:tabular-nums}
+.an-mx td.cell{cursor:pointer;border-radius:3px}
+.an-mx td.cell:hover{outline:1px solid var(--ac);outline-offset:-1px;color:var(--tx)}
+.an-mx td.zero{color:var(--dim2)}
+.an-mx tfoot td{border-top:1px solid var(--line2);font-weight:600;color:var(--tx);padding-top:7px}
+.an-tablewrap{max-height:430px;overflow:auto;margin:0 -15px -14px;border-radius:0 0 var(--r) var(--r)}
+.an-tablewrap table{font-size:11.5px}
+.an-tablewrap thead th{cursor:pointer}
+.an-tablewrap tbody td{padding:6px 10px}
+.an-tablewrap .szs{font-size:10.5px;color:var(--tx3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.an-notes{margin-top:14px;display:flex;flex-direction:column;gap:5px}
+.an-notes .n{font-size:11px;color:var(--dim);line-height:1.55;display:flex;gap:7px}
+.an-notes .n b{color:var(--tx3);font-weight:600;flex:0 0 auto}
+.an-empty{padding:26px 12px;text-align:center;color:var(--dim);font-size:12px}
+.an-loading{padding:34px 12px;text-align:center;color:var(--mut);font-size:12.5px}
+@media (max-width:1200px){.an-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.an-s7,.an-s5{grid-column:1/-1}}
+@media (max-width:640px){
+  .an-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .an-slicers{gap:10px}
+  .an-sl-btn{max-width:100%}
+  .an-pop{width:min(84vw,284px)}
+  .an-donut{gap:12px}
+}
+@media print{
+  body.view-analytics #viewDash{display:none !important}
+  body.view-analytics #viewAnalytics{display:flex !important;flex-direction:column}
+  body.view-analytics .an-slicers{display:none}
+  body.view-analytics #viewAnalytics{display:flex;flex-direction:column}
+  body.view-analytics #viewAnalytics .phead{order:0}
+  body.view-analytics #anBar{order:1}
+  body.view-analytics #anNotes{order:2;margin-top:6px;margin-bottom:6px}
+  body.view-analytics .an-kpis{order:3}
+  body.view-analytics #anGrid{order:4}
+  #viewAnalytics .an-bar{margin-bottom:8px;padding:8px 10px}
+  #viewAnalytics .an-bar-foot{margin-top:0;padding-top:0;border-top:0}
+  #viewAnalytics .an-chip{padding:2px 8px;border-radius:6px}
+  #viewAnalytics .an-chip button{display:none}
+  #viewAnalytics .an-reset{display:none}
+  #viewAnalytics .an-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:8px}
+  #viewAnalytics .an-kpis .kpi{padding:7px 8px;min-height:0}
+  #viewAnalytics .an-kpis .kpi .v{font-size:15px}
+  #viewAnalytics .an-kpis .kpi .lbl,#viewAnalytics .an-kpis .kpi .f{font-size:8.5px;white-space:normal}
+  #viewAnalytics .an-grid{display:block}
+  #viewAnalytics .an-card{break-inside:avoid;page-break-inside:avoid;margin-bottom:5px;padding:8px 10px}
+  #viewAnalytics .an-hb-row{padding:2px 5px}
+  #viewAnalytics .an-hb-tr{margin-top:4px}
+  #viewAnalytics .an-notes{break-inside:avoid;page-break-inside:avoid}
+  #viewAnalytics .an-donut svg{width:38mm;height:38mm}
+  #viewAnalytics .an-donut{gap:10px}
+  #viewAnalytics .an-card .chd{margin-bottom:7px}
+  #viewAnalytics .an-cols{height:auto;min-height:29mm;overflow:visible}
+  #viewAnalytics .an-cols-single{min-height:26mm}
+  #viewAnalytics .an-hb-row{padding:3px 5px}
+  #viewAnalytics .an-tablewrap{max-height:none;overflow:visible;margin:0}
+  #viewAnalytics .an-notes{margin-top:8px}
+  body.view-analytics #qtyChip{display:none !important}
+  #viewAnalytics table.an-tb{table-layout:fixed;font-size:6.6pt}
+  #viewAnalytics table.an-tb th,#viewAnalytics table.an-tb td{white-space:normal;overflow-wrap:anywhere;padding:3px 4px}
+  #viewAnalytics table.an-tb th:nth-child(1),#viewAnalytics table.an-tb td:nth-child(1){width:7%}
+  #viewAnalytics table.an-tb th:nth-child(2),#viewAnalytics table.an-tb td:nth-child(2){width:20%}
+  #viewAnalytics table.an-tb th:nth-child(3),#viewAnalytics table.an-tb td:nth-child(3){width:7%}
+  #viewAnalytics table.an-tb th:nth-child(4),#viewAnalytics table.an-tb td:nth-child(4){width:6%}
+  #viewAnalytics table.an-tb th:nth-child(5),#viewAnalytics table.an-tb td:nth-child(5){width:7%}
+  #viewAnalytics table.an-tb th:nth-child(6),#viewAnalytics table.an-tb td:nth-child(6){width:11%}
+  #viewAnalytics table.an-tb th:nth-child(7),#viewAnalytics table.an-tb td:nth-child(7){width:6%}
+  #viewAnalytics table.an-tb th:nth-child(8),#viewAnalytics table.an-tb td:nth-child(8){width:36%}
+  #viewAnalytics table.an-mx{table-layout:auto}
+  #viewAnalytics table.an-mx th,#viewAnalytics table.an-mx td{white-space:nowrap}
+}
+
 /* ---------- print / A4 ---------- */
 .print-brand{display:none}
 @media print{
@@ -550,25 +714,25 @@ tbody tr:hover td:first-child{background:var(--soft)}
     </button>
     <nav class="nav">
       <div class="gl">Today</div>
-      <a href="#overview" class="on">
+      <a href="#overview" class="on" data-view="dash">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 8h6V4h-6z"/></svg>
         Overview
       </a>
-      <a href="#board">
+      <a href="#board" data-view="dash">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="10" rx="1.5"/></svg>
         Cutting board
         <span class="tag" id="navboard">27</span>
       </a>
-      <a href="#analytics">
+      <a href="#analytics" data-view="analytics">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 3 4-6"/></svg>
         Analytics
       </a>
       <div class="gl">Data</div>
-      <a href="#details">
+      <a href="#details" data-view="dash">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
         Details
       </a>
-      <a href="#insights">
+      <a href="#insights" data-view="dash">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0-3.6 10.8V17h7.2v-3.2A6 6 0 0 0 12 3Z"/><path d="M9.5 20h5"/></svg>
         Insights
       </a>
@@ -621,6 +785,7 @@ tbody tr:hover td:first-child{background:var(--soft)}
     </header>
 
     <main>
+      <div id="viewDash">
       <div class="phead" id="overview">
         <div>
           <div class="eyebrow" id="greet">Good morning, Mahmoud</div>
@@ -696,7 +861,7 @@ tbody tr:hover td:first-child{background:var(--soft)}
         <div class="board" id="boardCols"></div>
       </section>
 
-      <div class="two" id="analytics">
+      <div class="two" id="sizes-batches">
         <div class="card pad">
           <div class="chd">
             <div>
@@ -750,6 +915,49 @@ tbody tr:hover td:first-child{background:var(--soft)}
 
       <div class="foot-note" id="srcNote">
         Source: no workbook loaded.
+      </div>
+      </div>
+
+      <div id="viewAnalytics">
+        <div class="phead">
+          <div>
+            <div class="eyebrow">Analysis · live from the cutting database</div>
+            <h1>Analytics</h1>
+            <div class="sub" id="anSub">Loading the cutting data…</div>
+          </div>
+          <div class="acts">
+            <button class="btn" id="anPrintBtn" title="Print this analysis (A4)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.7"/><path d="M8 16h8v4.5H8z"/></svg>
+              Print
+            </button>
+            <button class="btn pri" id="anExportBtn" title="Export this analysis to an Excel workbook">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+              Export to Excel
+            </button>
+          </div>
+        </div>
+
+        <div class="card pad an-bar" id="anBar">
+          <div class="an-slicers" id="anSlicers"></div>
+          <div class="an-bar-foot">
+            <div class="an-chips" id="anChips"><span class="none">No filters — showing every cutting day loaded.</span></div>
+            <button class="btn an-reset" id="anReset" disabled>Reset all</button>
+          </div>
+        </div>
+
+        <div class="kpis an-kpis" id="anKpis"></div>
+
+        <div class="an-grid" id="anGrid">
+          <div class="card pad an-card an-s7" id="anCardProj"></div>
+          <div class="card pad an-card an-s5" id="anCardDest"></div>
+          <div class="card pad an-card an-s5" id="anCardDay"></div>
+          <div class="card pad an-card an-s7" id="anCardSize"></div>
+          <div class="card pad an-card an-s5" id="anCardBatch"></div>
+          <div class="card pad an-card an-s7" id="anCardMatrix"></div>
+          <div class="card an-card an-full" id="anCardTable"></div>
+        </div>
+
+        <div class="an-notes" id="anNotes"></div>
       </div>
     </main>
   </div>
@@ -1879,6 +2087,743 @@ addEventListener('afterprint', exitPrint);
   const go = () => { if (CHART.bars.length) setActive(Number(m[1]), true); else setTimeout(go, 150); };
   setTimeout(go, 60);
 })();
+/* ================= analytics view: data ================= */
+const AN = {
+  ready: false, loading: false, err: null,
+  days: [], cache: {}, rows: [],
+  f: { days: new Set(), projects: new Set(), dests: new Set(), batches: new Set(), shifts: new Set(), types: new Set() },
+  sort: { key: 'qty', dir: -1 },
+  view: 'dash', openPop: null
+};
+const AN_SIZE = { 'XXS 1-2': 'XXS', 'XS 2-3': 'XS', 'S 3-4': 'S', 'M 4-5': 'M', 'L 5-6': 'L', 'XL 6-7': 'XL', '2XL 7-8': '2XL', '3XL 8-9': '3XL', '4XL 9-10': '4XL', '5XL 10-11': '5XL', '6XL 11-12': '6XL', '12-13': '12-13', '13-14': '13-14', '9-12 14-15': '9-12' };
+const AN_DIMS = [
+  { k: 'days', label: 'Day', val: e => e.date },
+  { k: 'projects', label: 'Project-colour', val: e => e.project },
+  { k: 'dests', label: 'Destination', val: e => e.dest },
+  { k: 'batches', label: 'Batch', val: e => e.batch },
+  { k: 'shifts', label: 'Shift', val: e => (e.shift === '' ? '—' : String(e.shift)) },
+  { k: 'types', label: 'Garment type', val: e => (e.type || 'Not recorded') }
+];
+const AN_DIM = k => AN_DIMS.find(d => d.k === k);
+const AN_DESTCOL = { Sewing: 'var(--ac)', Printing: 'var(--ac2)', Embroidery: 'var(--dest3)', 'Not sent': 'var(--dest4)' };
+const anEl = id => document.getElementById(id);
+const anDayLong = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const anDayLabel = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+
+function anEntry(r) {
+  const sizes = SIZE_IDX.map(j => [AN_SIZE[H[j]] || H[j], Number(r[j]) || 0]).filter(s => s[1] > 0);
+  return {
+    po: String(r[0] || ''), project: String(r[1] || ''), batch: String(r[2] || ''),
+    laying: r[3] === '' ? '' : Number(r[3]), sizes, qty: Number(r[QTY]) || 0,
+    type: String(r[TYPE] || '').trim(), date: String(r[DATE] || ''),
+    rec: String(r[REC] || ''), sv: String(r[SV] || ''),
+    shift: r[SHIFT] === '' ? '' : Number(r[SHIFT]),
+    dest: String(r[DEST] || '').trim() || 'Not sent',
+    status: String(r[STATUS] || '').trim(), row: r
+  };
+}
+
+async function anLoadDay(date) {
+  if (AN.cache[date]) return;
+  const r = await fetch(API + '/api/day/' + encodeURIComponent(date), { cache: 'no-store' });
+  if (!r.ok) throw new Error('The cutting API answered ' + r.status + ' for ' + date);
+  const data = await r.json();
+  AN.cache[date] = (data.rows || []).map(anEntry);
+}
+
+async function anLoad() {
+  if (AN.ready || AN.loading) return;
+  AN.loading = true; AN.err = null;
+  anEl('anSub').textContent = 'Loading the cutting data…';
+  try {
+    const r = await fetch(API + '/api/days', { cache: 'no-store' });
+    if (!r.ok) throw new Error('The cutting API answered ' + r.status);
+    const d = await r.json();
+    AN.days = (d.days || []).map(x => x.date).filter(Boolean).sort();
+    if (!AN.days.length) throw new Error('The cutting API lists no cutting days');
+    await Promise.all(AN.days.map(anLoadDay));
+    AN.rows = AN.days.reduce((a, dt) => a.concat(AN.cache[dt] || []), []);
+    if (!AN.rows.length) throw new Error('The cutting API returned no rows');
+    AN.ready = true;
+  } catch (e) {
+    AN.err = e;
+  } finally { AN.loading = false; }
+}
+
+/* ---------- filtering ---------- */
+function anPass(e, skip) {
+  for (const d of AN_DIMS) {
+    if (d.k === skip) continue;
+    const set = AN.f[d.k];
+    if (set.size && !set.has(d.val(e))) return false;
+  }
+  return true;
+}
+const anFiltered = () => AN.rows.filter(e => anPass(e, null));
+function anActiveCount() { return AN_DIMS.reduce((n, d) => n + (AN.f[d.k].size ? 1 : 0), 0); }
+function anToggle(k, v) {
+  const s = AN.f[k];
+  if (s.has(v)) s.delete(v); else s.add(v);
+  anSyncUrl(); anRender();
+}
+function anClear(k) { AN.f[k].clear(); anSyncUrl(); anRender(); }
+function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); anSyncUrl(); anRender(); }
+
+function anOptions(k) {
+  const seen = new Map();
+  AN.rows.forEach(e => { const v = AN_DIM(k).val(e); seen.set(v, (seen.get(v) || 0) + 1); });
+  let out = [...seen.keys()];
+  if (k === 'days') out.sort();
+  else if (k === 'batches') out.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  else if (k === 'projects' || k === 'dests') out.sort((a, b) => a.localeCompare(b));
+  else out.sort();
+  return out.map(v => [v, seen.get(v)]);
+}
+
+/* ---------- slicers ---------- */
+function anSlicerSeg(k, label) {
+  const opts = anOptions(k);
+  return `<div class="an-sl" data-k="${k}">
+      <span class="an-sl-l">${esc(label)}</span>
+      <div class="an-seg-row" data-k="${k}">
+        <button type="button" data-v="">All</button>
+        ${opts.map(([v, n]) => `<button type="button" data-v="${esc(v)}" title="${esc(v)} · ${n} entr${n === 1 ? 'y' : 'ies'}">${esc(k === 'days' ? anDayLabel(v) : v)}</button>`).join('')}
+      </div>
+    </div>`;
+}
+function anSlicerDrop(k, label) {
+  const opts = anOptions(k);
+  const empty = opts.length === 1 && opts[0][0] === 'Not recorded';
+  return `<div class="an-sl an-dd" data-k="${k}">
+      <button type="button" class="an-sl-btn" aria-expanded="false" aria-haspopup="listbox">
+        <span class="an-sl-l">${esc(label)}</span>
+        <span class="an-sl-v" data-v>All</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="an-pop" hidden>
+        <input class="an-pop-q" type="search" placeholder="Search ${esc(label.toLowerCase())}" autocomplete="off">
+        <div class="an-pop-list" data-list>
+          ${opts.map(([v, n]) => `<label class="an-opt"><input type="checkbox" value="${esc(v)}" data-k="${k}"><span>${esc(v)}</span><b>${n}</b></label>`).join('')}
+        </div>
+        <div class="an-pop-foot"><button type="button" data-all>Select all</button><button type="button" data-clear>Clear</button></div>
+        ${empty ? '<div class="an-note" style="margin-top:6px">The Type column is empty on every row in the database, so there is nothing to split here yet.</div>' : ''}
+      </div>
+    </div>`;
+}
+function anBuildSlicers() {
+  anEl('anSlicers').innerHTML =
+    anSlicerSeg('days', 'Day') +
+    anSlicerSeg('dests', 'Destination') +
+    anSlicerSeg('shifts', 'Shift') +
+    anSlicerDrop('projects', 'Project-colour') +
+    anSlicerDrop('batches', 'Batch') +
+    anSlicerDrop('types', 'Garment type');
+}
+function anClosePops(except) {
+  document.querySelectorAll('#anSlicers .an-pop').forEach(p => {
+    if (p === except) return;
+    p.hidden = true;
+    const b = p.parentElement.querySelector('.an-sl-btn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+}
+function anSlicerState() {
+  AN_DIMS.forEach(d => {
+    const wrap = document.querySelector('#anSlicers .an-sl[data-k="' + d.k + '"]');
+    if (!wrap) return;
+    const set = AN.f[d.k];
+    wrap.querySelectorAll('.an-seg-row button').forEach(b => b.classList.toggle('on', b.dataset.v === '' ? !set.size : set.has(b.dataset.v)));
+    const lbl = wrap.querySelector('.an-sl-v');
+    if (lbl) {
+      lbl.textContent = !set.size ? 'All' : set.size === 1 ? [...set][0] : set.size + ' selected';
+      lbl.classList.toggle('act', !!set.size);
+    }
+    wrap.querySelectorAll('.an-opt input').forEach(inp => { inp.checked = set.has(inp.value); });
+  });
+  const n = anActiveCount();
+  anEl('anReset').disabled = !n;
+}
+
+/* ---------- chips ---------- */
+function anChips() {
+  const box = anEl('anChips');
+  const parts = [];
+  AN_DIMS.forEach(d => {
+    const set = AN.f[d.k];
+    if (!set.size) return;
+    [...set].forEach(v => {
+      parts.push(`<span class="an-chip"><i>${esc(d.label)}</i><b>${esc(d.k === 'days' ? anDayLabel(v) : v)}</b><button type="button" data-k="${d.k}" data-v="${esc(v)}" aria-label="Remove this filter">×</button></span>`);
+    });
+  });
+  box.innerHTML = parts.length ? parts.join('') : '<span class="none">No filters — showing every cutting day loaded.</span>';
+}
+
+/* ---------- KPI tiles ---------- */
+function anKpis(rows) {
+  const all = AN.rows;
+  const total = sum(rows.map(r => r.qty));
+  const allTotal = sum(all.map(r => r.qty));
+  const projs = new Set(rows.map(r => r.project));
+  const batches = new Set(rows.map(r => r.batch));
+  const byProj = group(rows, r => r.project, r => r.qty);
+  const top = byProj[0];
+  const avg = rows.length ? total / rows.length : 0;
+  const filtered = anActiveCount() > 0;
+  const tile = (lbl, v, unit, foot, hot) => `<div class="kpi${hot ? ' hot' : ''}">
+      <div class="lbl">${lbl}</div>
+      <div class="v">${v}${unit ? `<small>${unit}</small>` : ''}</div>
+      <div class="f">${foot}</div>
+    </div>`;
+  anEl('anKpis').innerHTML =
+    tile('Pieces cut', fmt(total), 'pcs', filtered ? p1(pct(total, allTotal)) + ' of ' + fmt(allTotal) + ' loaded' : 'across ' + fmt(all.length) + ' entries', true) +
+    tile('Entries', fmt(rows.length), '', filtered ? 'of ' + fmt(all.length) + ' in the database' : 'every row loaded') +
+    tile('Projects', fmt(projs.size), '', filtered ? 'of ' + new Set(all.map(r => r.project)).size + ' projects' : 'project-colours in view') +
+    tile('Batches', fmt(batches.size), '', 'batch numbers in view') +
+    tile('Average entry', fmt(Math.round(avg)), 'pcs', rows.length ? 'per cutting entry' : 'no entries') +
+    tile('Largest project', top ? fmt(top[1]) : '—', top ? 'pcs' : '', top ? esc(top[0]) + ' · ' + p1(pct(top[1], total)) : 'nothing in view');
+}
+
+/* ---------- charts ---------- */
+function anHbars(items, k, opts) {
+  const o = opts || {};
+  const max = Math.max.apply(null, items.map(i => i.v).concat([1]));
+  const total = o.total || sum(items.map(i => i.v));
+  if (!items.length) return '<div class="an-empty">No entries match these filters.</div>';
+  return '<div class="an-hb">' + items.map(it => {
+    const on = AN.f[k] && AN.f[k].has(it.key);
+    return `<button type="button" class="an-hb-row${on ? ' on' : ''}" data-fk="${k}" data-fv="${esc(it.key)}" title="${esc(it.key)} · ${fmt(it.v)} pcs · ${p1(pct(it.v, total))}">
+        <div class="an-hb-top"><span class="an-hb-l">${esc(it.label || it.key)}</span><span class="an-hb-v">${fmt(it.v)}</span><span class="an-hb-p">${p1(pct(it.v, total))}</span></div>
+        <div class="an-hb-tr"><i style="width:${Math.max(pct(it.v, max), 1.5)}%"></i></div>
+      </button>`;
+  }).join('') + '</div>';
+}
+
+function anDonut(items, total) {
+  if (!items.length || !total) return '<div class="an-empty">No entries match these filters.</div>';
+  const R = 72, C = 2 * Math.PI * R;
+  let acc = 0;
+  const rings = items.map(it => {
+    const len = it.v / total * C;
+    const col = AN_DESTCOL[it.key] || 'var(--destfallback)';
+    const on = AN.f.dests.has(it.key);
+    const seg = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${col}" stroke-width="27"
+      stroke-dasharray="${Math.max(len - 1.5, 0.5).toFixed(2)} ${(C - Math.max(len - 1.5, 0.5)).toFixed(2)}"
+      stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 100 100)"
+      style="cursor:pointer;opacity:${AN.f.dests.size && !on ? .45 : 1}" data-fk="dests" data-fv="${esc(it.key)}"><title>${esc(it.key)} · ${fmt(it.v)} pcs · ${p1(pct(it.v, total))}</title></circle>`;
+    acc += len;
+    return seg;
+  }).join('');
+  return `<div class="an-donut">
+      <svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Pieces by destination">
+        <circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--track2)" stroke-width="27"/>
+        ${rings}
+        <text x="100" y="96" text-anchor="middle" fill="var(--tx)" font-size="19" font-weight="600" font-family="Inter,system-ui">${fmt(total)}</text>
+        <text x="100" y="114" text-anchor="middle" fill="var(--mut)" font-size="10.5" font-family="Inter,system-ui">pieces</text>
+      </svg>
+      <div class="an-legend">
+        ${items.map(it => `<button type="button" class="an-lg${AN.f.dests.has(it.key) ? ' on' : ''}" data-fk="dests" data-fv="${esc(it.key)}">
+          <i style="background:${AN_DESTCOL[it.key] || 'var(--destfallback)'}"></i>
+          <span class="n">${esc(it.key)}</span><span class="q">${fmt(it.v)}</span><span class="p">${p1(pct(it.v, total))}</span>
+        </button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function anCols(items, opts) {
+  const o = opts || {};
+  if (!items.length) return '<div class="an-empty">No entries match these filters.</div>';
+  const max = Math.max.apply(null, items.map(i => i.v).concat([1]));
+  const hot = o.hot || '';
+  const cls = 'an-cols' + (items.length <= 3 ? ' an-cols-few' : '') + (o.single ? ' an-cols-single' : '');
+  return `<div class="${cls}">${items.map(it => {
+    const h = pct(it.v, max);
+    return `<div class="an-col${it.key === hot ? ' hot' : ''}" title="${esc(it.label)} · ${fmt(it.v)} pcs">
+        <div class="an-col-t"><i style="height:${Math.max(h, 1.5)}%"></i><b style="bottom:calc(${Math.max(h, 1.5)}% + 4px)">${fmt(it.v)}</b></div>
+        <div class="an-col-l">${esc(it.label)}</div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- cards ---------- */
+function anProjCard(rows) {
+  const by = group(rows, r => r.project, r => r.qty).map(([k, v]) => ({ key: k, label: k, v }));
+  const total = sum(by.map(b => b.v));
+  anEl('anCardProj').innerHTML = `
+    <div class="chd">
+      <div><h3>Qty by project</h3><div class="s">Pieces per project-colour · click a bar to filter everything to it</div></div>
+      <div class="rt"><span class="chip" style="font-size:10.5px;padding:3px 8px">${by.length} project${by.length === 1 ? '' : 's'}</span></div>
+    </div>
+    ${anHbars(by, 'projects', { total })}`;
+}
+
+function anDestCard(rows) {
+  const by = group(rows, r => r.dest, r => r.qty).map(([k, v]) => ({ key: k, v }));
+  const total = sum(by.map(b => b.v));
+  anEl('anCardDest').innerHTML = `
+    <div class="chd">
+      <div><h3>Where it went</h3><div class="s">Share of pieces by destination · click a slice</div></div>
+    </div>
+    ${anDonut(by, total)}
+    ${by.length > 1 ? `<div class="an-note">${group(rows, r => r.dest, () => 1).map(([k, n]) => esc(k) + ' ' + n + ' entr' + (n === 1 ? 'y' : 'ies')).join(' · ')} · click a slice or a row to filter to it.</div>` : ''}`;
+}
+
+function anDayCard(rows) {
+  const by = group(rows, r => r.date, r => r.qty).sort((a, b) => a[0].localeCompare(b[0]));
+  const items = by.map(([k, v]) => ({ key: k, label: anDayLabel(k), v }));
+  const note = AN.days.length < 2
+    ? `<div class="an-note"><b>One cutting day so far.</b> The database holds ${anDayLong(AN.days[0])} (${fmt(sum(AN.rows.map(r => r.qty)))} pcs), so this is a single column, not a trend yet. Each new cutting day adds its own column automatically.</div>`
+    : `<div class="an-note"><b>${AN.days.length} cutting days</b> in the database · ${fmt(sum(by.map(b => b[1])))} pcs in view.</div>`;
+  anEl('anCardDay').innerHTML = `
+    <div class="chd">
+      <div><h3>Pieces by day</h3><div class="s">Daily cutting output, one column per cutting day</div></div>
+    </div>
+    ${anCols(items, { single: AN.days.length < 2, hot: (items.slice().sort((a, b) => b.v - a.v)[0] || {}).key })}${note}`;
+}
+
+function anSizeCard(rows) {
+  const order = SIZE_IDX.map(j => AN_SIZE[H[j]] || H[j]);
+  const m = new Map();
+  rows.forEach(r => r.sizes.forEach(([n, q]) => m.set(n, (m.get(n) || 0) + q)));
+  const items = order.filter(n => m.has(n)).map(n => ({ key: n, label: n, v: m.get(n) }));
+  const total = sum(items.map(i => i.v));
+  const top = items.slice().sort((a, b) => b.v - a.v)[0];
+  anEl('anCardSize').innerHTML = `
+    <div class="chd">
+      <div><h3>Qty by size</h3><div class="s">Pieces per size across the entries in view</div></div>
+      <div class="rt"><span class="chip" style="font-size:10.5px;padding:3px 8px">${top ? 'top size ' + esc(top.label) + ' · ' + fmt(top.v) : 'no sizes'}</span></div>
+    </div>
+    ${anCols(items, { hot: top && top.key })}
+    <div class="an-note">Sizes are counted from the size columns on each entry, so the column total equals the piece total (${fmt(total)} pcs).</div>`;
+}
+
+function anBatchCard(rows) {
+  const by = group(rows, r => r.batch, r => r.qty).slice(0, 12).map(([k, v]) => ({ key: k, label: 'Batch ' + k, v }));
+  const total = sum(rows.map(r => r.qty));
+  anEl('anCardBatch').innerHTML = `
+    <div class="chd">
+      <div><h3>Qty by batch</h3><div class="s">Biggest batch numbers · click to filter</div></div>
+    </div>
+    ${anHbars(by, 'batches', { total })}`;
+}
+
+function anMatrixCard(rows) {
+  const dests = [...new Set(AN.rows.map(r => r.dest))].sort();
+  const poProject = new Map();
+  AN.rows.forEach(r => { if (!poProject.has(r.po)) poProject.set(r.po, r.project); });
+  const byPo = group(rows, r => r.po, r => r.qty).map(([po]) => po);
+  const cells = new Map();
+  rows.forEach(r => { const k = r.po + '||' + r.dest; cells.set(k, (cells.get(k) || 0) + r.qty); });
+  const max = Math.max.apply(null, [...cells.values()].concat([1]));
+  const colTot = dests.map(d => sum(rows.filter(r => r.dest === d).map(r => r.qty)));
+  const grand = sum(rows.map(r => r.qty));
+  if (!rows.length) { anEl('anCardMatrix').innerHTML = '<div class="chd"><div><h3>PO × destination</h3></div></div><div class="an-empty">No entries match these filters.</div>'; return; }
+  anEl('anCardMatrix').innerHTML = `
+    <div class="chd">
+      <div><h3>PO × destination</h3><div class="s">Pieces per purchase order and where it went · click a cell to filter to both</div></div>
+    </div>
+    <div style="overflow:auto">
+      <table class="an-mx">
+        <thead><tr><th>PO · project</th>${dests.map(d => `<th>${esc(d)}</th>`).join('')}<th>Total</th></tr></thead>
+        <tbody>
+          ${byPo.map(po => {
+            const rt = sum(dests.map(d => cells.get(po + '||' + d) || 0));
+            return `<tr><td><span class="mono" style="font-size:10.5px;color:var(--tx3)">${esc(po)}</span> <span style="color:var(--tx2)">${esc(poProject.get(po) || '')}</span></td>
+              ${dests.map(d => {
+                const v = cells.get(po + '||' + d) || 0;
+                const heat = v ? 0.05 + 0.3 * (v / max) : 0;
+                return `<td class="cell${v ? '' : ' zero'}" data-fk="projects" data-fv="${esc(poProject.get(po) || '')}" data-fk2="dests" data-fv2="${esc(d)}"
+                  style="background:rgba(255,90,30,${heat.toFixed(3)})">${v ? fmt(v) : '·'}</td>`;
+              }).join('')}
+              <td style="font-weight:600">${fmt(rt)}</td></tr>`;
+          }).join('')}
+        </tbody>
+        <tfoot><tr><td>All ${byPo.length} POs</td>${colTot.map(v => `<td>${fmt(v)}</td>`).join('')}<td>${fmt(grand)}</td></tr></tfoot>
+      </table>
+    </div>`;
+}
+
+function anTableCard(rows) {
+  const s = AN.sort;
+  const val = (r, k) => k === 'qty' ? r.qty : k === 'laying' ? (r.laying === '' ? -1 : r.laying) : k === 'shift' ? (r.shift === '' ? -1 : r.shift) : String(r[k] || '');
+  const sorted = rows.slice().sort((a, b) => {
+    const av = val(a, s.key), bv = val(b, s.key);
+    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * s.dir;
+    return String(av).localeCompare(String(bv), 'en', { numeric: true }) * s.dir;
+  });
+  const total = sum(rows.map(r => r.qty));
+  const cols = [['po', 'PO', ''], ['project', 'Project-colour', ''], ['batch', 'Batch', ''], ['laying', 'Laying', 'r'], ['qty', 'Qty', 'r'], ['dest', 'Destination', ''], ['shift', 'Shift', 'r'], ['sizes', 'Sizes', '']];
+  const caret = k => s.key === k ? (s.dir > 0 ? ' ↑' : ' ↓') : '';
+  anEl('anCardTable').innerHTML = `
+    <div class="tbl-head">
+      <h3>Entries in view</h3>
+      <span class="cnt">${rows.length} of ${AN.rows.length} entries · ${fmt(total)} pcs</span>
+      <div class="filters"><span class="chip" style="font-size:11px;padding:4px 9px">Sorted by ${esc(s.key)}</span></div>
+    </div>
+    ${rows.length ? `<div class="an-tablewrap"><table class="an-tb">
+      <thead><tr>${cols.map(c => `<th data-sk="${c[0]}" class="${c[2]}">${c[1]}${caret(c[0])}</th>`).join('')}</tr></thead>
+      <tbody>${sorted.map(r => `<tr>
+        <td class="mono">${esc(r.po)}</td>
+        <td>${esc(r.project)}</td>
+        <td class="mono">${esc(r.batch)}</td>
+        <td class="r">${r.laying === '' ? '—' : r.laying}</td>
+        <td class="r" style="font-weight:600;color:var(--tx)">${fmt(r.qty)}</td>
+        <td><span class="pill-st" style="color:var(--tx2);border-color:var(--line2);background:var(--tagbg)">${esc(r.dest)}</span></td>
+        <td class="r">${r.shift === '' ? '—' : r.shift}</td>
+        <td class="szs">${r.sizes.map(x => esc(x[0]) + ':' + x[1]).join('  ') || '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>` : '<div class="an-empty">No entries match these filters.</div>'}`;
+}
+
+function anNotesCard(rows) {
+  const notes = [];
+  if (AN.days.length < 2) notes.push(['One cutting day loaded.', 'The database holds ' + anDayLabel(AN.days[0]) + ' only, so the day chart is one column. More days will draw the trend automatically.']);
+  if (!AN.rows.some(r => r.type)) notes.push(['Garment type is empty.', 'The Type column has no value on any row, so that slicer has nothing to split yet.']);
+  const shifts = new Set(AN.rows.map(r => String(r.shift)));
+  if (shifts.size <= 1) notes.push(['One shift recorded.', 'Every row is shift ' + [...shifts][0] + '.']);
+  if (!AN.rows.some(r => r.status)) notes.push(['Status is blank.', 'No row carries a status yet, so nothing is reported as done or in progress.']);
+  notes.push(['Every figure on this page is computed from the rows in view.', rows.length + ' entries, ' + fmt(sum(rows.map(r => r.qty))) + ' pcs, read live from the cutting API.']);
+  anEl('anNotes').innerHTML = notes.map(([a, b]) => `<div class="n"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+}
+
+/* ---------- render ---------- */
+function anRender() {
+  if (!AN.ready) {
+    const msg = AN.err
+      ? 'Could not load the cutting data. ' + esc(AN.err.message || 'Request failed') + '. <button class="btn" id="anRetry" style="margin-left:8px;padding:4px 10px;font-size:11.5px">Retry</button>'
+      : 'Loading the cutting data…';
+    anEl('anSub').innerHTML = msg;
+    anEl('anKpis').innerHTML = '';
+    ['anCardProj', 'anCardDest', 'anCardDay', 'anCardSize', 'anCardBatch', 'anCardMatrix', 'anCardTable'].forEach(id => { anEl(id).innerHTML = `<div class="an-loading">${msg}</div>`; });
+    const rt = anEl('anRetry');
+    if (rt) rt.onclick = () => { AN.err = null; AN.ready = false; anLoad().then(anRender); };
+    return;
+  }
+  if (!AN.built) { anBuildSlicers(); AN.built = true; }
+  const rows = anFiltered();
+  const total = sum(rows.map(r => r.qty));
+  const n = anActiveCount();
+  anEl('anSub').innerHTML = `Live from the cutting database · ${AN.days.length} cutting day${AN.days.length === 1 ? '' : 's'} · ${fmt(AN.rows.length)} entries loaded · `
+    + `<b style="color:var(--tx)">${fmt(total)} pcs</b> in view${n ? ' · ' + n + ' filter' + (n === 1 ? '' : 's') + ' on' : ' · no filters'}`;
+  anSlicerState(); anChips(); anKpis(rows);
+  anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anTableCard(rows);
+  anNotesCard(rows);
+}
+
+/* ---------- url state ---------- */
+function anSyncUrl() {
+  const o = {};
+  AN_DIMS.forEach(d => { if (AN.f[d.k].size) o[d.k] = [...AN.f[d.k]]; });
+  const q = Object.keys(o).length ? '?an=' + encodeURIComponent(JSON.stringify(o)) : '';
+  const h = AN.view === 'analytics' ? '#analytics' : (location.hash && location.hash !== '#analytics' ? location.hash : '');
+  try { history.replaceState(null, '', location.pathname + q + h); } catch (e) {}
+}
+function anReadUrl() {
+  const m = location.search.match(/[?&]an=([^&]*)/);
+  if (!m) return;
+  try {
+    const o = JSON.parse(decodeURIComponent(m[1]));
+    AN_DIMS.forEach(d => { if (Array.isArray(o[d.k])) AN.f[d.k] = new Set(o[d.k].map(String)); });
+  } catch (e) {}
+}
+
+/* ---------- view switch ---------- */
+function anShow(v, target) {
+  AN.view = v;
+  document.body.classList.toggle('view-analytics', v === 'analytics');
+  if (v === 'analytics') {
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === 'analytics'));
+    document.body.classList.remove('drawer');
+    scrollTo({ top: 0, behavior: 'auto' });
+    anLoad().then(anRender);
+    anRender();
+  } else if (target) {
+    setTimeout(() => { const el = document.getElementById(target); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
+  }
+  anSyncUrl();
+}
+
+
+function xsetRC(ws, row, col, val, opts) {
+  const c = ws.getCell(row, col);
+  if (val !== undefined) c.value = val;
+  const o = opts || {};
+  if (o.fill) xf(c, o.fill);
+  c.font = xfont(o.color || XCOL.ink, o.size || 11, o.bold);
+  c.alignment = { horizontal: o.align || 'left', vertical: 'middle', wrapText: !!o.wrap };
+  if (o.fmt) c.numFmt = o.fmt;
+  return c;
+}
+
+/* ---------- wiring ---------- */
+function anFilterOpts(pop) {
+  const q = (pop.querySelector('.an-pop-q').value || '').trim().toLowerCase();
+  pop.querySelectorAll('.an-opt').forEach(o => {
+    const t = o.textContent.toLowerCase();
+    o.hidden = !!q && !t.includes(q);
+  });
+}
+function anInit() {
+  const sl = anEl('anSlicers');
+  sl.addEventListener('click', ev => {
+    const seg = ev.target.closest('.an-seg-row button');
+    if (seg) {
+      const k = seg.closest('.an-seg-row').dataset.k, v = seg.dataset.v;
+      if (!v) anClear(k); else anToggle(k, v);
+      return;
+    }
+    const btn = ev.target.closest('.an-sl-btn');
+    if (btn) {
+      const pop = btn.parentElement.querySelector('.an-pop');
+      const open = pop.hidden;
+      anClosePops(open ? pop : null);
+      pop.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        const q = pop.querySelector('.an-pop-q');
+        if (q) { q.value = ''; anFilterOpts(pop); setTimeout(() => q.focus(), 20); }
+      }
+      return;
+    }
+    const all = ev.target.closest('.an-pop [data-all]');
+    const clr = ev.target.closest('.an-pop [data-clear]');
+    if (all || clr) {
+      const pop = ev.target.closest('.an-pop');
+      const k = pop.parentElement.dataset.k;
+      AN.f[k].clear();
+      if (all) [...pop.querySelectorAll('.an-opt')].filter(o => !o.hidden).forEach(o => AN.f[k].add(o.querySelector('input').value));
+      anSyncUrl(); anRender();
+    }
+  });
+  sl.addEventListener('change', ev => {
+    const inp = ev.target.closest('.an-opt input');
+    if (inp) anToggle(inp.dataset.k, inp.value);
+  });
+  sl.addEventListener('input', ev => {
+    if (ev.target.classList.contains('an-pop-q')) anFilterOpts(ev.target.closest('.an-pop'));
+  });
+  document.addEventListener('click', ev => { if (!ev.target.closest('#anSlicers .an-dd')) anClosePops(null); });
+
+  anEl('anChips').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-k]');
+    if (!b) return;
+    AN.f[b.dataset.k].delete(b.dataset.v);
+    anSyncUrl(); anRender();
+  });
+  anEl('anReset').onclick = () => anReset();
+
+  anEl('anGrid').addEventListener('click', ev => {
+    const th = ev.target.closest('th[data-sk]');
+    if (th) {
+      const k = th.dataset.sk;
+      const numeric = k === 'qty' || k === 'laying' || k === 'shift';
+      AN.sort = AN.sort.key === k ? { key: k, dir: -AN.sort.dir } : { key: k, dir: numeric ? -1 : 1 };
+      anRender();
+      return;
+    }
+    const t = ev.target.closest('[data-fk]');
+    if (!t) return;
+    const k = t.dataset.fk, v = t.dataset.fv, k2 = t.dataset.fk2, v2 = t.dataset.fv2;
+    if (k2) {
+      const same = AN.f[k].size === 1 && AN.f[k].has(v) && AN.f[k2].size === 1 && AN.f[k2].has(v2);
+      AN.f[k].clear(); AN.f[k2].clear();
+      if (!same) { AN.f[k].add(v); AN.f[k2].add(v2); }
+      anSyncUrl(); anRender();
+      return;
+    }
+    anToggle(k, v);
+  });
+
+  anEl('anPrintBtn').onclick = () => window.print();
+  anEl('anExportBtn').onclick = () => anExport();
+
+  document.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => {
+    if (a.dataset.view === 'analytics') anShow('analytics');
+    else anShow('dash', (a.getAttribute('href') || '').replace('#', ''));
+  }));
+  addEventListener('hashchange', () => { if (location.hash === '#analytics') anShow('analytics'); });
+
+  anReadUrl();
+  if (location.hash === '#analytics') anShow('analytics');
+}
+
+/* ================= analytics: export to Excel ================= */
+function anFilterSummary() {
+  const parts = [];
+  AN_DIMS.forEach(d => {
+    const s = AN.f[d.k];
+    if (!s.size) return;
+    const vals = [...s].map(v => (d.k === 'days' ? anDayLabel(v) : v));
+    parts.push(d.label + ': ' + (vals.length > 2 ? vals.slice(0, 2).join(', ') + ' +' + (vals.length - 2) + ' more' : vals.join(', ')));
+  });
+  return parts.length ? parts.join('  ·  ') : 'No filters — every cutting day loaded';
+}
+async function anBuildWorkbook(rows) {
+  const total = sum(rows.map(r => r.qty));
+  const byProj = group(rows, r => r.project, r => r.qty);
+  const byDest = group(rows, r => r.dest, r => r.qty);
+  const byBatch = group(rows, r => r.batch, r => r.qty);
+  const sizeOrder = SIZE_IDX.map(j => AN_SIZE[H[j]] || H[j]);
+  const sizeMap = new Map();
+  rows.forEach(r => r.sizes.forEach(([n, q]) => sizeMap.set(n, (sizeMap.get(n) || 0) + q)));
+  const bySize = sizeOrder.filter(n => sizeMap.has(n)).map(n => [n, sizeMap.get(n)]);
+  const byDay = group(rows, r => r.date, r => r.qty).sort((a, b) => a[0].localeCompare(b[0]));
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Daily Dashboard'; wb.lastModifiedBy = 'Daily Dashboard';
+  wb.created = wb.modified = new Date();
+  wb.title = 'Daily Cutting analytics';
+  const ws = wb.addWorksheet('Analytics', {
+    views: [{ showGridLines: false }],
+    pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: false, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } },
+    properties: { tabColor: { argb: XARGB(XCOL.ac) } }
+  });
+  ws.columns = [{ width: 2.5 }, { width: 27 }, { width: 11 }, { width: 11 }, { width: 11 }]
+    .concat(Array.from({ length: 8 }, () => ({ width: 11 })));
+
+  /* title band */
+  ws.mergeCells('A1:M1'); ws.mergeCells('A2:M2'); ws.mergeCells('A3:M3');
+  xlBlockFill(ws, 1, 1, 13, 3, XCOL.ink);
+  const t1 = ws.getCell('A1');
+  t1.value = 'ANALYTICS  ·  DAILY CUTTING';
+  t1.font = { name: 'Calibri', size: 20, bold: true, color: { argb: 'FFFFFFFF' } };
+  t1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  const t2 = ws.getCell('A2');
+  t2.value = (byDay.length === 1 ? anDayLabel(byDay[0][0]) + '  ·  ' : byDay.length + ' days  ·  ')
+    + fmt(total) + ' pcs  ·  ' + rows.length + ' entries  ·  ' + byProj.length + ' projects  ·  ' + byDest.length + ' destinations';
+  t2.font = { name: 'Calibri', size: 11, color: { argb: 'FFE9E4DA' } };
+  t2.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  const t3 = ws.getCell('A3');
+  t3.value = 'Filters: ' + anFilterSummary();
+  t3.font = { name: 'Calibri', size: 9.5, color: { argb: 'FFFFC2A6' } };
+  t3.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws.getRow(1).height = 30; ws.getRow(2).height = 18; ws.getRow(3).height = 17;
+
+  /* key figures */
+  let r = 5;
+  xset(ws, 'B' + r, 'Key figures', { bold: true, size: 10.5, color: XCOL.mut });
+  r++;
+  const kpi = (label, value, note, fmtStr) => {
+    xset(ws, 'B' + r, label, { color: XCOL.mut, size: 10 });
+    xset(ws, 'C' + r, value, { align: 'right', bold: true, size: 12, fmt: fmtStr });
+    r++;
+  };
+  const top = byProj[0];
+  kpi('Pieces cut', total, 'pieces across the entries in view', '#,##0');
+  kpi('Entries', rows.length, 'cutting rows in view', '#,##0');
+  kpi('Projects', byProj.length, 'project-colours', '#,##0');
+  kpi('Batches', new Set(rows.map(x => x.batch)).size, 'batch numbers', '#,##0');
+  kpi('Average entry', Math.round(rows.length ? total / rows.length : 0), 'pieces per entry', '#,##0');
+  kpi('Largest project', top ? top[1] : 0, null, '#,##0');
+  ws.mergeCells('B12:E12');
+  xset(ws, 'B12', top
+    ? 'Largest project: ' + top[0] + '  ·  ' + fmt(top[1]) + ' pcs  ·  ' + (total ? (top[1] / total * 100).toFixed(1) : '0.0') + '% of the pieces in view'
+    : 'No entries in view', { size: 9.5, color: XCOL.mut, italic: true });
+
+  /* tables */
+  r = 13;
+  const table = (title, head, data, base) => {
+    xset(ws, 'B' + r, title, { bold: true, size: 11, color: XCOL.ink });
+    r++;
+    xlTableHead(ws, r, [{ c: 2, t: head[0] }, { c: 3, t: head[1], align: 'right' }, { c: 4, t: head[2], align: 'right' }], XCOL.ink);
+    const first = r + 1;
+    data.forEach(([k, v]) => {
+      r++;
+      xset(ws, 'B' + r, String(k), { color: XCOL.ink2, size: 10 });
+      xset(ws, 'C' + r, v, { align: 'right', size: 10, fmt: '#,##0' });
+      xset(ws, 'D' + r, base ? v / base : 0, { align: 'right', size: 10, fmt: '0.0%', color: XCOL.mut });
+    });
+    r += 2;
+    return { first, last: first + data.length - 1 };
+  };
+  const pProj = table('Qty by project', ['Project-colour', 'Qty', 'Share'], byProj, total);
+  const pDest = table('Where it went', ['Destination', 'Qty', 'Share'], byDest, total);
+  table('Qty by batch', ['Batch', 'Qty', 'Share'], byBatch, total);
+  table('Qty by size', ['Size', 'Qty', 'Share'], bySize, total);
+  table('Pieces by day', ['Cutting day', 'Qty', 'Share'], byDay.map(([k, v]) => [anDayLabel(k), v]), total);
+
+  /* PO x destination matrix */
+  const dests = [...new Set(rows.map(x => x.dest))].sort();
+  const poProject = new Map();
+  rows.forEach(x => { if (!poProject.has(x.po)) poProject.set(x.po, x.project); });
+  const pos = [...new Set(rows.map(x => x.po))];
+  xset(ws, 'B' + r, 'PO × destination', { bold: true, size: 11, color: XCOL.ink });
+  r++;
+  xlTableHead(ws, r, [{ c: 2, t: 'PO · project' }].concat(dests.map((d, i) => ({ c: 3 + i, t: d, align: 'right' }))).concat([{ c: 3 + dests.length, t: 'Total', align: 'right' }]), XCOL.ink);
+  const mFirst = r + 1;
+  pos.forEach(po => {
+    r++;
+    xset(ws, 'B' + r, po + '  ' + (poProject.get(po) || ''), { color: XCOL.ink2, size: 10 });
+    let rowTot = 0;
+    dests.forEach((d, i) => {
+      const v = sum(rows.filter(x => x.po === po && x.dest === d).map(x => x.qty));
+      rowTot += v;
+      xsetRC(ws, r, 3 + i, v, { align: 'right', size: 10, fmt: '#,##0', color: v ? XCOL.ink2 : XCOL.dim });
+    });
+    xsetRC(ws, r, 3 + dests.length, rowTot, { align: 'right', size: 10, bold: true, fmt: '#,##0' });
+  });
+  r++;
+  xset(ws, 'B' + r, 'All ' + pos.length + ' POs', { bold: true, size: 10 });
+  dests.forEach((d, i) => xsetRC(ws, r, 3 + i, sum(rows.filter(x => x.dest === d).map(x => x.qty)), { align: 'right', size: 10, bold: true, fmt: '#,##0' }));
+  xsetRC(ws, r, 3 + dests.length, total, { align: 'right', size: 10, bold: true, fmt: '#,##0' });
+  xlBlockBorder(ws, 2, mFirst - 1, 3 + dests.length, r, XCOL.line);
+
+  /* native charts beside the tables */
+  const anchors = [
+    {
+      col: 6, row: 3, w: 640, h: 320,
+      xml: xBarChart({
+        title: 'Qty by project', rot: -2700000,
+        name: { ref: 'Analytics!$C$' + pProj.first, val: 'Qty' },
+        cats: { ref: 'Analytics!$B$' + pProj.first + ':$B$' + pProj.last, vals: byProj.map(x => x[0]) },
+        vals: { ref: 'Analytics!$C$' + pProj.first + ':$C$' + pProj.last, vals: byProj.map(x => x[1]) }
+      })
+    },
+    {
+      col: 6, row: 22, w: 360, h: 280,
+      xml: xPieChart({
+        title: 'Where it went',
+        name: { ref: 'Analytics!$C$' + pDest.first, val: 'Qty' },
+        cats: { ref: 'Analytics!$B$' + pDest.first + ':$B$' + pDest.last, vals: byDest.map(x => x[0]) },
+        vals: { ref: 'Analytics!$C$' + pDest.first + ':$C$' + pDest.last, vals: byDest.map(x => x[1]) },
+        colors: ['FF5A1E', 'FF8B46', '7B7B88', 'B5AB9C']
+      })
+    }
+  ];
+
+  xlDetails(wb, rows);
+  const ds = wb.getWorksheet('Details');
+  if (ds) { ds.name = 'Data'; ds.properties = Object.assign({}, ds.properties, { tabColor: { argb: XARGB(XCOL.dest3) } }); }
+
+  const raw = await wb.xlsx.writeBuffer();
+  return xlInjectCharts(raw, 'Analytics', anchors, []);
+}
+async function anExport() {
+  const btn = anEl('anExportBtn');
+  if (btn.dataset.busy) return;
+  const rows = anFiltered();
+  if (!rows.length) { toast('Nothing in view to export', true); return; }
+  btn.dataset.busy = '1';
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = 'Building…';
+  try {
+    await xlEnsureLibs();
+    const buf = await anBuildWorkbook(rows);
+    const day = AN.f.days.size === 1 ? [...AN.f.days][0] : (AN.days[AN.days.length - 1] || 'export');
+    const name = 'Daily-Cutting-Analytics-' + day + '.xlsx';
+    const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Saved ' + name + ' · ' + rows.length + ' entries, 2 sheets');
+  } catch (err) {
+    toast(err && err.message ? err.message : 'Could not build the Excel file', true);
+  } finally {
+    btn.innerHTML = label; btn.disabled = false; delete btn.dataset.busy;
+  }
+}
+anInit();
 </script>
 </body>
 </html>
