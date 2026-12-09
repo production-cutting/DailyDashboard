@@ -625,7 +625,8 @@ body.view-analytics #viewAnalytics{display:block}
 /* ---------- print / A4 ---------- */
 .print-brand{display:none}
 @media print{
-  @page{margin:9mm 8mm}
+  /* zero page margin: the browser has no band to draw its URL, date and page counter in */
+  @page{size:A4;margin:0}
   html[data-theme="light"]{
     --bg:#ffffff;--bg-side:#ffffff;--panel:#ffffff;--panel2:#fffdf8;--colstick:#ffffff;
     --soft:#f7f3ea;--chipbg:#f5f0e7;--tagbg:#f5f0e7;--tagbg2:#f3ede2;--tagbg3:#f5f0e7;
@@ -634,7 +635,7 @@ body.view-analytics #viewAnalytics{display:block}
   *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
   html,body{background:var(--bg) !important;color:var(--tx)}
   body{font-size:11px}
-  .app{display:block;background:var(--bg);min-height:0}
+  .app{display:block;background:var(--bg);min-height:0;padding:7mm 6mm 8mm}
   .side,.scrim,.menu-btn,.toast,.pill,.tip,.search,.phead .acts,.seg,.filters,.morebtn,#loadErr,.themebar{display:none !important}
   .top{position:static;padding:0 2mm 6px 0;background:transparent;backdrop-filter:none;gap:8px;border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:3px}
   .who{flex:0 1 auto;max-width:46%}

@@ -1,0 +1,23 @@
+{
+  "name": "dd",
+  "version": "1.0.0",
+  "description": "",
+  "main": "margintest.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZBADY81/DailyDashboard.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ZBADY81/DailyDashboard/issues"
+  },
+  "homepage": "https://github.com/ZBADY81/DailyDashboard#readme",
+  "dependencies": {
+    "puppeteer-core": "^26.1.0"
+  }
+}
