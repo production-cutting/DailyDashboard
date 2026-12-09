@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209z">
+<meta name="build" content="20261210a">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -94,6 +95,9 @@ html[data-logo="2"] .glogo .m2,html[data-logo="3"] .glogo .m3{display:block}
 .gfield span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
 .gfield input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff;color:var(--ink)}
 .gfield input:focus{outline:2px solid color-mix(in srgb,var(--ac) 35%,transparent);border-color:var(--ac)}
+.galt{text-align:center;font-size:12.5px;margin:10px 0 0}
+.galt button{background:none;border:0;color:var(--ac);font:inherit;cursor:pointer;padding:2px 4px}
+.galt button:hover{text-decoration:underline}
 .grem{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--mut);margin:2px 0 6px;cursor:pointer;user-select:none}
 .grem input{width:15px;height:15px;accent-color:var(--ac);cursor:pointer;margin:0}
 .gerr{background:#fdeceb;border:1px solid #f5c9c5;color:#a3271b;border-radius:9px;padding:9px 11px;font-size:13px;margin-bottom:12px}
@@ -164,6 +168,7 @@ ul.find b{font-weight:650}
 .sheet .btn{font:inherit;font-size:12.5px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .sheet .btn:hover{border-color:var(--ac)}
 .chips{font-size:12px;color:var(--muted);margin:0 0 18px;line-height:1.5}
+.po-tag{display:inline-block;margin-left:7px;font-size:9.5px;font-weight:600;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;vertical-align:1px;white-space:nowrap}
 .rpair{display:flex;align-items:flex-end;gap:6px}
 .rto{font-size:12px;color:var(--muted);padding:0 0 8px}
 #rFrom,#rTo{max-width:none;min-width:132px}
@@ -219,8 +224,8 @@ ul.find b{font-weight:650}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
-<script src="i18n.js?v=20261209z"></script>
-<script src="sheet-core.js?v=20261209z"></script>
+<script src="i18n.js?v=20261210a"></script>
+<script src="sheet-core.js?v=20261210a"></script>
 </head>
 <body>
 
@@ -235,6 +240,7 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
     <label class="grem"><input type="checkbox" id="gRem" checked><span>Keep me signed in on this device</span></label>
     <div class="gerr" id="gerr" hidden></div>
     <button class="gbtn" id="gbtn" type="submit">Sign in</button>
+    <p class="galt" id="gSignupWrap" hidden><button type="button" id="gSignup">Create an account</button></p>
     <p class="gfoot">Cutting Production dashboard</p>
   </form>
 </div>
@@ -262,6 +268,7 @@ const ALIVE_KEY = 'dd-alive';
 const SESSION_GRACE_MS = 5 * 60 * 1000;
 const $ = id => document.getElementById(id);
 let TOKEN = null;
+let SIGNUP_OK = false;
 /* the same session the dashboard signs in to: remembered in localStorage, or held
    for this browser session only in sessionStorage when "keep me signed in" is off */
 try { TOKEN = localStorage.getItem(KEY) || sessionStorage.getItem(KEY); } catch (e) {}
@@ -322,6 +329,15 @@ function showApp(user) {
   $('gate').hidden = true;
   $('app').hidden = false;
   if (user) $('who').textContent = (user.display_name || user.username || '') + (user.role ? ' · ' + user.role : '');
+}
+async function gateFlags() {
+  try {
+    const r = await fetch(API + '/api/auth/state', { cache: 'no-store' });
+    const j = await r.json();
+    SIGNUP_OK = j && j.signup === true;
+  } catch (e) { SIGNUP_OK = false; }
+  const w = $('gSignupWrap');
+  if (w) w.hidden = !SIGNUP_OK;
 }
 function showGate(msg) {
   const rem = $('gRem');
@@ -400,6 +416,7 @@ async function boot() {
   if (u.user) { showApp(u.user); idleStart(); repBoot(); return; }
   if (u.offline) { showOffline(); return; }
   if (u.gone) { saveSession(null); TOKEN = null; }
+  await gateFlags();
   showGate(notice);
 }
 /* the API is unreachable: keep the session and offer a retry, never a sign-out */
@@ -412,6 +429,7 @@ function showOffline() {
   const b = document.getElementById('rRetry');
   if (b) b.onclick = () => { b.disabled = true; boot(); };
 }
+if ($('gSignup')) $('gSignup').addEventListener('click', () => { location.href = 'index.html#signup'; });
 $('gform').addEventListener('submit', async ev => {
   ev.preventDefault();
   const login = $('gu').value.trim(), pw = $('gp').value;
@@ -723,16 +741,35 @@ const layList = a => {
   return v.length <= 8 ? v.join(', ') : v.slice(0, 8).join(', ') + ' +' + (v.length - 8);
 };
 
+/* every PO a project carries, so the PO travels with the project name here too */
+function repPoIndex(rows) {
+  const m = new Map();
+  (rows || []).forEach(e => {
+    const k = normModel(e.project), po = String(e.po || '').trim();
+    if (!k || !po) return;
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k).add(po);
+  });
+  const out = new Map();
+  m.forEach((set, k) => out.set(k, [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))));
+  return out;
+}
+function repPoTag(idx, model) {
+  const list = idx.get(normModel(model)) || [];
+  return list.length ? '<span class="po-tag">PO ' + esc(list.join(' \u00b7 ')) + '</span>' : '';
+}
+
 /* the planned quantity per model, the 5% on it, this day's cut, and the balance.
    Same calculation as the dashboard, from the same saved sheet. */
-function netSection(rows, multi) {
+function netSection(rows, multi, poIdx) {
   if (!REP.nets || !REP.nets.rows || !REP.nets.rows.length) return '';
   const r = netCalc(rows, REP.nets);
   const f = v => (v == null || isNaN(v)) ? '—' : fmt(Math.round(v));
   /* p1 here is a share of a total (a, b), not a plain percent, so the ratio
      is formatted directly: 0.5287 must read 52.9%, not 5287.1% */
   const ratio = v => (v == null || !isFinite(v)) ? '—' : (v * 100).toFixed(1) + '%';
-  const body = r.list.map(x => `<tr>${td(esc((REP.nets.names && REP.nets.names[normModel(x.model)]) || x.model))}${td(f(x.net), 1)}${td(f(x.allow), 1)}${td(f(x.need), 1)}${td(f(x.cut), 1)}${td(x.cut > 0 ? f(x.bal) : '—', 1)}${td(ratio(x.ratio), 1)}</tr>`).join('');
+  const poI = poIdx || new Map();
+  const body = r.list.map(x => `<tr>${td(esc((REP.nets.names && REP.nets.names[normModel(x.model)]) || x.model) + repPoTag(poI, x.model))}${td(f(x.net), 1)}${td(f(x.allow), 1)}${td(f(x.need), 1)}${td(f(x.cut), 1)}${td(x.cut > 0 ? f(x.bal) : '—', 1)}${td(ratio(x.ratio), 1)}</tr>`).join('');
   const tot = `<tr class="tot">${td(esc(tt('Total')) + ', the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' ' + esc(multi ? 'cut in the days in view' : 'cut this day'))}${td(f(r.tot.net), 1)}${td(f(r.tot.allow), 1)}${td(f(r.tot.need), 1)}${td(f(r.tot.cut), 1)}${td(f(r.tot.bal), 1)}${td(ratio(r.tot.net ? r.tot.cut / r.tot.net : null), 1)}</tr>`;
   return `<div class="netsec"><h3>${esc(tt('Net, the 5% and the balance, per model'))}</h3>
     <p class="lead">${esc('Net is the planned quantity for each model from the sheet\u2019s model table ("' + (REP.nets.sheet || 'Project') + '"); it is not per day. The cut is the rows of ' + (multi ? 'the days in view, so the balance moves with the range' : 'this day, so the balance moves with the day') + '.')}</p>
@@ -922,7 +959,7 @@ function repRender() {
       ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Recorded', 1) + th('Net', 1) + th('5%', 1) + th('Cut, all days', 1) + th(multi ? 'Cut in range' : 'Cut today', 1), t5, 'tight')}
       <p class="cap">${esc(rows.length > CAP5 ? T('rep.cap.qtyCap', CAP5, n) : '')}</p>
       <div class="note">${esc(tt('Net is the project\u2019s planned quantity from the sheet\u2019s model table, the 100%. The 5% is that figure times 5%. Cut, all days, is everything the whole sheet records for the project; ' + (multi ? 'Cut in range is what the days in view record for it' : 'Cut today is what this day records for it') + '. Recorded is this line\u2019s own quantity.'))}</div>
-      ${netSection(rows, multi)}
+      ${netSection(rows, multi, repPoIndex(allE))}
     </section>
     <section>
       <h2><span class="n">6</span>${esc(tt('What the numbers say'))}</h2>
@@ -998,7 +1035,8 @@ async function repBoot() {
 boot();
 </script>
 </body>
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209z</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210a</div>
+
 
 
 
