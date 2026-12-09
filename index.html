@@ -719,9 +719,85 @@ body.view-analytics #viewAnalytics{display:block}
   .pill-st{font-size:6pt;padding:0 4px}
   .foot-note{margin-top:10px;font-size:8pt;color:var(--dim2)}
 }
+
+/* ===== sign-in gate ===== */
+#gate{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);overflow:auto}
+body.authed #gate{display:none}
+.gate-card{width:min(396px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 26px 20px;box-shadow:0 24px 70px var(--sh-strong)}
+.gate-brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.gate-brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#1a0d05;display:grid;place-items:center;font-weight:700;font-size:13px}
+.gate-brand b{display:block;font-size:13.5px;color:var(--tx)}
+.gate-brand span{display:block;font-size:11px;color:var(--mut)}
+.gate-card h1{font-size:19px;margin:0 0 5px;color:var(--tx);font-weight:600;letter-spacing:-.2px}
+.gate-sub{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:var(--mut)}
+.gate-field{display:block;margin-bottom:12px}
+.gate-field span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.gate-field input,.gate-field select{width:100%;box-sizing:border-box;background:var(--soft);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--tx);font:14px Inter,system-ui,sans-serif}
+.gate-field input:focus,.gate-field select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acsoft)}
+.gate-err{margin:0 0 12px;padding:9px 11px;border-radius:9px;background:var(--err-bg);border:1px solid var(--err-bd);color:var(--err-tx);font-size:12.5px;line-height:1.45}
+.gate-btn{width:100%;padding:11px;border-radius:10px;border:0;background:var(--ac);color:#1a0d05;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.gate-btn:disabled{opacity:.6;cursor:default}
+.gate-foot{margin:14px 0 0;text-align:center;font-size:11px;color:var(--dim2)}
+/* ===== account menu ===== */
+.who{position:relative;cursor:pointer}
+.umenu{position:absolute;right:0;top:calc(100% + 8px);min-width:216px;background:var(--menu);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:0 18px 48px var(--sh-strong);display:none;z-index:60}
+.umenu.on{display:block}
+.umenu .hd{padding:8px 10px 9px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.umenu .hd b{display:block;font-size:12.5px;color:var(--tx)}
+.umenu .hd span{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+.umenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;color:var(--tx2);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.umenu button:hover{background:var(--menuhover);color:var(--tx)}
+/* ===== users view ===== */
+#viewUsers{display:none}
+body.view-users #viewDash{display:none}
+body.view-users #viewAnalytics{display:none}
+body.view-users #viewUsers{display:block}
+.us-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table.us{width:100%;border-collapse:collapse;font-size:12.5px}
+table.us th{text-align:left;padding:10px 12px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel2)}
+table.us td{padding:11px 12px;border-bottom:1px solid var(--rowline);color:var(--tx2);vertical-align:middle}
+table.us tr:last-child td{border-bottom:0}
+table.us .un{color:var(--tx);font-weight:600}
+table.us .uu{color:var(--mut);font-size:11.5px}
+.us-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:600;border:1px solid var(--line2);background:var(--chipbg);color:var(--tx3)}
+.us-pill.admin{background:var(--acsoft);border-color:rgba(255,90,30,.35);color:var(--ac-text)}
+.us-pill.off{background:var(--none-bg);border-color:var(--none-bd);color:var(--none-tx)}
+.us-perms{display:flex;gap:4px;flex-wrap:wrap}
+.us-perms i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:6px;background:var(--tagbg);color:var(--tx3);border:1px solid var(--line)}
+.us-act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.us-act button{background:var(--soft);border:1px solid var(--line2);color:var(--tx3);border-radius:8px;padding:5px 9px;font:500 11.5px Inter,system-ui,sans-serif;cursor:pointer}
+.us-act button:hover{background:var(--btnhover);color:var(--tx)}
+.us-act button.danger:hover{border-color:var(--err-bd);color:var(--err-tx);background:var(--err-bg)}
+.us-note{margin:0 0 14px;font-size:12px;color:var(--mut);line-height:1.6}
+/* dialog */
+#dlg{position:fixed;inset:0;z-index:320;display:none;align-items:center;justify-content:center;padding:22px;background:var(--scrim)}
+#dlg.on{display:flex}
+#dlg .gate-card{max-height:calc(100vh - 44px);overflow:auto}
+.dlg-perms{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:2px 0 4px}
+.dlg-perms label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:7px 9px;cursor:pointer}
+.dlg-perms input{accent-color:var(--ac);margin:0}
+.dlg-row{display:flex;gap:8px;margin-top:14px}
+.dlg-row button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line2);background:var(--soft);color:var(--tx2);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.dlg-row button.pri{background:var(--ac);border-color:var(--ac);color:#1a0d05}
+.dlg-row button:disabled{opacity:.6;cursor:default}
+@media print{#gate,#dlg,.umenu{display:none !important}}
 </style>
 </head>
 <body>
+<div id="gate">
+  <form class="gate-card" id="gateForm" novalidate>
+    <div class="gate-brand"><div class="logo">DC</div><div><b>Daily Cutting</b><span>Production</span></div></div>
+    <h1 id="gateTitle">Sign in</h1>
+    <p class="gate-sub" id="gateSub">Use the account your administrator gave you.</p>
+    <label class="gate-field"><span>Username</span><input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="gate-field"><span>Password</span><input id="gatePass" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="gate-field" id="gateNameWrap" hidden><span>Display name</span><input id="gateName" autocomplete="name" placeholder="Optional"></label>
+    <label class="gate-field" id="gatePass2Wrap" hidden><span>Repeat password</span><input id="gatePass2" type="password" autocomplete="new-password"></label>
+    <div class="gate-err" id="gateErr" hidden></div>
+    <button class="gate-btn" id="gateBtn" type="submit">Sign in</button>
+    <p class="gate-foot">Daily Cutting production dashboard</p>
+  </form>
+</div>
 <div class="scrim" id="scrim"></div>
 <div class="app">
   <aside class="side" id="side">
@@ -760,6 +836,11 @@ body.view-analytics #viewAnalytics{display:block}
       <a href="#insights" data-view="dash">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0-3.6 10.8V17h7.2v-3.2A6 6 0 0 0 12 3Z"/><path d="M9.5 20h5"/></svg>
         Insights
+      </a>
+      <div class="gl" id="navUsersGl" style="display:none">Admin</div>
+      <a href="#users" data-view="users" id="navUsers" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6M17.5 14.6c2 .7 3.2 2.5 3.2 4.9"/></svg>
+        Users &amp; roles
       </a>
     </nav>
     <div class="foot">
@@ -800,11 +881,18 @@ body.view-analytics #viewAnalytics{display:block}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 0 0 16.4Z" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
-      <div class="who">
-        <div class="av">M</div>
+      <div class="who" id="who" tabindex="0" role="button" aria-haspopup="menu" aria-label="Account menu">
+        <div class="av" id="whoAv">M</div>
         <div class="txt">
-          <div class="n">Mahmoud</div>
+          <div class="n" id="whoName">Mahmoud</div>
           <div class="r" id="whoRole">Cutting</div>
+        </div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;opacity:.65;flex:0 0 auto"><path d="m6 9 6 6 6-6"/></svg>
+        <div class="umenu" id="uMenu" role="menu">
+          <div class="hd"><b id="uMenuName">Mahmoud</b><span id="uMenuSub">—</span></div>
+          <button type="button" data-a="pass">Change my password</button>
+          <button type="button" data-a="users" id="uMenuUsers" style="display:none">Users &amp; roles</button>
+          <button type="button" data-a="out">Sign out</button>
         </div>
       </div>
     </header>
@@ -1010,17 +1098,375 @@ body.view-analytics #viewAnalytics{display:block}
 
         <div class="an-notes" id="anNotes"></div>
       </div>
+      <div id="viewUsers">
+        <div class="phead">
+          <div>
+            <div class="eyebrow">Access control</div>
+            <h1>Users &amp; roles</h1>
+            <div class="sub" id="usSub">Who can open this dashboard, and what each of them can do.</div>
+          </div>
+          <div class="acts">
+            <button class="btn pri" id="usAdd">+ Add user</button>
+          </div>
+        </div>
+        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> can only look. You can fine-tune the four permissions per person when you edit them. No data leaves the API without a signed-in session.</p>
+        <div class="us-wrap">
+          <table class="us">
+            <thead><tr><th>User</th><th>Role</th><th>Permissions</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+            <tbody id="usRows"></tbody>
+          </table>
+        </div>
+      </div>
+
     </main>
   </div>
 </div>
+<div class="dlg" id="dlg"></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
 <script>
 /* ================= api ================= */
 const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
+/* ================= auth ================= */
+const TOKEN_KEY = 'dd-token';
+const AUTH = { token: null, user: null, mode: 'login' };
+try { AUTH.token = localStorage.getItem(TOKEN_KEY) || null; } catch (e) {}
+const canDo = p => !!(AUTH.user && (AUTH.user.perms || []).includes(p));
+function saveToken(t) {
+  AUTH.token = t || null;
+  try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+}
+function ddShow(el, on) { if (el) el.style.display = on ? '' : 'none'; }
+async function apiFetch(path, opts) {
+  const o = Object.assign({ cache: 'no-store' }, opts || {});
+  o.headers = Object.assign({}, o.headers || {});
+  if (AUTH.token) o.headers.authorization = 'Bearer ' + AUTH.token;
+  if (o.body && typeof o.body !== 'string') { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(o.body); }
+  const res = await fetch(API + path, o);
+  if (res.status === 401 && !/^\/api\/(auth\/(login|state)|setup)/.test(path)) {
+    saveToken(null); AUTH.user = null;
+    gateShow('login', 'Your session ended. Sign in again.');
+  }
+  return res;
+}
+async function apiJson(path, opts) {
+  const res = await apiFetch(path, opts);
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const err = new Error((body && (body.hint || body.error)) || ('Request failed (' + res.status + ')'));
+    err.status = res.status; err.body = body; throw err;
+  }
+  return body;
+}
+function gateShow(mode, msg) {
+  AUTH.mode = mode;
+  const setup = mode === 'setup';
+  document.body.classList.remove('authed');
+  $('gateTitle').textContent = setup ? 'Create the admin account' : 'Sign in';
+  $('gateSub').textContent = setup
+    ? 'First run: the account you create here is the administrator. It can add everyone else and set what each of them can do.'
+    : 'Use the account your administrator gave you.';
+  $('gatePass2Wrap').hidden = !setup;
+  $('gateNameWrap').hidden = !setup;
+  $('gateBtn').textContent = setup ? 'Create admin account' : 'Sign in';
+  $('gatePass').setAttribute('autocomplete', setup ? 'new-password' : 'current-password');
+  const e = $('gateErr');
+  if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
+  setTimeout(() => { if (!$('gateUser').value) $('gateUser').focus(); else $('gatePass').focus(); }, 80);
+}
+function gateHide() { document.body.classList.add('authed'); }
+async function gateSubmit(ev) {
+  ev.preventDefault();
+  const btn = $('gateBtn'), err = $('gateErr');
+  const username = $('gateUser').value.trim().toLowerCase();
+  const password = $('gatePass').value;
+  const fail = m => { err.hidden = false; err.textContent = m; };
+  err.hidden = true;
+  if (!username || !password) return fail('Enter your username and password.');
+  if (AUTH.mode === 'setup') {
+    if (password.length < 8) return fail('Use at least 8 characters for the password.');
+    if (password !== $('gatePass2').value) return fail('The two passwords do not match.');
+  }
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = AUTH.mode === 'setup' ? 'Creating…' : 'Signing in…';
+  try {
+    if (AUTH.mode === 'setup') {
+      await apiJson('/api/setup', { method: 'POST', body: { username, password, display_name: $('gateName').value.trim() || username } });
+    }
+    const r = await apiJson('/api/auth/login', { method: 'POST', body: { username, password } });
+    saveToken(r.token); AUTH.user = r.user;
+    $('gatePass').value = ''; $('gatePass2').value = '';
+    gateHide(); applyUser(); startApp();
+    toast('Signed in as ' + (r.user.display_name || r.user.username));
+  } catch (ex) {
+    const code = ex.body && ex.body.error;
+    fail(code === 'bad_credentials' ? 'That username and password do not match an account.'
+      : code === 'too_many_attempts' ? 'Too many tries. Wait 15 minutes and try again.'
+      : code === 'setup_closed' ? 'This dashboard already has an administrator. Sign in instead.'
+      : code === 'username_taken' ? 'That username is already taken.'
+      : (ex.message || 'Could not sign in'));
+    if (code === 'setup_closed') gateShow('login', 'This dashboard already has an administrator.');
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+function applyUser() {
+  const u = AUTH.user; if (!u) return;
+  const name = u.display_name || u.username;
+  const initial = (name.replace(/[^A-Za-z\u0600-\u06FF]/g, '')[0] || 'U').toUpperCase();
+  if ($('whoName')) $('whoName').textContent = name.split(' ')[0];
+  if ($('whoAv')) $('whoAv').textContent = initial;
+  if ($('uMenuName')) $('uMenuName').textContent = name;
+  if ($('uMenuSub')) $('uMenuSub').textContent = '@' + u.username + ' · ' + (ROLE_LABEL[u.role] || u.role);
+  const admin = canDo('users'), exp = canDo('export'), up = canDo('upload');
+  ddShow($('navUsers'), admin); ddShow($('navUsersGl'), admin); ddShow($('uMenuUsers'), admin);
+  ddShow($('exportBtn'), exp); ddShow($('anExportBtn'), exp);
+  ddShow($('importBtn'), up); ddShow($('anUploadBtn'), up);
+}
+async function signOut() {
+  try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+  saveToken(null); AUTH.user = null;
+  try { location.replace(location.pathname + location.search); } catch (e) { location.reload(); }
+}
+let appStarted = false;
+function startApp() {
+  if (appStarted) return;
+  appStarted = true;
+  boot();
+  anInit();
+}
+
+/* ================= users and roles ================= */
+const USERS = { list: [], roles: {}, perms: ['view', 'export', 'upload', 'users'] };
+const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', viewer: 'Viewer' };
+const PERM_LABEL = { view: 'See the data', export: 'Export to Excel', upload: 'Upload Excel', users: 'Manage users' };
+function usDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' +
+    d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+async function usLoad() {
+  const r = await apiJson('/api/admin/users');
+  USERS.list = r.users || [];
+  USERS.roles = r.roles || {};
+  USERS.perms = r.perms || USERS.perms;
+  usRender();
+}
+function usRender() {
+  const tb = $('usRows'); if (!tb) return;
+  tb.innerHTML = USERS.list.map(u => {
+    const self = AUTH.user && u.id === AUTH.user.id;
+    const perms = (u.perms || []).map(p => '<i>' + esc(PERM_LABEL[p] || p) + '</i>').join('');
+    return '<tr>'
+      + '<td><div class="un">' + esc(u.display_name || u.username) + (self ? ' <span class="uu">(you)</span>' : '') + '</div><div class="uu">@' + esc(u.username) + '</div></td>'
+      + '<td><span class="us-pill ' + (u.role === 'admin' ? 'admin' : '') + '">' + esc(ROLE_LABEL[u.role] || u.role) + '</span>' + (u.custom ? ' <span class="uu">custom</span>' : '') + '</td>'
+      + '<td><div class="us-perms">' + (perms || '<i>none</i>') + '</div></td>'
+      + '<td><span class="us-pill ' + (u.active ? '' : 'off') + '">' + (u.active ? 'Active' : 'Disabled') + '</span></td>'
+      + '<td class="uu">' + esc(usDate(u.last_login_at)) + '</td>'
+      + '<td><div class="us-act">'
+      + '<button type="button" data-a="edit" data-id="' + u.id + '">Edit</button>'
+      + '<button type="button" data-a="pw" data-id="' + u.id + '">Password</button>'
+      + (self ? '' : '<button type="button" data-a="toggle" data-id="' + u.id + '">' + (u.active ? 'Disable' : 'Enable') + '</button>'
+        + '<button type="button" class="danger" data-a="del" data-id="' + u.id + '">Delete</button>')
+      + '</div></td></tr>';
+  }).join('');
+  const n = USERS.list.length, act = USERS.list.filter(u => u.active).length;
+  if ($('usSub')) $('usSub').textContent = n + (n === 1 ? ' account' : ' accounts') + ' · ' + act + ' active';
+}
+function dlgCard(title, sub, bodyHtml, okLabel) {
+  const d = $('dlg');
+  d.innerHTML = '<form class="gate-card" id="dlgForm" novalidate><h1>' + esc(title) + '</h1><p class="gate-sub">' + sub + '</p>'
+    + bodyHtml + '<div class="gate-err" id="dlgErr" hidden></div>'
+    + '<div class="dlg-row"><button type="button" id="dlgCancel">Cancel</button><button type="submit" class="pri" id="dlgOk">' + esc(okLabel) + '</button></div></form>';
+  d.classList.add('on');
+  $('dlgCancel').onclick = dlgClose;
+  setTimeout(() => { const f = d.querySelector('input,select'); if (f) f.focus(); }, 80);
+  return $('dlgForm');
+}
+function dlgClose() { const d = $('dlg'); d.classList.remove('on'); d.innerHTML = ''; }
+function dlgFail(msg) { const e = $('dlgErr'); if (!e) return; e.hidden = !msg; e.textContent = msg || ''; }
+function dlgBusy(on, label) {
+  const b = $('dlgOk'); if (!b) return;
+  if (on) { b.dataset.label = b.textContent; b.textContent = label || 'Saving…'; b.disabled = true; }
+  else { if (b.dataset.label) b.textContent = b.dataset.label; b.disabled = false; }
+}
+const fldUser = v => '<label class="gate-field"><span>Username</span><input id="fUsername" value="' + esc(v || '') + '" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="e.g. ahmed"></label>';
+const fldName = v => '<label class="gate-field"><span>Display name</span><input id="fName" value="' + esc(v || '') + '" autocomplete="off" placeholder="Shown in the header"></label>';
+const fldPass = (label, id) => '<label class="gate-field"><span>' + esc(label) + '</span><input id="' + (id || 'fPass') + '" type="password" autocomplete="new-password"></label>';
+const fldRole = v => '<label class="gate-field"><span>Role</span><select id="fRole">'
+  + Object.keys(USERS.roles).map(r => '<option value="' + r + '"' + (r === v ? ' selected' : '') + '>' + esc(ROLE_LABEL[r] || r) + '</option>').join('')
+  + '</select></label>';
+const fldPerms = set => '<div class="dlg-perms">' + USERS.perms.map(p =>
+  '<label><input type="checkbox" data-perm="' + p + '"' + (set.includes(p) ? ' checked' : '') + '> ' + esc(PERM_LABEL[p] || p) + '</label>').join('') + '</div>';
+function dlgPerms() {
+  const out = [];
+  document.querySelectorAll('#dlg [data-perm]').forEach(c => { if (c.checked) out.push(c.dataset.perm); });
+  return out;
+}
+function samePerms(a, b) {
+  const A = a.slice().sort().join(','), B = b.slice().sort().join(',');
+  return A === B;
+}
+function dlgWireRole() {
+  const sel = $('fRole'); if (!sel) return;
+  sel.onchange = () => {
+    const preset = USERS.roles[sel.value] || [];
+    document.querySelectorAll('#dlg [data-perm]').forEach(c => { c.checked = preset.includes(c.dataset.perm); });
+  };
+}
+function usAdd() {
+  const form = dlgCard('Add a user', 'They sign in with this username and password, and see only what their permissions allow.',
+    fldUser('') + fldName('') + fldPass('Password') + fldRole('viewer') + fldPerms(USERS.roles.viewer || ['view']), 'Create user');
+  dlgWireRole();
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const username = $('fUsername').value.trim().toLowerCase();
+    const password = $('fPass').value;
+    const role = $('fRole').value;
+    const perms = dlgPerms();
+    if (!username) return dlgFail('Enter a username.');
+    if (password.length < 8) return dlgFail('Use at least 8 characters for the password.');
+    dlgBusy(true, 'Creating…'); dlgFail('');
+    try {
+      await apiJson('/api/admin/users', { method: 'POST', body: {
+        username, password, role,
+        display_name: $('fName').value.trim() || username,
+        perms: samePerms(perms, USERS.roles[role] || []) ? null : perms
+      } });
+      dlgClose(); await usLoad(); toast('User ' + username + ' created');
+    } catch (ex) {
+      dlgFail(ex.body && ex.body.error === 'username_taken' ? 'That username is already taken.' : (ex.message || 'Could not create the user'));
+      dlgBusy(false);
+    }
+  };
+}
+function usEdit(u) {
+  const form = dlgCard('Edit ' + (u.display_name || u.username), 'Change the role or fine-tune what this account can do.',
+    fldName(u.display_name || u.username) + fldRole(u.role) + fldPerms(u.perms || []), 'Save changes');
+  dlgWireRole();
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const role = $('fRole').value, perms = dlgPerms();
+    dlgBusy(true); dlgFail('');
+    try {
+      await apiJson('/api/admin/users/' + u.id, { method: 'PATCH', body: {
+        display_name: $('fName').value.trim() || u.username,
+        role,
+        perms: samePerms(perms, USERS.roles[role] || []) ? null : perms
+      } });
+      dlgClose(); await usLoad();
+      if (AUTH.user && AUTH.user.id === u.id) { const me = await apiJson('/api/auth/me'); AUTH.user = me.user; applyUser(); }
+      toast('Saved');
+    } catch (ex) {
+      const code = ex.body && ex.body.error;
+      dlgFail(code === 'last_admin' ? 'This is the only active admin, so it has to keep the admin role.' : (ex.message || 'Could not save'));
+      dlgBusy(false);
+    }
+  };
+}
+function usPw(u) {
+  const form = dlgCard('New password for ' + (u.display_name || u.username), 'They will be signed out everywhere and sign in with this one.',
+    fldPass('New password') + fldPass('Repeat new password', 'fPass2'), 'Set password');
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const pw = $('fPass').value;
+    if (pw.length < 8) return dlgFail('Use at least 8 characters for the password.');
+    if (pw !== $('fPass2').value) return dlgFail('The two passwords do not match.');
+    dlgBusy(true); dlgFail('');
+    try {
+      await apiJson('/api/admin/users/' + u.id + '/password', { method: 'POST', body: { password: pw } });
+      dlgClose(); toast('Password changed for ' + u.username);
+    } catch (ex) { dlgFail(ex.message || 'Could not change the password'); dlgBusy(false); }
+  };
+}
+async function usToggle(u) {
+  try {
+    await apiJson('/api/admin/users/' + u.id, { method: 'PATCH', body: { active: !u.active } });
+    await usLoad(); toast(u.active ? u.username + ' disabled' : u.username + ' enabled');
+  } catch (ex) {
+    toast(ex.body && ex.body.error === 'last_admin' ? 'This is the only active admin.' : (ex.message || 'Could not change the account'), true);
+  }
+}
+function usDel(u) {
+  const form = dlgCard('Delete ' + (u.display_name || u.username) + '?', 'This removes @' + esc(u.username) + ' for good. They lose access immediately.',
+    '<p class="us-note">The account and its sign-ins are deleted. This cannot be undone.</p>', 'Delete user');
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    dlgBusy(true, 'Deleting…');
+    try {
+      await apiJson('/api/admin/users/' + u.id, { method: 'DELETE' });
+      dlgClose(); await usLoad(); toast('User deleted');
+    } catch (ex) { dlgFail(ex.message || 'Could not delete the user'); dlgBusy(false); }
+  };
+}
+function pwDialog() {
+  const form = dlgCard('Change my password', 'Signed in as @' + esc(AUTH.user.username) + '.',
+    '<label class="gate-field"><span>Current password</span><input id="fCur" type="password" autocomplete="current-password"></label>'
+    + fldPass('New password') + fldPass('Repeat new password', 'fPass2'), 'Save password');
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const pw = $('fPass').value;
+    if (pw.length < 8) return dlgFail('Use at least 8 characters for the new password.');
+    if (pw !== $('fPass2').value) return dlgFail('The two passwords do not match.');
+    dlgBusy(true); dlgFail('');
+    try {
+      await apiJson('/api/auth/password', { method: 'POST', body: { current: $('fCur').value, password: pw } });
+      dlgClose(); toast('Password changed');
+    } catch (ex) {
+      dlgFail(ex.body && ex.body.error === 'bad_current' ? 'Your current password is not right.' : (ex.message || 'Could not change the password'));
+      dlgBusy(false);
+    }
+  };
+}
+
+/* ================= start ================= */
+async function bootAuth() {
+  $('gateForm').addEventListener('submit', gateSubmit);
+  const who = $('who');
+  if (who) {
+    who.addEventListener('click', ev => {
+      const b = ev.target.closest('#uMenu button');
+      if (!b) { $('uMenu').classList.toggle('on'); return; }
+      $('uMenu').classList.remove('on');
+      const a = b.dataset.a;
+      if (a === 'pass') pwDialog();
+      else if (a === 'users') anShow('users');
+      else if (a === 'out') signOut();
+    });
+    document.addEventListener('click', ev => { if (!ev.target.closest('#who')) $('uMenu').classList.remove('on'); });
+  }
+  $('usAdd').onclick = () => usAdd();
+  $('usRows').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const u = USERS.list.find(x => x.id === Number(b.dataset.id)); if (!u) return;
+    if (b.dataset.a === 'edit') usEdit(u);
+    else if (b.dataset.a === 'pw') usPw(u);
+    else if (b.dataset.a === 'toggle') usToggle(u);
+    else if (b.dataset.a === 'del') usDel(u);
+  });
+  $('dlg').addEventListener('mousedown', ev => { if (ev.target.id === 'dlg') dlgClose(); });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('dlg').classList.contains('on')) dlgClose(); });
+
+  if (AUTH.token) {
+    try {
+      const r = await apiJson('/api/auth/me');
+      AUTH.user = r.user; gateHide(); applyUser(); startApp(); return;
+    } catch (e) { saveToken(null); }
+  }
+  try {
+    const st = await apiJson('/api/auth/state');
+    gateShow(st.setup ? 'setup' : 'login');
+  } catch (e) {
+    gateShow('login', 'Cannot reach the dashboard API right now. Check the connection and reload.');
+  }
+}
+bootAuth();
+
 const H = ["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date","Record By","S.V Name","Shifts","Sent To","Status"];
 async function loadDay(day) {
-  const res = await fetch(API + '/api/day/' + encodeURIComponent(day || 'latest'), { cache: 'no-store' });
+  const res = await apiFetch('/api/day/' + encodeURIComponent(day || 'latest'));
   if (!res.ok) throw new Error('The cutting API answered ' + res.status);
   const data = await res.json();
   if (!Array.isArray(data.rows) || !data.rows.length) throw new Error('The cutting API returned no rows for ' + data.date);
@@ -2219,7 +2665,7 @@ function toast(msg, err) {
   document.head.appendChild(s);
 })();
 
-boot();
+/* boot() runs once a session exists: see bootAuth() at the end of this script */
 
 /* print: paper gets the whole board (every card, not just the first four in a column) */
 let printState = null;
@@ -2292,7 +2738,7 @@ function anEntry(r) {
 
 async function anLoadDay(date) {
   if (AN.cache[date]) return;
-  const r = await fetch(API + '/api/day/' + encodeURIComponent(date), { cache: 'no-store' });
+  const r = await apiFetch('/api/day/' + encodeURIComponent(date));
   if (!r.ok) throw new Error('The cutting API answered ' + r.status + ' for ' + date);
   const data = await r.json();
   AN.cache[date] = (data.rows || []).map(anEntry);
@@ -2304,7 +2750,7 @@ async function anLoad() {
   AN.loading = true; AN.err = null;
   anEl('anSub').textContent = 'Loading the cutting data…';
   try {
-    const r = await fetch(API + '/api/days', { cache: 'no-store' });
+    const r = await apiFetch('/api/days');
     if (!r.ok) throw new Error('The cutting API answered ' + r.status);
     const d = await r.json();
     if (gen !== AN.gen) return;
@@ -2871,7 +3317,7 @@ async function backToLive() {
 
 /* ---------- url state ---------- */
 function anSyncUrl() {
-  const h = AN.view === 'analytics' ? '#analytics' : (location.hash && location.hash !== '#analytics' ? location.hash : '');
+  const h = AN.view === 'analytics' ? '#analytics' : AN.view === 'users' ? '#users' : (location.hash && location.hash !== '#analytics' && location.hash !== '#users' ? location.hash : '');
   /* uploaded rows only exist in this tab, so its filters cannot go into a link */
   if (AN.src === 'file') { try { history.replaceState(null, '', location.pathname + h); } catch (e) {} return; }
   const o = {};
@@ -2892,7 +3338,13 @@ function anReadUrl() {
 function anShow(v, target) {
   AN.view = v;
   document.body.classList.toggle('view-analytics', v === 'analytics');
-  if (v === 'analytics') {
+  document.body.classList.toggle('view-users', v === 'users');
+  if (v === 'users') {
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === 'users'));
+    document.body.classList.remove('drawer');
+    scrollTo({ top: 0, behavior: 'auto' });
+    usLoad().catch(err => toast(err && err.message ? err.message : 'Could not load the users', true));
+  } else if (v === 'analytics') {
     document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === 'analytics'));
     document.body.classList.remove('drawer');
     scrollTo({ top: 0, behavior: 'auto' });
@@ -3051,12 +3503,17 @@ function anInit() {
 
   document.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => {
     if (a.dataset.view === 'analytics') anShow('analytics');
+    else if (a.dataset.view === 'users') anShow('users');
     else anShow('dash', (a.getAttribute('href') || '').replace('#', ''));
   }));
-  addEventListener('hashchange', () => { if (location.hash === '#analytics') anShow('analytics'); });
+  addEventListener('hashchange', () => {
+    if (location.hash === '#analytics') anShow('analytics');
+    else if (location.hash === '#users' && canDo('users')) anShow('users');
+  });
 
   anReadUrl();
   if (location.hash === '#analytics') anShow('analytics');
+  else if (location.hash === '#users' && canDo('users')) anShow('users');
 }
 
 /* ================= analytics: export to Excel ================= */
@@ -3237,7 +3694,6 @@ async function anExport() {
     btn.innerHTML = label; btn.disabled = false; delete btn.dataset.busy;
   }
 }
-anInit();
 </script>
 </body>
 </html>
