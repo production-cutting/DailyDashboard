@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210c">
+<meta name="build" content="20261210d">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -226,8 +227,8 @@ ul.find b{font-weight:650}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
-<script src="i18n.js?v=20261210c"></script>
-<script src="sheet-core.js?v=20261210c"></script>
+<script src="i18n.js?v=20261210d"></script>
+<script src="sheet-core.js?v=20261210d"></script>
 </head>
 <body>
 
@@ -738,6 +739,9 @@ function table(head, body, cls) {
 const th = (t, n) => `<th${n ? ' class="n"' : ''}>${esc(t)}</th>`;
 const td = (t, n, c) => `<td${n ? ' class="n"' : ''}${c ? ' class="' + c + '"' : ''}>${t}</td>`;
 const poList = s => s.size <= 2 ? [...s].join(', ') : [...s].slice(0, 2).join(', ') + ' +' + (s.size - 2);
+/* a project named in a sentence carries its PO, so the sentence and the table
+   under it say the same thing. Brackets read the same in either language. */
+const withPo = p => !p ? '\u2014' : (p.pos && p.pos.size ? p.key + ' (PO ' + poList(p.pos) + ')' : p.key);
 const layList = a => {
   const v = a.slice().sort((x, y) => x - y);
   return v.length <= 8 ? v.join(', ') : v.slice(0, 8).join(', ') + ' +' + (v.length - 8);
@@ -819,9 +823,10 @@ function repRender() {
   t1 += `<tr class="tot">${td(esc(tt('Total')))}${td(fmt(n), 1)}${td(fmt(total), 1)}${td('100%', 1)}${td(fmt(Math.round(total / n)), 1)}</tr>`;
 
   /* ---- 2 projects ---- */
-  const lead2 = pj.length >= 3
+  const lead2 = (pj.length >= 3
     ? T('rep.lead.proj', pj.length, new Set(rows.map(e => e.po).filter(Boolean)).size, p1(top3q, total))
-    : T('rep.lead.projFew', pj.length, new Set(rows.map(e => e.po).filter(Boolean)).size);
+    : T('rep.lead.projFew', pj.length, new Set(rows.map(e => e.po).filter(Boolean)).size))
+    + (pj.length ? ' ' + T('rep.lead.projTop', withPo(pj[0]), fmt(pj[0].qty), p1(pj[0].qty, total)) : '');
   let t2 = pj.map(p => `<tr>${td(esc(p.key))}${td(esc(poList(p.pos)))}${td(fmt(p.entries), 1)}${td(fmt(p.qty), 1)}${td(p1(p.qty, total), 1)}${td(esc(topKey(p.dests)))}${td(fmt(Math.round(p.qty / p.entries)), 1)}</tr>`).join('');
   t2 += `<tr class="tot">${td(esc(tt('Total')))}${td('')}${td(fmt(n), 1)}${td(fmt(total), 1)}${td('100%', 1)}${td('')}${td(fmt(Math.round(total / n)), 1)}</tr>`;
 
@@ -874,12 +879,12 @@ function repRender() {
 
   /* ---- 6 findings ---- */
   const F = [];
-  if (pj.length >= 3) F.push([T('rep.f.concT'), T('rep.f.concB', top3[0].key, fmt(top3[0].qty), top3[1].key, fmt(top3[1].qty), top3[2].key, fmt(top3[2].qty), p1(top3q, total))]);
+  if (pj.length >= 3) F.push([T('rep.f.concT'), T('rep.f.concB', withPo(top3[0]), fmt(top3[0].qty), withPo(top3[1]), fmt(top3[1].qty), withPo(top3[2]), fmt(top3[2].qty), p1(top3q, total))]);
   if (commonN >= 3 && commonQ > 0) F.push([T('rep.f.layT'), T('rep.f.layB', commonN, fmt(commonQ), p1(commonQ * commonN, total), bigLays.length, p1(bigQ, total))]);
   F.push([T('rep.f.sizeT', T('rep.lean.' + lean)), T('rep.f.sizeB', p1(cls.large, sizeTot), p1(sixUp, sizeTot), fmt(sixUp), p1(cls.core, sizeTot))]);
   F.push([T('rep.f.destT'), T('ins.dest', de.map(d => T('ins.destItem', d.key, fmt(d.qty), p1(d.qty, total))).join(' · '))]);
   const tiny = pj.filter(p => p.qty > 0 && p.qty / total < 0.01).sort((a, b) => a.qty - b.qty)[0];
-  if (tiny && pj.length > 1) F.push([T('rep.f.smallT'), T('rep.f.smallB', tiny.key, [...tiny.pos][0] || '—', fmt(tiny.qty), p1(tiny.qty, total), tiny.entries)]);
+  if (tiny && pj.length > 1) F.push([T('rep.f.smallT'), T('rep.f.smallB', tiny.key, [...tiny.pos].join(', ') || '\u2014', fmt(tiny.qty), p1(tiny.qty, total), tiny.entries)]);
   if (single) F.push([T('rep.f.dayT'), T('rep.f.dayB', S.recs.length ? S.recs.join(', ') : '—')]);
 
   /* ---- 6 the record ---- */
@@ -895,7 +900,7 @@ function repRender() {
     let q = 0, c = 0; m.forEach((cc, qq) => { if (cc > c) { c = cc; q = qq; } });
     return c >= 2 ? { q, c } : null;
   })() : null;
-  const note = repeat ? T('rep.note', T('rep.note.repeat', pj[0].key, fmt(repeat.q), repeat.c)) : '';
+  const note = repeat ? T('rep.note', T('rep.note.repeat', withPo(pj[0]), fmt(repeat.q), repeat.c)) : '';
 
   /* ---- 7 every entry ---- */
   const CAP = 400, shown = rows.slice().sort((a, b) => b.qty - a.qty).slice(0, CAP);
@@ -1037,7 +1042,8 @@ async function repBoot() {
 boot();
 </script>
 </body>
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210c</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210d</div>
+
 
 
 
