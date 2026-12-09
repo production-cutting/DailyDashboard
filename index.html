@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209y">
+<meta name="build" content="20261209z">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -367,6 +368,7 @@ main{padding:18px 22px 44px;max-width:1560px}
 .hm td{padding:0}
 .hm td.c{text-align:center;border-radius:4px;padding:5px 2px;font-variant-numeric:tabular-nums;color:var(--tx)}
 .hm .rl{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-po{display:block;font-style:normal;font-size:9.5px;color:var(--mut);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
 .nc{display:flex;flex-direction:column;gap:7px;margin-top:6px}
 .nc-row{display:grid;grid-template-columns:170px 1fr 132px 48px;align-items:center;gap:10px}
 .nc-n{font-size:12px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1352,8 +1354,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209y"></script>
-<script src="sheet-core.js?v=20261209y"></script>
+<script src="i18n.js?v=20261209z"></script>
+<script src="sheet-core.js?v=20261209z"></script>
 </head>
 <body>
 <div id="gate">
@@ -1431,7 +1433,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209y</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209z</div>
+
 
 
 
@@ -2998,7 +3001,8 @@ function renderChart(rows) {
   const bars = data.map((d, i) => {
     const x = cx(i), top = y(d[1]), h = Math.max(2, pad.t + ih - top);
     const label = d[0].length > 18 ? d[0].slice(0, 17) + '…' : d[0];
-    return `<g class="bar" data-i="${i}">
+    const poT = poText(d[0]);
+    return `<g class="bar" data-i="${i}"><title>${esc(d[0])}${poT ? ' \u00b7 ' + esc(poT) : ''} \u00b7 ${fmt(d[1])} pcs</title>
       <rect class="b" x="${x - bw / 2}" y="${top}" width="${bw}" height="${h}" rx="${Math.min(6, bw / 2)}"/>
       <rect class="cap" x="${x - bw / 2}" y="${top}" width="${bw}" height="3" rx="1.5"/>
       ${showLabels ? `<text class="axl" x="${x}" y="${HH - 8}" text-anchor="end" transform="rotate(28 ${x} ${HH - 8})">${esc(label)}</text>` : ''}
@@ -3072,7 +3076,7 @@ function setActive(i, instant) {
   pill.classList.add('on');
   const share = pct(qty, total);
   const entries = ENTRIES.filter(e => e.project === name);
-  $('selName').innerHTML = `<i></i>${esc(name)}`;
+  $('selName').innerHTML = `<i></i>${esc(name)}${poTag(name)}`;
   $('selMeta').innerHTML = `<b>${fmt(qty)}</b> pcs · <b>${p1(share)}</b> of day · <b>${entries.length}</b> entr${entries.length === 1 ? 'y' : 'ies'} · batch ${[...new Set(entries.map(e => e.batch))].join(', ')}`;
 }
 
@@ -4531,7 +4535,10 @@ function anCols(items, opts) {
 
 /* ---------- cards ---------- */
 function anProjCard(rows) {
-  const by = group(rows, r => r.project, r => r.qty).map(([k, v]) => ({ key: k, label: k, v }));
+  const by = group(rows, r => r.project, r => r.qty).map(([k, v]) => {
+    const po = poText(k);
+    return { key: k, label: po ? k + '  \u00b7  ' + po : k, v };
+  });
   const total = sum(by.map(b => b.v));
   anEl('anCardProj').innerHTML = `
     <div class="chd">
@@ -4780,6 +4787,7 @@ function anHeatCard(rows) {
     return;
   }
   const byProj = group(rows, r => r.project, r => r.qty).slice(0, 12).map(x => x[0]);
+  const poOfProj = pr => poText(pr);
   const cell = new Map();
   rows.forEach(r => { const d = String(r.date || ''); if (!d) return; const k = r.project + '||' + d; cell.set(k, (cell.get(k) || 0) + r.qty); });
   const max = Math.max(...[...cell.values()], 1);
@@ -4793,7 +4801,9 @@ function anHeatCard(rows) {
       const a = 0.12 + 0.78 * (v / max);
       return '<td class="c" style="background:color-mix(in srgb, var(--ac) ' + Math.round(a * 100) + '%, transparent)" title="' + esc(p) + ' \u00b7 ' + esc(trendDayLabel(d)) + ' \u00b7 ' + fmt(v) + ' pcs">' + kf(v) + '</td>';
     }).join('');
-    return '<tr><td class="rl" title="' + esc(p) + '">' + esc(p) + '</td>' + tds + '<td class="c"><b>' + fmt(tot) + '</b></td></tr>';
+    const po = poOfProj(p);
+    return '<tr><td class="rl" title="' + esc(p) + (po ? ' \u00b7 ' + esc(po) : '') + '">' + esc(p)
+      + (po ? '<i class="hm-po">' + esc(po) + '</i>' : '') + '</td>' + tds + '<td class="c"><b>' + fmt(tot) + '</b></td></tr>';
   }).join('');
   const dayTot = days.map(d => '<td class="c"><b>' + fmt(sum(rows.filter(r => String(r.date || '') === d).map(r => r.qty))) + '</b></td>').join('');
   box.innerHTML = '<div class="chd"><div><h3>Project by day</h3>'
@@ -5170,6 +5180,11 @@ function poIndex() {
   PO_IDX = m;
   return m;
 }
+/* the same POs as plain text, for an SVG label or a title attribute */
+function poText(model) {
+  const list = poIndex().get(normModel(model)) || [];
+  return list.length ? 'PO ' + list.join(', ') : '';
+}
 function poTag(model) {
   const list = poIndex().get(normModel(model)) || [];
   if (!list.length) return '';
@@ -5414,7 +5429,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209y'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209z'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
