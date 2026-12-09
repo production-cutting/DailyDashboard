@@ -200,6 +200,7 @@ input,select{font:inherit;color:inherit}
 }
 .who .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .who .n{font-size:12px;font-weight:600;line-height:1.15}
+.who .n .who-t{font-weight:500;font-size:11px;color:var(--mut);margin-inline-start:6px}
 .who .r{font-size:10.5px;color:var(--dim)}
 
 /* ---------- page ---------- */
@@ -1041,6 +1042,7 @@ table.us th{text-align:left;padding:10px 12px;font-size:10.5px;letter-spacing:.0
 table.us td{padding:11px 12px;border-bottom:1px solid var(--rowline);color:var(--tx2);vertical-align:middle}
 table.us tr:last-child td{border-bottom:0}
 table.us .un{color:var(--tx);font-weight:600}
+table.us .un .us-t{font-weight:500;font-size:11px;color:var(--mut);margin-inline-start:6px}
 table.us .uu{color:var(--mut);font-size:11.5px}
 .us-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:600;border:1px solid var(--line2);background:var(--chipbg);color:var(--tx3)}
 .us-pill.admin{background:var(--acsoft);border-color:color-mix(in srgb,var(--ac) 35%,transparent);color:var(--ac-text)}
@@ -1071,6 +1073,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .pf-av{width:72px;height:72px;font-size:20px;border-radius:calc(18px * var(--rk))}
 .pf-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pf-meta b{font-size:14px;color:var(--tx)}
+.pf-meta .pf-t{font-size:12px;font-weight:600;color:var(--ac-text)}
 .pf-meta span{font-size:11.5px;color:var(--mut)}
 .pf-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
 .pf-btn{background:var(--soft);border:1px solid var(--line2);color:var(--tx2);border-radius:calc(9px * var(--rk));
@@ -1218,7 +1221,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       <div class="who" id="who" tabindex="0" role="button" aria-haspopup="menu" aria-label="Account menu">
         <div class="av" id="whoAv" aria-hidden="true"></div>
         <div class="txt">
-          <div class="n" id="whoName">Mahmoud</div>
+          <div class="n" id="whoName">Mahmoud<span class="who-t" id="whoTitle" hidden></span></div>
           <div class="r" id="whoRole">Cutting</div>
         </div>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;opacity:.65;flex:0 0 auto"><path d="m6 9 6 6 6-6"/></svg>
@@ -1749,7 +1752,9 @@ function applyUser() {
   const name = u.display_name || u.username;
   avFill($('whoAv'), u);
   avFill($('uMenuAv'), u);
-  if ($('whoName')) $('whoName').textContent = name.split(' ')[0];
+  if ($('whoName')) $('whoName').firstChild.textContent = name.split(' ')[0] + ' ';
+  const ttl = (u.title || '').trim();
+  if ($('whoTitle')) { $('whoTitle').textContent = ttl; $('whoTitle').hidden = !ttl; }
   if ($('uMenuName')) $('uMenuName').textContent = name;
   if ($('uMenuSub')) $('uMenuSub').textContent = '@' + u.username + ' · ' + (ROLE_LABEL[u.role] || u.role) + (canDo('upload') ? '' : ' · view only');
   const admin = canDo('users'), exp = canDo('export'), up = canDo('upload');
@@ -1874,7 +1879,7 @@ function usRender() {
     const self = AUTH.user && u.id === AUTH.user.id;
     const perms = (u.perms || []).map(p => '<i>' + esc(PERM_LABEL[p] || p) + '</i>').join('');
     return '<tr>'
-      + '<td><div class="us-name"><span class="avt us-av" data-av="' + u.id + '" aria-hidden="true"></span><div><div class="un">' + esc(u.display_name || u.username) + (self ? ' <span class="uu">(you)</span>' : '') + '</div><div class="uu">@' + esc(u.username) + '</div></div></div></td>'
+      + '<td><div class="us-name"><span class="avt us-av" data-av="' + u.id + '" aria-hidden="true"></span><div><div class="un">' + esc(u.display_name || u.username) + (u.title ? ' <span class="us-t">' + esc(u.title) + '</span>' : '') + (self ? ' <span class="uu">(you)</span>' : '') + '</div><div class="uu">@' + esc(u.username) + '</div></div></div></td>'
       + '<td class="uu">' + (u.email ? esc(u.email) : '<span style="opacity:.55">no email</span>') + '</td>'
       + '<td><span class="us-pill ' + (u.role === 'admin' ? 'admin' : '') + '">' + esc(ROLE_LABEL[u.role] || u.role) + '</span>' + (u.custom ? ' <span class="uu">custom</span>' : '') + '</td>'
       + '<td><div class="us-perms">' + (perms || '<i>none</i>') + '</div></td>'
@@ -2062,9 +2067,11 @@ function profileDialog() {
   const name = u.display_name || u.username;
   const form = dlgCard('Profile', 'Signed in as @' + esc(u.username) + '.',
     '<div class="pf-top"><span class="avt pf-av" id="pfAv" aria-hidden="true"></span>'
-    + '<div class="pf-meta"><b>' + esc(name) + '</b><span>' + esc(ROLE_LABEL[u.role] || u.role) + '</span>'
+    + '<div class="pf-meta"><b>' + esc(name) + '</b>'
+    + '<span class="pf-t" id="pfTitleShow"' + (u.title ? '' : ' hidden') + '>' + esc(u.title || '') + '</span>'
+    + '<span>' + esc(ROLE_LABEL[u.role] || u.role) + '</span>'
     + '<span>' + esc(u.email || 'No email on this account') + '</span></div></div>'
-    + '<p class="us-note" id="pfNote">Your photo shows next to your name in the header and in the users list. Without a photo you get your initials.</p>'
+    + '<label class="gate-field"><span>Title</span><input id="pfTitle" maxlength="40" autocomplete="off" placeholder="e.g. Data Analyst" value="' + esc(u.title || '') + '"></label>'
     + '<div class="pf-actions"><button type="button" class="pf-btn" id="pfPick">' + (u.avatar ? 'Change photo' : 'Upload photo') + '</button>'
     + '<button type="button" class="pf-btn ghost" id="pfClear"' + (u.avatar ? '' : ' hidden') + '>Remove photo</button></div>'
     + '<input type="file" id="pfFile" accept="image/jpeg,image/png,image/webp" hidden>'
@@ -2073,7 +2080,7 @@ function profileDialog() {
     + '<label class="pf-zoom"><span>Zoom</span><input type="range" id="pfZoom" min="100" max="320" step="1" value="100"></label>'
     + '<div class="pf-crop-row"><button type="button" class="pf-btn" id="pfDiscard">Cancel</button>'
     + '<button type="button" class="pf-btn pri" id="pfSave">Save photo</button></div>'
-    + '</div>', 'Done');
+    + '</div>', 'Save');
   avFill($('pfAv'), u);
   if ($('dlgCancel')) $('dlgCancel').style.display = 'none';
   const S = 240, OUT = 512;
@@ -2160,7 +2167,23 @@ function profileDialog() {
     } catch (ex) { dlgFail(ex.message || 'Could not remove the photo'); }
     finally { busy = false; dlgBusy(false); }
   };
-  form.onsubmit = ev => { ev.preventDefault(); dlgClose(); };
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    if (busy) return;
+    const next = String($('pfTitle').value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const cur = String((AUTH.user && AUTH.user.title) || '').trim();
+    if (next === cur) { dlgClose(); return; }
+    busy = true; dlgBusy(true, 'Saving…'); dlgFail('');
+    try {
+      const r = await apiJson('/api/profile', { method: 'PATCH', body: { title: next } });
+      AUTH.user = r.user;
+      applyUser(); usRefreshSelf();
+      dlgClose(); toast('Saved');
+    } catch (ex) {
+      dlgFail(ex.message || 'Could not save the title');
+      dlgBusy(false);
+    } finally { busy = false; }
+  };
 }
 
 /* ================= start ================= */

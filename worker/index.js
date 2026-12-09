@@ -5636,6 +5636,7 @@ var pubUser = /* @__PURE__ */ __name((u) => ({
   id: u.id,
   username: u.username,
   display_name: u.display_name || u.username,
+  title: u.title || null,
   email: u.email || null,
   role: u.role,
   perms: effPerms(u),
@@ -5656,6 +5657,7 @@ async function ensureSchema(sql) {
       and to_regclass('public.dd_settings') is not null
       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'dd_users' and column_name = 'email')
       and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'dd_users' and column_name = 'pending')
+      and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'dd_users' and column_name = 'title')
       and exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'dd_users_email_uidx')
       and to_regclass('public.dd_avatars') is not null
     ) as ok`;
@@ -5707,6 +5709,7 @@ async function ensureSchema(sql) {
       )`);
       await safe(() => sql`create index if not exists dd_resets_user_idx on public.dd_resets(user_id)`);
       await safe(() => sql`alter table public.dd_users add column if not exists pending boolean not null default false`);
+      await safe(() => sql`alter table public.dd_users add column if not exists title text`);
       await safe(() => sql`create table if not exists public.dd_settings (
         k text primary key,
         v text not null,
@@ -5747,7 +5750,7 @@ async function currentUser(sql, request) {
   if (!m) return null;
   const th = await sha256hex(m[1].trim());
   const [row] = await sql`
-    select u.id, u.username, u.display_name, u.email, u.role, u.perms, u.active, u.pending, u.last_login_at, u.created_at,
+    select u.id, u.username, u.display_name, u.title, u.email, u.role, u.perms, u.active, u.pending, u.last_login_at, u.created_at,
       (select a.updated_at from public.dd_avatars a where a.user_id = u.id) as avatar_at
     from public.dd_sessions s join public.dd_users u on u.id = s.user_id
     where s.token_hash = ${th} and s.expires_at > now()`;
@@ -6072,7 +6075,7 @@ async function doSelfPassword(sql, request, origin, me) {
 }
 __name(doSelfPassword, "doSelfPassword");
 async function listUsers(sql, origin) {
-  const rows = await sql`select id, username, display_name, email, role, perms, active, pending, created_at, last_login_at,
+  const rows = await sql`select id, username, display_name, title, email, role, perms, active, pending, created_at, last_login_at,
       (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
     from public.dd_users order by pending desc, id`;
   const flags = await signupFlags(sql);
@@ -6136,7 +6139,7 @@ async function patchUser(sql, request, origin, id, me) {
     }
   }
   if (nextActive === false || nextPending === true) await sql`delete from public.dd_sessions where user_id = ${id}`;
-  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, created_at, last_login_at,
+  const [u] = await sql`select id, username, display_name, title, email, role, perms, active, pending, created_at, last_login_at,
       (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
     from public.dd_users where id = ${id}`;
   return json({ user: pubUser(u) }, 200, origin);
@@ -6284,7 +6287,7 @@ async function putAvatar(sql, request, origin, me) {
     values (${me.id}, ${info.mime}, ${data}, ${buf.length}, ${info.width}, ${info.height}, now())
     on conflict (user_id) do update set mime = excluded.mime, data = excluded.data, bytes = excluded.bytes,
       width = excluded.width, height = excluded.height, updated_at = now()`;
-  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, last_login_at, created_at,
+  const [u] = await sql`select id, username, display_name, title, email, role, perms, active, pending, last_login_at, created_at,
       (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
     from public.dd_users where id = ${me.id}`;
   return json({ ok: true, user: pubUser(u) }, 200, origin);
@@ -6292,7 +6295,7 @@ async function putAvatar(sql, request, origin, me) {
 __name(putAvatar, "putAvatar");
 async function dropAvatar(sql, origin, me) {
   await sql`delete from public.dd_avatars where user_id = ${me.id}`;
-  const [u] = await sql`select id, username, display_name, email, role, perms, active, pending, last_login_at, created_at,
+  const [u] = await sql`select id, username, display_name, title, email, role, perms, active, pending, last_login_at, created_at,
       (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
     from public.dd_users where id = ${me.id}`;
   return json({ ok: true, user: pubUser(u) }, 200, origin);
@@ -6319,6 +6322,21 @@ async function sendAvatar(sql, request, origin, id) {
   });
 }
 __name(sendAvatar, "sendAvatar");
+function cleanTitle(v2) {
+  const s = String(v2 == null ? "" : v2).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  return s.slice(0, 40);
+}
+__name(cleanTitle, "cleanTitle");
+async function doSelfProfile(sql, request, origin, me) {
+  const b2 = await request.json().catch(() => ({}));
+  if (!("title" in b2)) return json({ error: "nothing_to_change" }, 400, origin);
+  await sql`update public.dd_users set title = ${cleanTitle(b2.title)} where id = ${me.id}`;
+  const [u] = await sql`select id, username, display_name, title, email, role, perms, active, pending, last_login_at, created_at,
+      (select a.updated_at from public.dd_avatars a where a.user_id = dd_users.id) as avatar_at
+    from public.dd_users where id = ${me.id}`;
+  return json({ ok: true, user: pubUser(u) }, 200, origin);
+}
+__name(doSelfProfile, "doSelfProfile");
 var index_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -6354,6 +6372,7 @@ var index_default = {
         return json({ ok: true }, 200, origin);
       }
       if (path === "/api/auth/password" && method === "POST") return await doSelfPassword(sql, request, origin, me);
+      if (path === "/api/profile" && method === "PATCH") return await doSelfProfile(sql, request, origin, me);
       if (path === "/api/profile/avatar" && method === "POST") return await putAvatar(sql, request, origin, me);
       if (path === "/api/profile/avatar" && method === "DELETE") return await dropAvatar(sql, origin, me);
       const av = path.match(/^\/api\/avatar\/(\d+)$/);
