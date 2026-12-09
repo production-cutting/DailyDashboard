@@ -1,0 +1,333 @@
+/* ============================================================
+   sheet-core.js - reading an Excel workbook.
+
+   Shared by the page and by sheet-worker.js, so the same parsing
+   runs on the main thread or off it. Plain functions only: no DOM,
+   no page globals. index.html loads this before its own script.
+   ============================================================ */
+
+/* the page's column order, and the columns that hold numbers */
+const H = ["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date","Record By","S.V Name","Shifts","Sent To","Status"];
+const SIZE_IDX = [4,5,6,7,8,9,10,11,12,13,14,15,16,17];
+const QTY = 18, TYPE = 19, DATE = 20, REC = 21, SV = 22, SHIFT = 23, DEST = 24, STATUS = 25;
+const NUMCOLS = new Set([3, ...SIZE_IDX, QTY, SHIFT]);
+const AN_SIZE = { 'XXS 1-2': 'XXS', 'XS 2-3': 'XS', 'S 3-4': 'S', 'M 4-5': 'M', 'L 5-6': 'L', 'XL 6-7': 'XL', '2XL 7-8': '2XL', '3XL 8-9': '3XL', '4XL 9-10': '4XL', '5XL 10-11': '5XL', '6XL 11-12': '6XL', '12-13': '12-13', '13-14': '13-14', '9-12 14-15': '9-12' };
+
+/* ---------- xlsx rows in this page's column order ---------- */
+
+function normHead(s) { return String(s == null ? '' : s).replace(/\s*▼\s*/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function headKey(s) { return normHead(s).replace(/[^a-z0-9]/g, ''); }
+/* other names these columns carry in someone else's workbook, in matching order */
+const HEAD_ALIAS = [
+  ['pono', 'po', 'ponumber', 'ponum', 'purchaseorder', 'order'],
+  ['projectcolor', 'projectcolour', 'project', 'color', 'colour', 'model', 'modelcolor', 'style', 'item'],
+  ['batch', 'batchno', 'batchnumber', 'batchcode'],
+  ['layingno', 'layingnumber', 'laying', 'layno', 'lay'],
+  ['xxs12', 'xxs'], ['xs23', 'xs'], ['s34', 's'], ['m45', 'm'], ['l56', 'l'], ['xl67', 'xl'],
+  ['2xl78', '2xl', 'xxl'], ['3xl89', '3xl'], ['4xl910', '4xl'], ['5xl1011', '5xl'], ['6xl1112', '6xl'],
+  ['1213'], ['1314'], ['9121415', '912'],
+  ['qty', 'quantity', 'pcs', 'pieces', 'totalqty', 'qtytotal', 'total'],
+  ['type', 'garmenttype', 'itemtype', 'category'],
+  ['date', 'cuttingdate', 'cutdate', 'workdate', 'day'],
+  ['recordby', 'recordedby', 'enteredby', 'createdby', 'user'],
+  ['svname', 'sv', 'supervisor', 'supervisorname'],
+  ['shifts', 'shift', 'shiftno', 'shiftnumber'],
+  ['sentto', 'destination', 'dest', 'sent', 'where'],
+  ['status', 'state', 'stage']
+];
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function isoFromYMD(y, m, d) {
+  if (!(y >= 1900 && y <= 2200) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return '';
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return '';
+  return dt.toISOString().slice(0, 10);
+}
+/* an Excel day number (the serial) as yyyy-mm-dd, no timezone in the way */
+function serialISO(n) {
+  if (!(n > 20000 && n < 80000)) return '';
+  return new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10);
+}
+/* one date cell as yyyy-mm-dd; conv decides 3/12/2026 when both readings are possible */
+function parseDay(v, conv) {
+  if (v == null || v === '') return '';
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : isoFromYMD(v.getFullYear(), v.getMonth() + 1, v.getDate());
+  if (typeof v === 'number') return serialISO(v);
+  let s = String(v).trim();
+  if (!s) return '';
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return isoFromYMD(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (m) {
+    let y = +m[3]; if (y < 100) y += y > 70 ? 1900 : 2000;
+    const a = +m[1], b = +m[2];
+    if (a > 12 && b <= 12) return isoFromYMD(y, b, a);
+    if (b > 12 && a <= 12) return isoFromYMD(y, a, b);
+    return conv === 'mdy' ? isoFromYMD(y, a, b) : isoFromYMD(y, b, a);
+  }
+  m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,})[\s-,]+(\d{2,4})$/i);
+  if (m) { const mo = MONTHS[m[2].slice(0, 3).toLowerCase()]; let y = +m[3]; if (y < 100) y += y > 70 ? 1900 : 2000; return mo ? isoFromYMD(y, mo, +m[1]) : ''; }
+  m = s.match(/^([A-Za-z]{3,})[\s-]+(\d{1,2})(?:st|nd|rd|th)?[\s-,]+(\d{2,4})$/i);
+  if (m) { const mo = MONTHS[m[1].slice(0, 3).toLowerCase()]; let y = +m[3]; if (y < 100) y += y > 70 ? 1900 : 2000; return mo ? isoFromYMD(y, mo, +m[2]) : ''; }
+  /* last resort: a written date ("3 December 2026", "Dec 3rd 2026").
+     Only when the text actually spells something out - Date.parse would happily read "1" or "2026" as a date. */
+  if (!/[A-Za-z]{3}/.test(s)) return '';
+  const t = Date.parse(s);
+  if (!isNaN(t)) { const d = new Date(t); return isoFromYMD(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+  return '';
+}
+/* day-first or month-first? the values that cannot be read both ways decide */
+function dayConv(values) {
+  let dmy = 0, mdy = 0;
+  values.forEach(v => {
+    if (typeof v !== 'string') return;
+    const m = v.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}$/);
+    if (!m) return;
+    if (+m[1] > 12 && +m[2] <= 12) dmy++;
+    else if (+m[2] > 12 && +m[1] <= 12) mdy++;
+  });
+  return mdy > dmy ? 'mdy' : 'dmy';
+}
+function headMap(head) {
+  const keys = head.map(headKey);
+  const used = keys.map(() => false);
+  const map = H.map(() => -1);
+  const take = j => {
+    const aliases = [headKey(H[j])].concat(HEAD_ALIAS[j] || []);
+    for (const a of aliases) {
+      const i = keys.findIndex((k, idx) => !used[idx] && k === a);
+      if (i >= 0) { used[i] = true; map[j] = i; return true; }
+    }
+    for (const a of aliases) {
+      if (a.length < 3) continue;
+      const i = keys.findIndex((k, idx) => !used[idx] && k && (k.indexOf(a) === 0 || k.indexOf(a) >= 0));
+      if (i >= 0) { used[i] = true; map[j] = i; return true; }
+    }
+    return false;
+  };
+  H.forEach((h, j) => { take(j); });
+  return map;
+}
+function headScore(row) {
+  let s = 0;
+  (row || []).map(headKey).forEach(k => {
+    if (!k) return;
+    if (H.some(h => headKey(h) === k)) s += 2;
+    else if (HEAD_ALIAS.some(list => list.indexOf(k) >= 0)) s += 1;
+  });
+  return s;
+}
+/* the header row of a grid: the best of the first rows, else the most wordy one */
+function headRow(grid) {
+  let hi = -1, best = 0;
+  for (let i = 0; i < Math.min(20, grid.length); i++) {
+    const row = grid[i] || [];
+    if (row.filter(v => v !== '' && v != null).length < 3) continue;
+    const s = headScore(row);
+    if (s > best) { best = s; hi = i; }
+  }
+  if (hi >= 0) return hi;
+  let b2 = 0, n2 = -1;
+  for (let i = 0; i < Math.min(15, grid.length); i++) {
+    const n = (grid[i] || []).filter(v => typeof v === 'string' && v.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(v)).length;
+    if (n > n2) { n2 = n; b2 = i; }
+  }
+  return b2;
+}
+/* a sheet grid as rows in this page's column order, dates as yyyy-mm-dd */
+function rowsFromGrid(grid, opts) {
+  const o = opts || {};
+  if (!grid || !grid.length) return { headers: H, rows: [], labels: [], map: H.map(() => -1), matched: 0, positional: false, days: [], dateCol: -1, conv: 'dmy', missing: H.slice() };
+  const hi = headRow(grid);
+  const labels = (grid[hi] || []).map(v => String(v == null ? '' : v).trim());
+  let map = headMap(labels);
+  let positional = false;
+  if (map.filter(i => i >= 0).length < 4) { map = H.map((h, j) => (j < labels.length ? j : -1)); positional = true; }
+  if (typeof o.dateCol === 'number' && o.dateCol >= 0) map = map.map((v, j) => (j === DATE ? o.dateCol : v));
+  const dateCol = map[DATE];
+  const conv = dayConv(grid.slice(hi + 1, hi + 200).map(r => (r || [])[dateCol]));
+  const body = grid.slice(hi + 1).filter(r => r && r.filter(v => v !== '' && v != null).length >= 2);
+  const rows = body.map(r => H.map((h, j) => {
+    const k = map[j];
+    let v = k >= 0 ? r[k] : '';
+    if (j === DATE) return parseDay(v, conv);
+    if (NUMCOLS.has(j)) {
+      if (typeof v === 'string') v = v.replace(/,/g, '').trim();
+      const n = Number(v);
+      return v === '' || v == null || isNaN(n) ? '' : n;
+    }
+    if (v instanceof Date) return isoFromYMD(v.getFullYear(), v.getMonth() + 1, v.getDate());
+    return v == null ? '' : (typeof v === 'number' ? v : String(v).trim());
+  }));
+  const days = [...new Set(rows.map(r => r[DATE]).filter(Boolean))].sort();
+  return {
+    headers: H, rows, labels, map, positional, days, dateCol, conv,
+    matched: map.filter(i => i >= 0).length,
+    missing: H.filter((h, j) => map[j] < 0)
+  };
+}
+
+/* ---------- a sheet that is not a cutting table ---------- */
+function pfNumber(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (v == null) return null;
+  let t = String(v).trim();
+  if (!t) return null;
+  t = t.replace(/\s/g, '');
+  const pct = /%$/.test(t);
+  if (pct) t = t.slice(0, -1);
+  t = t.replace(/,/g, '');
+  if (!/^-?\d*\.?\d+$/.test(t)) return null;
+  const n = Number(t);
+  if (!isFinite(n)) return null;
+  return pct ? n : n;
+}
+
+function cuttingHeaderCount(grid, hi) {
+  const head = ((grid[hi] || []).map(v => String(v == null ? '' : v).trim().toLowerCase()));
+  return H.reduce((n, h) => n + (head.includes(String(h).toLowerCase()) ? 1 : 0), 0);
+}
+
+function profileGrid(grid, name, sheet) {
+  const hi = headRow(grid);
+  const head = (grid[hi] || []).map(v => String(v == null ? '' : v).trim());
+  /* a loop, not Math.max(...): a big sheet would overflow the call stack */
+  let width = head.length;
+  for (let i = hi + 1; i < grid.length; i++) { const n = (grid[i] || []).length; if (n > width) width = n; }
+  const body = grid.slice(hi + 1).filter(r => r && r.some(v => v !== '' && v != null));
+  const cols = [];
+  for (let k = 0; k < width; k++) {
+    const label = head[k] || 'Column ' + (k + 1);
+    const vals = body.map(r => (r || [])[k]).filter(v => v !== '' && v != null);
+    const filled = vals.length;
+    const uniq = new Set(vals.map(v => String(v).trim().toLowerCase()));
+    const nums = [], dates = [];
+    vals.forEach(v => {
+      const n = pfNumber(v);
+      if (n != null) nums.push(n);
+      const d = parseDay(v, 'dmy');
+      if (d) dates.push(d);
+    });
+    /* Excel keeps a date as a day number, so a date column can arrive looking numeric */
+    const headerDate = /date|day|time|month|year|on$|_at$|تاريخ|يوم|شهر|سنة/i.test(label);
+    const serials = filled && nums.length === filled && nums.every(n => Number.isInteger(n) && n > 20000 && n < 80000);
+    let forcedDate = false;
+    if (headerDate && serials) {
+      dates.length = 0;
+      nums.forEach(n => dates.push(new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10)));
+      forcedDate = true;
+    }
+    const numShare = filled ? nums.length / filled : 0;
+    const dateShare = filled ? dates.length / filled : 0;
+    let type = 'text';
+    if (!filled) type = 'empty';
+    else if (forcedDate || (dateShare >= 0.6 && numShare < 0.9)) type = 'date';
+    else if (numShare >= 0.6) type = 'number';
+    const col = { k: k, label: label, type: type, filled: filled, blank: body.length - filled, uniq: uniq.size };
+    if (type === 'number') {
+      let sum = 0, mn = Infinity, mx = -Infinity;
+      for (const n of nums) { sum += n; if (n < mn) mn = n; if (n > mx) mx = n; }
+      col.sum = sum;
+      col.mean = sum / nums.length;
+      col.min = mn;
+      col.max = mx;
+      col.top = nums.slice().sort((a, b) => b - a).slice(0, 5);
+    } else if (type === 'date') {
+      const ds = dates.slice().sort();
+      col.first = ds[0]; col.last = ds[ds.length - 1];
+      const byMonth = {};
+      ds.forEach(d => { const m = String(d).slice(0, 7); byMonth[m] = (byMonth[m] || 0) + 1; });
+      col.months = Object.keys(byMonth).sort().map(m => [m, byMonth[m]]);
+    } else if (type === 'text') {
+      const counts = {};
+      vals.forEach(v => { const t = String(v).trim(); counts[t] = (counts[t] || 0) + 1; });
+      col.top = Object.keys(counts).map(t => [t, counts[t]]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    }
+    cols.push(col);
+  }
+  return { name: name, sheet: sheet, rows: body.length, cols: cols, cells: body.length * width };
+}
+
+/* ---------- the sheet as a grid, and which sheet to read ----------
+   A real workbook often carries formatting down to row 1,048,576.
+   Converting that whole range is what made a small file take seconds:
+   the grid here stops at the last row that holds a value. */
+
+function denseValue(cell) {
+  if (!cell) return '';
+  const v = cell.v;
+  return (v === undefined || v === null) ? '' : v;
+}
+
+function denseRowHasValue(row) {
+  if (!row) return false;
+  for (let c = 0; c < row.length; c++) {
+    const cell = row[c];
+    if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') return true;
+  }
+  return false;
+}
+
+function sheetGrid(ws, maxRows) {
+  if (!ws || !ws['!ref']) return [];
+  const data = ws['!data'];
+  if (Array.isArray(data)) {
+    let end = data.length - 1;
+    while (end >= 0 && !denseRowHasValue(data[end])) end--;
+    if (end < 0) return [];
+    if (maxRows && end > maxRows - 1) end = maxRows - 1;
+    const out = [];
+    for (let r = 0; r <= end; r++) {
+      const row = data[r];
+      if (!denseRowHasValue(row)) continue;
+      let w = row.length;
+      while (w > 0 && denseValue(row[w - 1]) === '') w--;
+      const vals = new Array(w);
+      for (let c = 0; c < w; c++) vals[c] = denseValue(row[c]);
+      out.push(vals);
+    }
+    return out;
+  }
+  /* a sheet that was not read in dense mode: ask the library, over a bounded range */
+  const rng = XLSX.utils.decode_range(ws['!ref']);
+  return XLSX.utils.sheet_to_json(ws, {
+    header: 1, raw: true, blankrows: false, defval: '',
+    range: { s: { r: 0, c: 0 }, e: { r: maxRows ? Math.min(rng.e.r, maxRows - 1) : rng.e.r, c: rng.e.c } }
+  });
+}
+
+/* the workbook sheet that looks most like a cutting table, judged from its
+   header and its real height - so a huge empty range costs nothing */
+function pickSheet(wb) {
+  let best = null;
+  (wb.SheetNames || []).forEach(name => {
+    const ws = wb.Sheets[name];
+    if (!ws || !ws['!ref']) return;
+    const sample = sheetGrid(ws, 400);
+    if (!sample || sample.length < 2) return;
+    const hi = headRow(sample);
+    const score = headScore(sample[hi]) * 1000 + sample.length + (/daily|cutting/i.test(name) ? 500 : 0);
+    if (!best || score > best.score) best = { name: name, score: score, rows: sample.length };
+  });
+  return best;
+}
+
+/* everything the page needs from one workbook, on whatever thread runs this */
+function readWorkbook(wb, fileName, onStage) {
+  const say = onStage || function () {};
+  say(45, 'Finding the sheet');
+  const best = pickSheet(wb);
+  if (!best) throw new Error('That file has no table I can read');
+  say(62, 'Reading "' + best.name + '"');
+  const grid = sheetGrid(wb.Sheets[best.name]);
+  if (!grid.length) throw new Error('"' + best.name + '" is empty');
+  if (cuttingHeaderCount(grid, headRow(grid)) < 6) {
+    say(85, 'Profiling the columns');
+    return { kind: 'profile', sheet: best.name, profile: profileGrid(grid, fileName, best.name) };
+  }
+  say(82, 'Sorting the rows');
+  const out = rowsFromGrid(grid);
+  const res = { kind: 'cutting', sheet: best.name, out: out };
+  /* the date picker needs the raw grid, and only ever when no date was found */
+  if (!out.days.length) res.grid = grid;
+  return res;
+}

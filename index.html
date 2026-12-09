@@ -1230,6 +1230,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
 <script src="i18n.js"></script>
+<script src="sheet-core.js"></script>
 </head>
 <body>
 <div id="gate">
@@ -2375,7 +2376,6 @@ async function bootAuth() {
   }
 }
 
-const H = ["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date","Record By","S.V Name","Shifts","Sent To","Status"];
 async function loadDay(day) {
   const res = await apiFetch('/api/day/' + encodeURIComponent(day || 'latest'));
   if (!res.ok) throw new Error('The cutting API answered ' + res.status);
@@ -2401,9 +2401,6 @@ function showLoadError(err) {
   const b = document.getElementById('retryLoad');
   if (b) b.onclick = () => { el.remove(); boot(); };
 }
-const SIZE_IDX = [4,5,6,7,8,9,10,11,12,13,14,15,16,17];
-const QTY = 18, TYPE = 19, DATE = 20, REC = 21, SV = 22, SHIFT = 23, DEST = 24, STATUS = 25;
-const NUMCOLS = new Set([3, ...SIZE_IDX, QTY, SHIFT]);
 
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
@@ -2464,7 +2461,8 @@ const view = () => {
 /* ================= KPI ================= */
 function spark(values, w, h, hot) {
   if (!values.length) return '';
-  const max = Math.max(...values), min = Math.min(...values);
+  let max = -Infinity, min = Infinity;
+  for (const v of values) { if (v > max) max = v; if (v < min) min = v; }
   const span = (max - min) || 1, n = values.length;
   const pts = values.map((v, i) => [n === 1 ? w / 2 : i / (n - 1) * w, h - ((v - min) / span) * (h - 6) - 3]);
   const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
@@ -2737,14 +2735,16 @@ function renderInsights(rows) {
 }
 
 /* ================= table ================= */
+const TABLE_CAP = 500;   /* a sheet can hold tens of thousands of rows; the page keeps its footing */
 function renderTable(rows) {
   const cols = state.allCols ? H.map((h, j) => j) : CORE_COLS;
+  const shown = rows.length > TABLE_CAP ? rows.slice(0, TABLE_CAP) : rows;
   $('th').innerHTML = cols.map(j => { const h = H[j];
     const cls = NUMCOLS.has(j) ? ' class="r"' : '';
     const mark = state.sort && state.sort.j === j ? (state.sort.dir > 0 ? ' ↑' : ' ↓') : '';
     return `<th data-j="${j}"${cls}>${esc(h)}${mark}</th>`;
   }).join('');
-  $('tb').innerHTML = rows.map(e => '<tr>' + cols.map(j => {
+  $('tb').innerHTML = shown.map(e => '<tr>' + cols.map(j => {
     const v = e.row[j];
     if (j === STATUS) {
       const s = String(v || '').trim();
@@ -2757,7 +2757,9 @@ function renderTable(rows) {
     if (NUMCOLS.has(j)) return `<td class="r">${v === '' ? '' : fmt(v)}</td>`;
     return `<td>${esc(v)}</td>`;
   }).join('') + '</tr>').join('');
-  $('tblCount').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows') + ' · ' + cols.length + ' of ' + H.length + ' columns';
+  $('tblCount').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows')
+    + (rows.length > TABLE_CAP ? ' · first ' + TABLE_CAP + ' shown, filter to narrow' : '')
+    + ' · ' + cols.length + ' of ' + H.length + ' columns';
   $('colsBtn').textContent = state.allCols ? 'Core columns' : 'All ' + H.length + ' columns';
   requestAnimationFrame(() => {
     const tw = document.querySelector('.tw');
@@ -2826,7 +2828,11 @@ async function boot() {
   const PH = q.placeholder;
   const phFit = () => { q.placeholder = innerWidth < 640 ? 'Search' : PH; };
   phFit(); addEventListener('resize', phFit);
-  q.addEventListener('input', () => { state.q = q.value; render(); });
+  let qT = 0;
+  q.addEventListener('input', () => {
+    clearTimeout(qT);
+    qT = setTimeout(() => { state.q = q.value; render(); }, 140);
+  });
   $('kbtn').onclick = () => { q.focus(); if (innerWidth < 900) document.body.classList.remove('drawer'); };
   document.addEventListener('keydown', ev => {
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); q.focus(); }
@@ -2899,159 +2905,8 @@ async function boot() {
   });
 }
 
-/* ---------- xlsx → rows (same column order as this page) ---------- */
-/*==PURE-START==*/
-function normHead(s) { return String(s == null ? '' : s).replace(/\s*▼\s*/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
-function headKey(s) { return normHead(s).replace(/[^a-z0-9]/g, ''); }
-/* other names these columns carry in someone else's workbook, in matching order */
-const HEAD_ALIAS = [
-  ['pono', 'po', 'ponumber', 'ponum', 'purchaseorder', 'order'],
-  ['projectcolor', 'projectcolour', 'project', 'color', 'colour', 'model', 'modelcolor', 'style', 'item'],
-  ['batch', 'batchno', 'batchnumber', 'batchcode'],
-  ['layingno', 'layingnumber', 'laying', 'layno', 'lay'],
-  ['xxs12', 'xxs'], ['xs23', 'xs'], ['s34', 's'], ['m45', 'm'], ['l56', 'l'], ['xl67', 'xl'],
-  ['2xl78', '2xl', 'xxl'], ['3xl89', '3xl'], ['4xl910', '4xl'], ['5xl1011', '5xl'], ['6xl1112', '6xl'],
-  ['1213'], ['1314'], ['9121415', '912'],
-  ['qty', 'quantity', 'pcs', 'pieces', 'totalqty', 'qtytotal', 'total'],
-  ['type', 'garmenttype', 'itemtype', 'category'],
-  ['date', 'cuttingdate', 'cutdate', 'workdate', 'day'],
-  ['recordby', 'recordedby', 'enteredby', 'createdby', 'user'],
-  ['svname', 'sv', 'supervisor', 'supervisorname'],
-  ['shifts', 'shift', 'shiftno', 'shiftnumber'],
-  ['sentto', 'destination', 'dest', 'sent', 'where'],
-  ['status', 'state', 'stage']
-];
-const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-function isoFromYMD(y, m, d) {
-  if (!(y >= 1900 && y <= 2200) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return '';
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return '';
-  return dt.toISOString().slice(0, 10);
-}
-/* an Excel day number (the serial) as yyyy-mm-dd, no timezone in the way */
-function serialISO(n) {
-  if (!(n > 20000 && n < 80000)) return '';
-  return new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10);
-}
-/* one date cell as yyyy-mm-dd; conv decides 3/12/2026 when both readings are possible */
-function parseDay(v, conv) {
-  if (v == null || v === '') return '';
-  if (v instanceof Date) return isNaN(v.getTime()) ? '' : isoFromYMD(v.getFullYear(), v.getMonth() + 1, v.getDate());
-  if (typeof v === 'number') return serialISO(v);
-  let s = String(v).trim();
-  if (!s) return '';
-  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-  if (m) return isoFromYMD(+m[1], +m[2], +m[3]);
-  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
-  if (m) {
-    let y = +m[3]; if (y < 100) y += y > 70 ? 1900 : 2000;
-    const a = +m[1], b = +m[2];
-    if (a > 12 && b <= 12) return isoFromYMD(y, b, a);
-    if (b > 12 && a <= 12) return isoFromYMD(y, a, b);
-    return conv === 'mdy' ? isoFromYMD(y, a, b) : isoFromYMD(y, b, a);
-  }
-  m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3,})[\s-,]+(\d{2,4})$/i);
-  if (m) { const mo = MONTHS[m[2].slice(0, 3).toLowerCase()]; let y = +m[3]; if (y < 100) y += y > 70 ? 1900 : 2000; return mo ? isoFromYMD(y, mo, +m[1]) : ''; }
-  m = s.match(/^([A-Za-z]{3,})[\s-]+(\d{1,2})(?:st|nd|rd|th)?[\s-,]+(\d{2,4})$/i);
-  if (m) { const mo = MONTHS[m[1].slice(0, 3).toLowerCase()]; let y = +m[3]; if (y < 100) y += y > 70 ? 1900 : 2000; return mo ? isoFromYMD(y, mo, +m[2]) : ''; }
-  /* last resort: a written date ("3 December 2026", "Dec 3rd 2026").
-     Only when the text actually spells something out - Date.parse would happily read "1" or "2026" as a date. */
-  if (!/[A-Za-z]{3}/.test(s)) return '';
-  const t = Date.parse(s);
-  if (!isNaN(t)) { const d = new Date(t); return isoFromYMD(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
-  return '';
-}
-/* day-first or month-first? the values that cannot be read both ways decide */
-function dayConv(values) {
-  let dmy = 0, mdy = 0;
-  values.forEach(v => {
-    if (typeof v !== 'string') return;
-    const m = v.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}$/);
-    if (!m) return;
-    if (+m[1] > 12 && +m[2] <= 12) dmy++;
-    else if (+m[2] > 12 && +m[1] <= 12) mdy++;
-  });
-  return mdy > dmy ? 'mdy' : 'dmy';
-}
-function headMap(head) {
-  const keys = head.map(headKey);
-  const used = keys.map(() => false);
-  const map = H.map(() => -1);
-  const take = j => {
-    const aliases = [headKey(H[j])].concat(HEAD_ALIAS[j] || []);
-    for (const a of aliases) {
-      const i = keys.findIndex((k, idx) => !used[idx] && k === a);
-      if (i >= 0) { used[i] = true; map[j] = i; return true; }
-    }
-    for (const a of aliases) {
-      if (a.length < 3) continue;
-      const i = keys.findIndex((k, idx) => !used[idx] && k && (k.indexOf(a) === 0 || k.indexOf(a) >= 0));
-      if (i >= 0) { used[i] = true; map[j] = i; return true; }
-    }
-    return false;
-  };
-  H.forEach((h, j) => { take(j); });
-  return map;
-}
-function headScore(row) {
-  let s = 0;
-  (row || []).map(headKey).forEach(k => {
-    if (!k) return;
-    if (H.some(h => headKey(h) === k)) s += 2;
-    else if (HEAD_ALIAS.some(list => list.indexOf(k) >= 0)) s += 1;
-  });
-  return s;
-}
-/* the header row of a grid: the best of the first rows, else the most wordy one */
-function headRow(grid) {
-  let hi = -1, best = 0;
-  for (let i = 0; i < Math.min(20, grid.length); i++) {
-    const row = grid[i] || [];
-    if (row.filter(v => v !== '' && v != null).length < 3) continue;
-    const s = headScore(row);
-    if (s > best) { best = s; hi = i; }
-  }
-  if (hi >= 0) return hi;
-  let b2 = 0, n2 = -1;
-  for (let i = 0; i < Math.min(15, grid.length); i++) {
-    const n = (grid[i] || []).filter(v => typeof v === 'string' && v.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(v)).length;
-    if (n > n2) { n2 = n; b2 = i; }
-  }
-  return b2;
-}
-/* a sheet grid as rows in this page's column order, dates as yyyy-mm-dd */
-function rowsFromGrid(grid, opts) {
-  const o = opts || {};
-  if (!grid || !grid.length) return { headers: H, rows: [], labels: [], map: H.map(() => -1), matched: 0, positional: false, days: [], dateCol: -1, conv: 'dmy', missing: H.slice() };
-  const hi = headRow(grid);
-  const labels = (grid[hi] || []).map(v => String(v == null ? '' : v).trim());
-  let map = headMap(labels);
-  let positional = false;
-  if (map.filter(i => i >= 0).length < 4) { map = H.map((h, j) => (j < labels.length ? j : -1)); positional = true; }
-  if (typeof o.dateCol === 'number' && o.dateCol >= 0) map = map.map((v, j) => (j === DATE ? o.dateCol : v));
-  const dateCol = map[DATE];
-  const conv = dayConv(grid.slice(hi + 1, hi + 200).map(r => (r || [])[dateCol]));
-  const body = grid.slice(hi + 1).filter(r => r && r.filter(v => v !== '' && v != null).length >= 2);
-  const rows = body.map(r => H.map((h, j) => {
-    const k = map[j];
-    let v = k >= 0 ? r[k] : '';
-    if (j === DATE) return parseDay(v, conv);
-    if (NUMCOLS.has(j)) {
-      if (typeof v === 'string') v = v.replace(/,/g, '').trim();
-      const n = Number(v);
-      return v === '' || v == null || isNaN(n) ? '' : n;
-    }
-    if (v instanceof Date) return isoFromYMD(v.getFullYear(), v.getMonth() + 1, v.getDate());
-    return v == null ? '' : (typeof v === 'number' ? v : String(v).trim());
-  }));
-  const days = [...new Set(rows.map(r => r[DATE]).filter(Boolean))].sort();
-  return {
-    headers: H, rows, labels, map, positional, days, dateCol, conv,
-    matched: map.filter(i => i >= 0).length,
-    missing: H.filter((h, j) => map[j] < 0)
-  };
-}
-/*==PURE-END==*/
+/* the xlsx reader (column order, date reading, sheet picking) lives in
+   sheet-core.js, which sheet-worker.js loads as well */
 
 /* ================= export to Excel ================= */
 /* ================= native chart parts (DrawingML) ================= */
@@ -3631,7 +3486,6 @@ const AN = {
   sort: { key: 'qty', dir: -1 },
   view: 'dash', openPop: null
 };
-const AN_SIZE = { 'XXS 1-2': 'XXS', 'XS 2-3': 'XS', 'S 3-4': 'S', 'M 4-5': 'M', 'L 5-6': 'L', 'XL 6-7': 'XL', '2XL 7-8': '2XL', '3XL 8-9': '3XL', '4XL 9-10': '4XL', '5XL 10-11': '5XL', '6XL 11-12': '6XL', '12-13': '12-13', '13-14': '13-14', '9-12 14-15': '9-12' };
 const AN_DIMS = [
   { k: 'days', label: 'Day', val: e => e.date },
   { k: 'projects', label: 'Project-colour', val: e => e.project },
@@ -4005,17 +3859,18 @@ function anTableCard(rows) {
     return String(av).localeCompare(String(bv), 'en', { numeric: true }) * s.dir;
   });
   const total = sum(rows.map(r => r.qty));
+  const shown = sorted.length > TABLE_CAP ? sorted.slice(0, TABLE_CAP) : sorted;
   const cols = [['po', 'PO', ''], ['project', 'Project-colour', ''], ['batch', 'Batch', ''], ['laying', 'Laying', 'r'], ['qty', 'Qty', 'r'], ['dest', 'Destination', ''], ['shift', 'Shift', 'r'], ['sizes', 'Sizes', '']];
   const caret = k => s.key === k ? (s.dir > 0 ? ' ↑' : ' ↓') : '';
   anEl('anCardTable').innerHTML = `
     <div class="tbl-head">
       <h3>Entries in view</h3>
-      <span class="cnt">${rows.length} of ${AN.rows.length} entries · ${fmt(total)} pcs</span>
+      <span class="cnt">${rows.length} of ${AN.rows.length} entries · ${fmt(total)} pcs${rows.length > TABLE_CAP ? ' · first ' + TABLE_CAP + ' listed' : ''}</span>
       <div class="filters"><span class="chip" style="font-size:11px;padding:4px 9px">Sorted by ${esc(s.key)}</span></div>
     </div>
     ${rows.length ? `<div class="an-tablewrap"><table class="an-tb">
       <thead><tr>${cols.map(c => `<th data-sk="${c[0]}" class="${c[2]}">${c[1]}${caret(c[0])}</th>`).join('')}</tr></thead>
-      <tbody>${sorted.map(r => `<tr>
+      <tbody>${shown.map(r => `<tr>
         <td class="mono">${esc(r.po)}</td>
         <td>${esc(r.project)}</td>
         <td class="mono">${esc(r.batch)}</td>
@@ -4111,87 +3966,12 @@ function anSrcApplyRows(out, meta) {
   const last = AN.days[AN.days.length - 1];
   if (last) AN.f.days.add(last);
   anSrcRender();
-  anRender();
+  /* drawing the analysis cards for a 30,000-row sheet is work the user does not
+     need until they open that view; anShow('analytics') draws it then */
+  if (AN.view === 'analytics') anRender();
 }
 
 /* ================= any sheet, not only a cutting table ================= */
-function cuttingHeaderCount(grid, hi) {
-  const head = ((grid[hi] || []).map(v => String(v == null ? '' : v).trim().toLowerCase()));
-  return H.reduce((n, h) => n + (head.includes(String(h).toLowerCase()) ? 1 : 0), 0);
-}
-
-function pfNumber(v) {
-  if (typeof v === 'number') return isFinite(v) ? v : null;
-  if (v == null) return null;
-  let t = String(v).trim();
-  if (!t) return null;
-  t = t.replace(/\s/g, '');
-  const pct = /%$/.test(t);
-  if (pct) t = t.slice(0, -1);
-  t = t.replace(/,/g, '');
-  if (!/^-?\d*\.?\d+$/.test(t)) return null;
-  const n = Number(t);
-  if (!isFinite(n)) return null;
-  return pct ? n : n;
-}
-
-function profileGrid(grid, name, sheet) {
-  const hi = headRow(grid);
-  const head = (grid[hi] || []).map(v => String(v == null ? '' : v).trim());
-  const width = Math.max(head.length, ...grid.slice(hi + 1).map(r => (r || []).length));
-  const body = grid.slice(hi + 1).filter(r => r && r.some(v => v !== '' && v != null));
-  const cols = [];
-  for (let k = 0; k < width; k++) {
-    const label = head[k] || 'Column ' + (k + 1);
-    const vals = body.map(r => (r || [])[k]).filter(v => v !== '' && v != null);
-    const filled = vals.length;
-    const uniq = new Set(vals.map(v => String(v).trim().toLowerCase()));
-    const nums = [], dates = [];
-    vals.forEach(v => {
-      const n = pfNumber(v);
-      if (n != null) nums.push(n);
-      const d = parseDay(v, 'dmy');
-      if (d) dates.push(d);
-    });
-    /* Excel keeps a date as a day number, so a date column can arrive looking numeric */
-    const headerDate = /date|day|time|month|year|on$|_at$/i.test(label);
-    const serials = filled && nums.length === filled && nums.every(n => Number.isInteger(n) && n > 20000 && n < 80000);
-    let forcedDate = false;
-    if (headerDate && serials) {
-      dates.length = 0;
-      nums.forEach(n => dates.push(new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10)));
-      forcedDate = true;
-    }
-    const numShare = filled ? nums.length / filled : 0;
-    const dateShare = filled ? dates.length / filled : 0;
-    let type = 'text';
-    if (!filled) type = 'empty';
-    else if (forcedDate || (dateShare >= 0.6 && numShare < 0.9)) type = 'date';
-    else if (numShare >= 0.6) type = 'number';
-    const col = { k: k, label: label, type: type, filled: filled, blank: body.length - filled, uniq: uniq.size };
-    if (type === 'number') {
-      const sum = nums.reduce((a, b) => a + b, 0);
-      col.sum = sum;
-      col.mean = sum / nums.length;
-      col.min = Math.min.apply(null, nums);
-      col.max = Math.max.apply(null, nums);
-      col.top = nums.slice().sort((a, b) => b - a).slice(0, 5);
-    } else if (type === 'date') {
-      const ds = dates.slice().sort();
-      col.first = ds[0]; col.last = ds[ds.length - 1];
-      const byMonth = {};
-      ds.forEach(d => { const m = String(d).slice(0, 7); byMonth[m] = (byMonth[m] || 0) + 1; });
-      col.months = Object.keys(byMonth).sort().map(m => [m, byMonth[m]]);
-    } else if (type === 'text') {
-      const counts = {};
-      vals.forEach(v => { const t = String(v).trim(); counts[t] = (counts[t] || 0) + 1; });
-      col.top = Object.keys(counts).map(t => [t, counts[t]]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    }
-    cols.push(col);
-  }
-  return { name: name, sheet: sheet, rows: body.length, cols: cols, cells: body.length * width };
-}
-
 function profileHtml(p) {
   const filledCells = p.cols.reduce((n, c) => n + c.filled, 0);
   const fillPct = p.cells ? Math.round(filledCells / p.cells * 100) : 0;
@@ -4273,8 +4053,9 @@ function profileHtml(p) {
   return html;
 }
 
-function anGenericShow(grid, name, sheet) {
-  const p = profileGrid(grid, name, sheet);
+function anGenericShow(gridOrProfile, name, sheet) {
+  /* the worker hands back a finished profile; the fallback path hands back the grid */
+  const p = (gridOrProfile && gridOrProfile.cols) ? gridOrProfile : profileGrid(gridOrProfile, name, sheet);
   const box = $('anProfile');
   box.innerHTML = profileHtml(p);
   box.hidden = false;
@@ -4297,18 +4078,6 @@ function anGenericClear() {
 }
 
 /* the workbook sheet that looks most like a cutting table */
-function pickSheet(wb) {
-  let best = null;
-  wb.SheetNames.forEach(name => {
-    const grid = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, blankrows: false, defval: '' });
-    if (!grid || grid.length < 2) return;
-    const hi = headRow(grid);
-    const score = headScore(grid[hi]) * 1000 + grid.length + (/daily|cutting/i.test(name) ? 500 : 0);
-    if (!best || score > best.score) best = { name: name, grid: grid, score: score };
-  });
-  return best;
-}
-
 function anPickerOpen() {
   const p = AN.pending;
   if (!p) return;
@@ -4368,28 +4137,97 @@ function overviewNote(name, sheet, out) {
 }
 
 /* read a workbook the user picked and make it the source of both views */
+/* ---------- the reader, off the main thread ----------
+   Parsing a workbook is the one step that scales with the file: a big sheet
+   or one formatted down to row 1,048,576 used to block the page until Chrome
+   offered to kill it. The work now happens in sheet-worker.js; the page only
+   shows progress and then applies the rows. */
+let SHEET_WORKER = null, SHEET_JOB = 0;
+
+function sheetWorker() {
+  if (SHEET_WORKER !== null) return SHEET_WORKER;
+  try { SHEET_WORKER = new Worker('sheet-worker.js'); } catch (e) { SHEET_WORKER = false; }
+  return SHEET_WORKER;
+}
+
+/* the progress bar the reader drives, bottom centre, above the toast */
+function sheetBusy(on, pct, stage) {
+  let el = $('sheetBusy');
+  if (!on) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sheetBusy';
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;'
+      + 'min-width:min(300px,86vw);max-width:min(420px,92vw);background:var(--panel);border:1px solid var(--line);'
+      + 'border-radius:calc(12px * var(--rk));padding:12px 14px;box-shadow:0 16px 44px var(--sh-soft);'
+      + 'font:12.5px/1.45 Inter,system-ui,sans-serif;color:var(--tx)';
+    el.innerHTML = '<div id="sbT" style="margin-bottom:9px;font-weight:600"></div>'
+      + '<div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden">'
+      + '<i id="sbB" style="display:block;height:100%;width:4%;background:linear-gradient(90deg,var(--ac2),var(--ac3));transition:width .18s ease"></i></div>';
+    document.body.appendChild(el);
+  }
+  const t = document.getElementById('sbT'), b = document.getElementById('sbB');
+  if (t && stage) t.textContent = stage;
+  if (b && pct) b.style.width = Math.max(4, Math.min(100, pct)) + '%';
+}
+
+function readSheetInWorker(f) {
+  const w = sheetWorker();
+  if (!w) return Promise.resolve(null);
+  const id = ++SHEET_JOB;
+  return new Promise((resolve, reject) => {
+    const clean = () => { w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr); };
+    const onMsg = ev => {
+      const m = ev.data || {};
+      if (m.id !== id) return;
+      if (m.type === 'progress') { sheetBusy(true, m.pct, m.stage); return; }
+      clean();
+      if (m.type === 'error') reject(new Error(m.message || 'Could not read that file'));
+      else resolve(m);
+    };
+    const onErr = () => { clean(); reject(new Error('worker')); };
+    w.addEventListener('message', onMsg);
+    w.addEventListener('error', onErr);
+    f.arrayBuffer().then(buf => w.postMessage({ type: 'read', id: id, name: f.name, buffer: buf }, [buf]), reject);
+  });
+}
+
+/* the same reading on the main thread, for a browser with no worker */
+async function readSheetHere(f) {
+  if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+  const buf = await f.arrayBuffer();
+  /* raw cells: a date arrives as its Excel day number, so no timezone can shift it */
+  const wb = XLSX.read(buf, { type: 'array', dense: true });
+  return readWorkbook(wb, f.name, (pct, stage) => sheetBusy(true, pct, stage));
+}
+
+/* read a workbook the user picked and make it the source of both views */
 async function importSheet(f, from) {
   if (!canDo('upload')) { toast('This account can see the analysis, filter it and print it, but it cannot add a sheet.', true); return; }
   try {
-    if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
-    const buf = await f.arrayBuffer();
-    /* raw cells: a date arrives as its Excel day number, so no timezone can shift it */
-    const wb = XLSX.read(buf, { type: 'array' });
-    const best = pickSheet(wb);
-    if (!best) throw new Error('That file has no table I can read');
-    if (cuttingHeaderCount(best.grid, headRow(best.grid)) < 6) { anGenericShow(best.grid, f.name, best.name); return; }
+    sheetBusy(true, 5, 'Reading ' + f.name);
+    let res = null;
+    try { res = await readSheetInWorker(f); }
+    catch (e) { if (e && e.message === 'worker') res = null; else throw e; }
+    if (!res) res = await readSheetHere(f);
+    sheetBusy(false);
+    if (res.kind === 'profile') { anGenericShow(res.profile, f.name, res.sheet); return; }
+    const out = res.out;
+    if (!out || !out.rows.length) throw new Error('No data rows found in "' + res.sheet + '"');
     anGenericClear();
-    const out = rowsFromGrid(best.grid);
-    if (!out.rows.length) throw new Error('No data rows found in "' + best.name + '"');
     setOverviewRows(out.rows);
-    overviewNote(f.name, best.name, out);
-    anSrcApplyRows(out, { name: f.name, sheet: best.name });
+    overviewNote(f.name, res.sheet, out);
+    anSrcApplyRows(out, { name: f.name, sheet: res.sheet });
     if (!out.days.length) {
       /* no usable date column: ask which one it is, in the analysis view where the answer is used */
-      AN.pending = { grid: best.grid, name: f.name, sheet: best.name };
-      anPickerOpen();
-      anShow('analytics');
-      toast('Loaded ' + out.rows.length + ' rows from ' + f.name + ' — pick the date column');
+      if (res.grid && res.grid.length) {
+        AN.pending = { grid: res.grid, name: f.name, sheet: res.sheet };
+        anPickerOpen();
+        anShow('analytics');
+        toast('Loaded ' + out.rows.length + ' rows from ' + f.name + ' — pick the date column');
+        return;
+      }
+      toast('Loaded ' + out.rows.length + ' rows from ' + f.name + ', but no column reads as a date');
       return;
     }
     AN.pending = null;
@@ -4397,6 +4235,7 @@ async function importSheet(f, from) {
     if (from === 'analytics') anShow('analytics');
     toast('Loaded ' + out.rows.length + ' rows · ' + out.days.length + ' cutting day' + (out.days.length === 1 ? '' : 's') + ' from ' + f.name);
   } catch (err) {
+    sheetBusy(false);
     toast(err && err.message ? err.message : 'Could not read that file', true);
   }
 }
