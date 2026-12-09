@@ -1934,8 +1934,12 @@ let appStarted = false;
 function startApp() {
   if (appStarted) return;
   appStarted = true;
-  boot();
-  anInit();
+  /* a sheet he imported before comes back before the live day is read, so the
+     live numbers never flash over his own and the analysis opens on his data */
+  restoreSavedImport().catch(() => false).then(has => {
+    boot(has).catch(() => {});
+    anInit();
+  });
 }
 
 /* ================= profile photos ================= */
@@ -2451,7 +2455,11 @@ async function bootAuth() {
       const r = await apiJson('/api/auth/me');
       MAIL_OK = !!r.mail;
       AUTH.user = r.user; gateHide(); applyUser(); startApp(); idleStart(); return;
-    } catch (e) { saveToken(null); }
+    } catch (e) {
+      /* only the API saying the session is gone ends it: a 500, a cold start or
+         a dropped connection used to sign him out on the way back from the report */
+      if (e && e.status === 401) saveToken(null);
+    }
   }
   try {
     const st = await apiJson('/api/auth/state');
@@ -2897,14 +2905,16 @@ function render() {
 }
 
 /* ================= wire up ================= */
-async function boot() {
-  try {
-    await loadDay();
-  } catch (err) {
-    showLoadError(err);
-    return;
+async function boot(hasImport) {
+  if (!hasImport) {
+    try {
+      await loadDay();
+    } catch (err) {
+      showLoadError(err);
+      return;
+    }
+    build();
   }
-  build();
   const dates = [...new Set(ENTRIES.map(e => e.date))].sort();
   const d = dates[dates.length - 1] || '';
   if (d) {
@@ -4045,6 +4055,10 @@ function anSrcApplyRows(out, meta) {
     matched: out.matched, missing: out.missing, positional: out.positional,
     noDate: out.rows.filter(r => !r[DATE]).length
   };
+  /* the sheet stays on this device until he imports another one */
+  IMPORT_ACTIVE = true;
+  saveImport({ name: AN.meta.name, sheet: AN.meta.sheet, rows: out.rows, days: AN.meta.days,
+    matched: AN.meta.matched, missing: AN.meta.missing, positional: AN.meta.positional, savedAt: Date.now() });
   AN.gen++;
   AN.rows = out.rows.map(anEntry);
   AN.days = out.days.slice();
@@ -4207,6 +4221,54 @@ function anPickerApply() {
   toast('Dates read from "' + (out.labels[k] || 'column ' + (k + 1)) + '" · ' + out.days.length + ' cutting day' + (out.days.length === 1 ? '' : 's'));
 }
 
+/* ---------- the imported sheet, kept until a new one replaces it ----------
+   A sheet he picks is read in the page, so nothing about it reaches the server.
+   It is kept in this browser's IndexedDB (localStorage stops at a few MB and a
+   real cutting sheet is bigger), which holds it across a refresh and a new tab
+   on this device. Back to live data forgets it. */
+const IMP_DB = 'dd-import', IMP_STORE = 'sheet', IMP_KEY = 'current';
+let IMPORT_ACTIVE = false;
+function impDb() {
+  return new Promise((res, rej) => {
+    let r;
+    try { r = indexedDB.open(IMP_DB, 1); } catch (e) { rej(e); return; }
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains(IMP_STORE)) db.createObjectStore(IMP_STORE);
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function impRun(mode, fn) {
+  return impDb().then(db => new Promise((res, rej) => {
+    let t, req;
+    try {
+      t = db.transaction(IMP_STORE, mode);
+      req = fn(t.objectStore(IMP_STORE));
+    } catch (e) { try { db.close(); } catch (_) {} rej(e); return; }
+    t.oncomplete = () => { const v = req && req.result; try { db.close(); } catch (_) {} res(v); };
+    t.onerror = () => { try { db.close(); } catch (_) {} rej(t.error); };
+    t.onabort = () => { try { db.close(); } catch (_) {} rej(t.error); };
+  }));
+}
+const saveImport = rec => impRun('readwrite', s => s.put(rec, IMP_KEY)).catch(() => {});
+const readImport = () => impRun('readonly', s => s.get(IMP_KEY)).catch(() => null);
+const clearImport = () => impRun('readwrite', s => s.delete(IMP_KEY)).catch(() => {});
+
+async function restoreSavedImport() {
+  const rec = await readImport();
+  if (!rec || !Array.isArray(rec.rows) || !rec.rows.length) { IMPORT_ACTIVE = false; return false; }
+  const out = { rows: rec.rows, days: rec.days || [], matched: rec.matched || 0,
+    missing: rec.missing || [], positional: !!rec.positional };
+  IMPORT_ACTIVE = true;
+  setOverviewRows(out.rows);
+  overviewNote(rec.name || 'your sheet', rec.sheet || '', out);
+  anSrcApplyRows(out, { name: rec.name || 'your sheet', sheet: rec.sheet || '' });
+  anSrcRender();
+  return true;
+}
+
 /* the same rows feed the table on the overview */
 function setOverviewRows(rows) {
   RAW = rows;
@@ -4332,6 +4394,8 @@ async function importSheet(f, from) {
 /* back to the cutting API */
 async function backToLive() {
   anGenericClear();
+  IMPORT_ACTIVE = false;
+  clearImport();
   AN.src = 'live'; AN.meta = null; AN.pending = null;
   AN.gen++;
   AN.rows = []; AN.days = []; AN.cache = {}; AN.ready = false; AN.err = null; AN.built = false;

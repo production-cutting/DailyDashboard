@@ -857,13 +857,14 @@
     }
   };
 
-  function tf(key, a, b, c, d) {
+  function tf(key) {
     var pack = TPL[lang] || TPL.en;
     var s2 = pack[key] != null ? pack[key] : (TPL.en[key] != null ? TPL.en[key] : key);
-    return s2.replace(/\{0\}/g, a == null ? '' : a)
-             .replace(/\{1\}/g, b == null ? '' : b)
-             .replace(/\{2\}/g, c == null ? '' : c)
-             .replace(/\{3\}/g, d == null ? '' : d);
+    var args = [].slice.call(arguments, 1);
+    return s2.replace(/\{(\d+)\}/g, function (m, i) {
+      var v = args[Number(i)];
+      return v == null ? '' : v;
+    });
   }
 
   var lang = 'en', obs = null, busy = false, pending = 0;
@@ -954,5 +955,182 @@
 
   Object.assign(D.ar, {"Sample cutting analysis report, 17 Nov 2026 · Cutting Production": "تقرير تحليل قص تجريبي، 17 نوفمبر 2026 · إنتاج القص", "Sample data · 17 Nov 2026 · generated 9 Dec 2026": "بيانات تجريبية · 17 نوفمبر 2026 · اتعمل في 9 ديسمبر 2026", "What the cutting floor produced on a sample day, Tuesday 17 November 2026": "اللي طلع من قسم القص في يوم تجريبي، الثلاثاء 17 نوفمبر 2026", "Sample cutting analysis": "تحليل قص تجريبي", "A written reading of one day of cutting data: how much was cut, for which projects and orders, in what size mix, and where it went next. The figures are invented for this demonstration.": "قراءة مكتوبة ليوم قص واحد: اتقص كام، وأنهي مشاريع وأوردرات، وتوزيع المقاسات إيه، وراح فين بعد كده. الأرقام هنا متألفة للعرض ده.", "17 Nov 2026": "17 نوفمبر 2026", "Shift 1": "وردية 1", "sample data": "بيانات تجريبية", "27 layings": "27 فرشة", "Cutting date": "تاريخ القص", "Shift": "الوردية", "Recorded by": "اللي سجّله", "Entries": "القيود", "10,342 pieces were cut in 27 layings across 9 projects and 12 batches. The day is concentrated: the three largest projects are 55.2% of the volume, and NOVA-BLACK alone is 26.1%.": "اتقص 10,342 قطعة في 27 فرشة على 9 مشاريع و12 دفعة. اليوم مركّز: أكبر 3 مشاريع بيمثلوا 55.2% من الكمية، وNOVA-BLACK لوحده 26.1%.", "Sewing and printing were loaded almost equally (43.1% and 40.2% of pieces); embroidery took 16.7% in small entries. The size mix leans large: 52.7% of pieces are 2XL and above.": "الخياطة والطباعة اتشالوا تقريباً بالتساوي (43.1% و40.2% من القطع)؛ التطريز خد 16.7% في قيود صغيرة. توزيع المقاسات مايل للكبير: 52.7% من القطع 2XL وأكبر.", "The record itself is thin: one cutting day in the database, no status and no garment type on any row. The size breakdown, by contrast, is complete on all 27 entries.": "السجل نفسه ناقص: يوم قص واحد في قاعدة البيانات، ومفيش حالة ولا نوع قطعة في أي صف. لكن توزيع المقاسات كامل في الـ27 قيد.", "Sewing and printing take almost the same volume, so the two lines were loaded evenly. Embroidery carries a smaller share in fewer, smaller entries.": "الخياطة والطباعة شبه نفس الكمية، فالخطين اتشالوا بالتساوي. التطريز شايل نسبة أصغر في قيود أقل وأصغر.", "Nine projects ran on nine POs. Three of them account for 55.2% of the day, and NOVA-BLACK was cut as three identical layings of 900 pieces.": "9 مشاريع على 9 أوردرات. تلاتة منهم بيمثلوا 55.2% من اليوم، وNOVA-BLACK اتقص في 3 فرشات متطابقة بـ900 قطعة.", "The day leans to the large end: 52.7% of pieces are 2XL and above, against 46.8% in S to L and 0.5% in XS.": "اليوم مايل للمقاسات الكبيرة: 52.7% من القطع 2XL وأكبر، مقابل 46.8% من S لـL و0.5% في XS.", "2XL and above: 5,448 pcs (52.7%). S to L: 4,844 pcs (46.8%). XS: 50 pcs (0.5%). 6XL, 12-13 and 13-14 carry the same 141 pieces each, because the same size range was laid for several orders. 2XL is the tallest column of the day, with 3,192 pieces.": "2XL وأكبر: 5,448 قطعة (52.7%). من S لـL: 4,844 قطعة (46.8%). XS: 50 قطعة (0.5%). 6XL و12-13 و13-14 كل واحد فيهم نفس الـ141 قطعة، لأن نفس نطاق المقاسات اتفرد لكذا أوردر. 2XL هو أعلى عمود في اليوم، بـ3,192 قطعة.", "Laying sizes fall into two groups: a standard 200-piece laying repeated across the ATLAS range, and single large layings of 600 to 950 pieces.": "مقاسات الفرشة بتتقسم لمجموعتين: فرشة قياسية 200 قطعة متكررة على مقاسات ATLAS، وفرشات كبيرة منفردة من 600 لـ950 قطعة.", "12 of the 27 layings are exactly 200 pieces (23.2% of the volume) and 3 are exactly 900 (26.1%). The 7 layings above 600 pieces carry 53.7% of the day between them.": "12 فرشة من الـ27 بالظبط 200 قطعة (23.2% من الكمية) و3 بالظبط 900 (26.1%). الـ7 فرشات اللي فوق 600 قطعة شايلين 53.7% من اليوم.", "Output is concentrated.": "الإنتاج مركّز.", "NOVA-BLACK (2,700 pcs), MERIDIAN-RED (1,650 pcs) and ATLAS-NAVY (1,360 pcs) make up 55.2% of the day. A delay on any one of them moves the whole day's number.": "NOVA-BLACK (2,700 قطعة) وMERIDIAN-RED (1,650 قطعة) وATLAS-NAVY (1,360 قطعة) بيمثلوا 55.2% من اليوم. أي تأخير في واحد منهم بيحرّك رقم اليوم كله.", "Two cutting patterns in one shift.": "نمطين قص في وردية واحدة.", "12 layings of exactly 200 pieces (23.2% of the volume) look like a settled, repeated lay. 3 single lays of 900 pieces (26.1%) are heavy lays that each carry a whole order line.": "12 فرشة بالظبط 200 قطعة (23.2% من الكمية) شكلها فرشة ثابتة متكررة. و3 فرشات منفردة بـ900 قطعة (26.1%) فرشات تقيلة كل واحدة شايلة أوردر كامل.", "The size curve leans large.": "توزيع المقاسات مايل للكبير.", "2XL and above is 52.7% of the pieces, and 6XL, 12-13 and 13-14 alone are 423 pieces (4.1%). Core sizes S to L are 46.8%.": "2XL وأكبر بيمثلوا 52.7% من القطع، و6XL و12-13 و13-14 لوحدهم 423 قطعة (4.1%). المقاسات الأساسية من S لـL بتمثل 46.8%.", "Downstream is balanced in volume, not in effort.": "المراحل اللي بعد القص متوازنة في الكمية، مش في المجهود.", "Sewing got 4,460 pcs in 16 entries, printing 4,160 pcs in 6, embroidery 1,722 pcs in 5. Printing entries are the largest on average (693 pcs each) and sewing the smallest (279).": "الخياطة خدت 4,460 قطعة في 16 قيد، والطباعة 4,160 قطعة في 6، والتطريز 1,722 قطعة في 5. قيود الطباعة هي الأكبر في المتوسط (693 قطعة للقيد) والخياطة الأصغر (279).", "One small order stands apart.": "فيه أوردر صغير مختلف عن الباقي.", "KESTREL-GREEN (PO 5502) is 72 pieces in two layings of 24 and 48, 0.7% of the day. Small enough to be a sample or a top-up, and it still carries a full set-up.": "KESTREL-GREEN (PO 5502) عبارة عن 72 قطعة في فرشتين 24 و48، يعني 0.7% من اليوم. صغير لدرجة إنه يكون سامبل أو تكملة، وبرضه واخد تجهيز كامل.", "The sample comes from a single shift.": "العينة كلها من وردية واحدة.", "Shift 1 recorded every laying, and no name is attached to the record here. Nothing compares shifts or people, so the data cannot say which shift cuts faster.": "وردية 1 سجّلت كل فرشة، ومفيش اسم مربوط بالسجل هنا. مفيش هنا مقارنة بين ورديات أو أشخاص، فالبيانات مش هتقدر تقول أنهي وردية أسرع.", "Status is empty on all 27 rows.": "الحالة فاضية في كل الـ27 صف.", "Nothing records whether an entry has actually gone to sewing, printing or embroidery, so the dashboard can show where a laying was sent but not whether it arrived or finished.": "مفيش حاجة بتسجل إذا كان القيد راح فعلاً للخياطة أو الطباعة أو التطريز، فالموقع يقدر يوضح الفرشة راحت فين بس مش وصلت ولا خلصت.", "Garment type is empty on all 27 rows.": "نوع القطعة فاضي في كل الـ27 صف.", "Trousers, t-shirts and the rest cannot be separated in the analysis without it.": "من غير كده مش ممكن نفصل البناطلون والتيشرتات والباقي في التحليل.", "The database holds one cutting day.": "قاعدة البيانات فيها يوم قص واحد.", "The sample workbook behind this page holds 318 rows; only 17 Nov 2026 is used, so there is no trend, no daily average and no week-on-week comparison yet. A full history is the single change that would turn this report into a trend report.": "ملف الإكسل التجريبي اللي ورا الصفحة دي فيه 318 صف؛ المستخدم بس 17 نوفمبر 2026، فمفيش ترند ولا متوسط يومي ولا مقارنة أسبوع بأسبوع. تحميل التاريخ كله هو التغيير الوحيد اللي هيحوّل التقرير ده لتقرير ترند.", "Sizes are complete.": "المقاسات كاملة.", "Every one of the 27 entries carries a size breakdown, and the breakdowns add up to the entry quantity (10,342 pcs in total), so the size analysis can be trusted.": "كل الـ27 قيد فيهم توزيع مقاسات، والتوزيعات بتجمع لنفس كمية القيد (10,342 قطعة بالإجمالي)، فتحليل المقاسات موثوق.", "Worth checking on the floor:": "يستاهل مراجعة على الأرض:", "whether the three identical 900-piece layings for NOVA-BLACK could have been laid as fewer, longer lays. Marker and fabric savings there would be the biggest single lever on this day's numbers.": "لو التلات فرشات المتطابقة بـ900 قطعة لـNOVA-BLACK كان ممكن يتفردوا في فرشات أقل وأطول. التوفير في الماركر والقماش هناك هو أكبر رافعة في أرقام اليوم.", "All 27 layings behind the figures above, largest first. The last column counts the sizes recorded on each one.": "كل الـ27 فرشة اللي ورا الأرقام دي، الأكبر الأول. العمود الأخير بيعد المقاسات المسجلة في كل فرشة.", "This page is a demonstration of the report layout. The figures come from an invented sample workbook, not from the live cutting database.": "الصفحة دي عرض لشكل التقرير. الأرقام جاية من ملف إكسل تجريبي متألف، مش من قاعدة بيانات القص الحية.", "Source.": "المصدر.", " Sample Cutting Day.xlsx is an invented workbook (17 Nov 2026, 27 rows, 10,342 pieces), built for this demonstration. It is not the live cutting data.": " ملف Sample Cutting Day.xlsx متألف (17 نوفمبر 2026، 27 صف، 10,342 قطعة)، اتعمل للعرض ده. ومش بيانات القص الحية.", "Method.": "الطريقة.", "Every figure is an aggregate over the 27 rows of": "كل رقم هو تجميع على الـ27 صف في", "for 17 Nov 2026 and their size rows in": "ليوم 17 نوفمبر 2026 وصفوف مقاساتهم في", ", which add up to the same 10,342 pieces. Shares are of the day's total; averages are pieces per entry, one entry being one laying. Generated 9 Dec 2026 as a demonstration; it does not change when new days are imported.": "، واللي بتجمع لنفس الـ10,342 قطعة. النسب من إجمالي اليوم؛ والمتوسطات قطع لكل قيد، والقيد هو فرشة واحدة. اتعمل في 9 ديسمبر 2026 كعرض؛ ومش بيتغير لما أيام جديدة تتحمّل."});
   Object.assign(D.tr, {"Sample cutting analysis report, 17 Nov 2026 · Cutting Production": "Örnek kesim analizi raporu, 17 Kas 2026 · Kesim Üretimi", "Sample data · 17 Nov 2026 · generated 9 Dec 2026": "Örnek veri · 17 Kas 2026 · 9 Ara 2026'da oluşturuldu", "What the cutting floor produced on a sample day, Tuesday 17 November 2026": "Örnek bir günde kesim atölyesinin ürettiği, 17 Kasım 2026 Salı", "Sample cutting analysis": "Örnek kesim analizi", "A written reading of one day of cutting data: how much was cut, for which projects and orders, in what size mix, and where it went next. The figures are invented for this demonstration.": "Bir günlük kesim verisinin yazılı okuması: ne kadar kesildi, hangi projeler ve siparişler için, beden dağılımı nasıl ve sonra nereye gitti. Rakamlar bu gösterim için uydurulmuştur.", "17 Nov 2026": "17 Kas 2026", "Shift 1": "Vardiya 1", "sample data": "örnek veri", "27 layings": "27 serim", "Cutting date": "Kesim tarihi", "Shift": "Vardiya", "Recorded by": "Kaydeden", "Entries": "Kayıtlar", "10,342 pieces were cut in 27 layings across 9 projects and 12 batches. The day is concentrated: the three largest projects are 55.2% of the volume, and NOVA-BLACK alone is 26.1%.": "9 proje ve 12 partide 27 serimde 10.342 parça kesildi. Gün belirli noktalarda toplanmış: en büyük üç proje hacmin %55,2'i, NOVA-BLACK tek başına %26,1'i.", "Sewing and printing were loaded almost equally (43.1% and 40.2% of pieces); embroidery took 16.7% in small entries. The size mix leans large: 52.7% of pieces are 2XL and above.": "Dikim ve baskı neredeyse eşit yüklendi (parçaların %43,1 ve %40,2'si); nakış küçük kayıtlarda %16,7 aldı. Beden dağılımı büyük bedenlere kaymış: parçaların %52,7'i 2XL ve üzeri.", "The record itself is thin: one cutting day in the database, no status and no garment type on any row. The size breakdown, by contrast, is complete on all 27 entries.": "Kayıtın kendisi zayıf: veritabanında tek kesim günü var, hiçbir satırda durum ve giyim türü yok. Buna karşılık beden dökümü 27 kaydın tümünde tam.", "Sewing and printing take almost the same volume, so the two lines were loaded evenly. Embroidery carries a smaller share in fewer, smaller entries.": "Dikim ve baskı neredeyse aynı hacmi alıyor, bu yüzden iki hat dengeli yüklendi. Nakış daha az ve daha küçük kayıtlarda daha küçük bir pay taşıyor.", "Nine projects ran on nine POs. Three of them account for 55.2% of the day, and NOVA-BLACK was cut as three identical layings of 900 pieces.": "9 proje 9 PO üzerinde çalıştı. Bunlardan üçü günün %55,2'ini oluşturuyor ve NOVA-BLACK 900 parçalık üç aynı serim olarak kesildi.", "The day leans to the large end: 52.7% of pieces are 2XL and above, against 46.8% in S to L and 0.5% in XS.": "Gün büyük bedenlere kayıyor: parçaların %52,7'i 2XL ve üzeri, S–L arası %46,8, XS ise %0,5.", "2XL and above: 5,448 pcs (52.7%). S to L: 4,844 pcs (46.8%). XS: 50 pcs (0.5%). 6XL, 12-13 and 13-14 carry the same 141 pieces each, because the same size range was laid for several orders. 2XL is the tallest column of the day, with 3,192 pieces.": "2XL ve üzeri: 5.448 parça (%52,7). S–L: 4.844 parça (%46,8). XS: 50 parça (%0,5). 6XL, 12-13 ve 13-14'ün her biri aynı 141 parçayı taşıyor, çünkü birkaç sipariş için aynı beden aralığı serildi. 2XL günün en yüksek sütunu: 3.192 parça.", "Laying sizes fall into two groups: a standard 200-piece laying repeated across the ATLAS range, and single large layings of 600 to 950 pieces.": "Serim bedenleri iki gruba ayrılıyor: ATLAS aralığında tekrarlanan standart 200 parçalık serim ve 600 ile 950 parça arasındaki tek büyük serimler.", "12 of the 27 layings are exactly 200 pieces (23.2% of the volume) and 3 are exactly 900 (26.1%). The 7 layings above 600 pieces carry 53.7% of the day between them.": "27 serimin 12 tanesi tam olarak 200 parça (hacmin %23,2'i), 3 tanesi tam olarak 900 (%26,1). 600 parçanın üzerindeki 7 serim günün %53,7'ini taşıyor.", "Output is concentrated.": "Üretim belirli noktalarda toplanmış.", "NOVA-BLACK (2,700 pcs), MERIDIAN-RED (1,650 pcs) and ATLAS-NAVY (1,360 pcs) make up 55.2% of the day. A delay on any one of them moves the whole day's number.": "NOVA-BLACK (2.700 parça), MERIDIAN-RED (1.650 parça) ve ATLAS-NAVY (1.360 parça) günün %55,2'ini oluşturuyor. Bunlardan birindeki gecikme günün tamamının rakamını değiştirir.", "Two cutting patterns in one shift.": "Bir vardiyada iki kesim deseni.", "12 layings of exactly 200 pieces (23.2% of the volume) look like a settled, repeated lay. 3 single lays of 900 pieces (26.1%) are heavy lays that each carry a whole order line.": "Tam 200 parçalık 12 serim (hacmin %23,2'i) oturmuş, tekrarlanan bir serim gibi görünüyor. 900 parçalık 3 tek serim (%26,1) ise her biri tam bir sipariş satırını taşıyan ağır serimler.", "The size curve leans large.": "Beden dağılımı büyük bedenlere kaymış.", "2XL and above is 52.7% of the pieces, and 6XL, 12-13 and 13-14 alone are 423 pieces (4.1%). Core sizes S to L are 46.8%.": "2XL ve üzeri parçaların %52,7'i; 6XL, 12-13 ve 13-14 tek başına 423 parça (%4,1). Çekirdek bedenler S–L %46,8.", "Downstream is balanced in volume, not in effort.": "Sonraki aşamalar hacimde dengeli, emekte değil.", "Sewing got 4,460 pcs in 16 entries, printing 4,160 pcs in 6, embroidery 1,722 pcs in 5. Printing entries are the largest on average (693 pcs each) and sewing the smallest (279).": "Dikim 16 kayıtta 4.460 parça, baskı 6 kayıtta 4.160 parça, nakış 5 kayıtta 1.722 parça aldı. Ortalamada en büyük kayıtlar baskıda (kayıt başına 693 parça), en küçükleri dikimde (279).", "One small order stands apart.": "Küçük bir sipariş diğerlerinden ayrılıyor.", "KESTREL-GREEN (PO 5502) is 72 pieces in two layings of 24 and 48, 0.7% of the day. Small enough to be a sample or a top-up, and it still carries a full set-up.": "KESTREL-GREEN (PO 5502) 24 ve 48 parçalık iki serimde 72 parça, günün %0,7'i. Numune ya da tamamlama olacak kadar küçük, yine de tam bir hazırlık taşıyor.", "The sample comes from a single shift.": "Örnek tek bir vardiyadan geliyor.", "Shift 1 recorded every laying, and no name is attached to the record here. Nothing compares shifts or people, so the data cannot say which shift cuts faster.": "Her serimi Vardiya 1 kaydetti ve burada kayda bağlı bir isim yok. Vardiyaları ya da kişileri karşılaştıran bir şey yok, bu yüzden veri hangi vardiyanın daha hızlı kestiğini söyleyemiyor.", "Status is empty on all 27 rows.": "Durum 27 satırın tümünde boş.", "Nothing records whether an entry has actually gone to sewing, printing or embroidery, so the dashboard can show where a laying was sent but not whether it arrived or finished.": "Bir kaydın gerçekten dikime, baskıya veya nakışa gidip gitmediğini kaydeden bir şey yok; panel serimin nereye gönderildiğini gösterir ama varıp varmadığını ya da bittiğini gösteremez.", "Garment type is empty on all 27 rows.": "Giyim türü 27 satırın tümünde boş.", "Trousers, t-shirts and the rest cannot be separated in the analysis without it.": "Bu olmadan analizde pantolon, tişört ve geri kalanı ayrılamaz.", "The database holds one cutting day.": "Veritabanında tek bir kesim günü var.", "The sample workbook behind this page holds 318 rows; only 17 Nov 2026 is used, so there is no trend, no daily average and no week-on-week comparison yet. A full history is the single change that would turn this report into a trend report.": "Bu sayfanın arkasındaki örnek çalışma kitabında 318 satır var; yalnızca 17 Kas 2026 kullanılıyor, bu yüzden eğilim, günlük ortalama ve haftalık karşılaştırma yok. Tüm geçmişi yüklemek bu raporu eğilim raporuna çevirecek tek değişiklik.", "Sizes are complete.": "Bedenler tam.", "Every one of the 27 entries carries a size breakdown, and the breakdowns add up to the entry quantity (10,342 pcs in total), so the size analysis can be trusted.": "27 kaydın her biri bir beden dökümü taşıyor ve dökümler kayıt miktarına eşitleniyor (toplam 10.342 parça), bu yüzden beden analizine güvenilebilir.", "Worth checking on the floor:": "Sahada kontrol edilmeli:", "whether the three identical 900-piece layings for NOVA-BLACK could have been laid as fewer, longer lays. Marker and fabric savings there would be the biggest single lever on this day's numbers.": "NOVA-BLACK için 900 parçalık üç aynı serimin daha az ve daha uzun serim olarak serilip serilemeyeceği. Oradaki marker ve kumaş tasarrufu bu günün rakamlarındaki en büyük tek kaldıraç olurdu.", "All 27 layings behind the figures above, largest first. The last column counts the sizes recorded on each one.": "Yukarıdaki rakamların arkasındaki 27 serimin tümü, en büyük önce. Son sütun her birinde kayıtlı bedenleri sayar.", "This page is a demonstration of the report layout. The figures come from an invented sample workbook, not from the live cutting database.": "Bu sayfa rapor düzeninin bir gösterimidir. Rakamlar canlı kesim veritabanından değil, uydurulmuş bir örnek çalışma kitabından geliyor.", "Source.": "Kaynak.", " Sample Cutting Day.xlsx is an invented workbook (17 Nov 2026, 27 rows, 10,342 pieces), built for this demonstration. It is not the live cutting data.": " Sample Cutting Day.xlsx uydurma bir çalışma kitabıdır (17 Kas 2026, 27 satır, 10.342 parça) ve bu gösterim için oluşturuldu. Canlı kesim verisi değildir.", "Method.": "Yöntem.", "Every figure is an aggregate over the 27 rows of": "Her rakam şu tablonun 27 satırı üzerinde bir toplamdır:", "for 17 Nov 2026 and their size rows in": "17 Kas 2026 için ve beden satırları şurada:", ", which add up to the same 10,342 pieces. Shares are of the day's total; averages are pieces per entry, one entry being one laying. Generated 9 Dec 2026 as a demonstration; it does not change when new days are imported.": ", ve bunlar aynı 10.342 parçaya ulaşır. Paylar günün toplamına göredir; ortalamalar kayıt başına parçadır, bir kayıt bir serimdir. 9 Ara 2026'da gösterim olarak oluşturuldu; yeni günler yüklendiğinde değişmez."});
+  /* ---- the written report: labels and the sentences it computes ---- */
+  Object.assign(D.ar, {
+    'Day': 'اليوم', 'All days': 'كل الأيام', 'Filters': 'الفلاتر', 'Clear filters': 'مسح الفلاتر',
+    'projects': 'مشاريع', 'batches': 'دفعات', 'destinations': 'وجهات', 'Garment type': 'نوع القطعة', 'PO': 'PO'
+  });
+  Object.assign(D.tr, {
+    'Day': 'Gün', 'All days': 'Tüm günler', 'Filters': 'Filtreler', 'Clear filters': 'Filtreleri temizle',
+    'projects': 'proje', 'batches': 'parti', 'destinations': 'varış noktası', 'Garment type': 'Giyim türü', 'PO': 'PO'
+  });
+  Object.assign(TPL.en, {
+    'rep.title1': 'What the cutting floor produced on {0}',
+    'rep.titleN': 'What the cutting floor produced across {0} cutting days',
+    'rep.doctitle': 'Cutting analysis report, {0} · Cutting Production',
+    'rep.sub1': 'A written reading of one cutting day: how much was cut, for which projects and orders, in what size mix, and where it went next.',
+    'rep.subN': 'A written reading of {0} cutting days, {1} to {2}: how much was cut, for which projects and orders, in what size mix, and where it went next.',
+    'rep.generated': 'generated {0}',
+    'rep.loading': 'Reading the cutting data…',
+    'rep.offline': 'The dashboard API could not be reached, so the report has no numbers to show. Your session is still open.',
+    'rep.retry': 'Try again',
+    'rep.err': 'The report could not read the cutting data. {0}',
+    'rep.nofilter': 'No filters — every cutting day loaded',
+    'rep.sum.vol': '{0} pieces were cut in {1} layings across {2} projects and {3} batches.',
+    'rep.sum.top': 'The {0} largest projects are {1} of the volume, and {2} alone is {3}.',
+    'rep.sum.size': 'Large sizes (2XL and above) are {0} of the pieces; core sizes S to XL are {1}.',
+    'rep.sum.record': 'The record itself: {0} of {1} rows carry a status, {2} carry a garment type, and {3} carry a size breakdown that adds up.',
+    'rep.lead.dest': 'The biggest destination is {0} with {1} pcs ({2}); the smallest is {3} with {4} ({5}).',
+    'rep.lead.destOne': 'Every laying went to {0}: {1} pcs ({2}).',
+    'rep.lead.proj': '{0} projects ran on {1} POs. The three largest account for {2} of the volume.',
+    'rep.lead.projFew': '{0} projects ran on {1} POs.',
+    'rep.lead.size': 'The volume leans to the {0} sizes: {1} of pieces are 2XL and above, against {2} in S to XL.',
+    'rep.lead.lay': 'The most common laying is {0} pieces ({1} layings, {2} of the volume); the largest single laying is {3}.',
+    'rep.cap.size': '2XL and above: {0} pcs ({1}). S to XL: {2} pcs ({3}). XS and below: {4} pcs ({5}). Tallest column: {6} with {7} pieces.',
+    'rep.cap.lay': '{0} of the {1} layings are exactly {2} pieces ({3} of the volume). The {4} layings of 600 pieces or more carry {5} of the total.',
+    'rep.lean.large': 'large', 'rep.lean.core': 'middle', 'rep.lean.small': 'small',
+    'rep.f.concT': 'Output is concentrated.',
+    'rep.f.concB': '{0} ({1} pcs), {2} ({3} pcs) and {4} ({5} pcs) make up {6} of the total. A delay on any one of them moves the whole number.',
+    'rep.f.layT': 'Two cutting patterns in one day.',
+    'rep.f.layB': '{0} layings of exactly {1} pieces carry {2} of the volume, and {3} layings of 600 pieces or more carry {4}.',
+    'rep.f.sizeT': 'The size curve leans {0}.',
+    'rep.f.sizeB': '2XL and above is {0} of the pieces; 6XL and above alone is {1} ({2} pcs). Core sizes S to XL are {3}.',
+    'rep.f.destT': 'Downstream is balanced in volume, not in effort.',
+    'rep.f.smallT': 'One small order stands apart.',
+    'rep.f.smallB': '{0} (PO {1}) is {2} pieces, {3} of the total, in {4} layings.',
+    'rep.f.dayT': 'One cutting day in the record.',
+    'rep.f.dayB': '{0} recorded every laying, and no other day is in scope. Nothing here compares days, so it cannot say whether this one was above or below normal.',
+    'rep.q.statusT': 'Status',
+    'rep.q.status': 'It is empty on {0} of {1} rows, so nothing records whether an entry has actually gone to sewing, printing or embroidery.',
+    'rep.q.statusSome': 'It is filled on {0} of {1} rows.',
+    'rep.q.typeT': 'Garment type',
+    'rep.q.type': 'It is empty on {0} of {1} rows, so trousers, t-shirts and the rest cannot be separated in the analysis.',
+    'rep.q.typeSome': 'It is filled on {0} of {1} rows.',
+    'rep.q.daysT': 'Cutting days',
+    'rep.q.days': 'The database holds {0} cutting days, so a trend and a daily average are possible.',
+    'rep.q.days1': 'The database holds one cutting day. There is no trend, no daily average and no week-on-week comparison yet.',
+    'rep.q.sizesT': 'Sizes',
+    'rep.q.sizes': 'Every one of the {0} entries carries a size breakdown, and the breakdowns add up to the entry quantity ({1} pcs), so the size analysis can be trusted.',
+    'rep.q.sizesSome': '{0} of the {1} entries have a size breakdown that is missing or does not add up, so the size analysis covers the rest only.',
+    'rep.note': 'Worth checking on the floor: {0}',
+    'rep.note.repeat': '{0} was cut as {1} layings of the same {2} pieces. Marker and fabric savings there would be the biggest single lever in these numbers.',
+    'rep.entriesAll': 'All {0} layings behind the figures above, largest first. The last column counts the sizes recorded on each one.',
+    'rep.entriesCap': 'The {0} largest of {1} layings behind the figures above. The last column counts the sizes recorded on each one.',
+    'rep.src.body': 'This page is computed when it opens: every figure comes from the cutting database through the API, for the day and the filters shown above. Nothing on the page is fixed text.',
+    'rep.src.live': 'Daily Cutting.xlsx, read live from the Neon cutting database through the API.',
+    'rep.src.method': 'Every figure is an aggregate over the {1} entries in scope ({0} pcs) and their size rows, which add up to the same total. Shares are of the total in scope; averages are pieces per entry, one entry being one laying. Generated {3}.'
+  });
+  Object.assign(TPL.ar, {
+    'rep.title1': 'اللي طلع من قسم القص في {0}',
+    'rep.titleN': 'اللي طلع من قسم القص على مدى {0} يوم قص',
+    'rep.doctitle': 'تقرير تحليل القص، {0} · إنتاج القص',
+    'rep.sub1': 'قراءة مكتوبة ليوم قص واحد: اتقص كام، وأنهي مشاريع وأوردرات، وتوزيع المقاسات، وراح فين بعد كده.',
+    'rep.subN': 'قراءة مكتوبة لـ{0} يوم قص، من {1} لـ{2}: اتقص كام، وأنهي مشاريع وأوردرات، وتوزيع المقاسات، وراح فين بعد كده.',
+    'rep.generated': 'اتعمل في {0}',
+    'rep.loading': 'بيقرأ بيانات القص…',
+    'rep.offline': 'مش قادرين نوصل لـAPI الموقع، فالتقرير مش عنده أرقام يعرضها. جلستك لسه مفتوحة.',
+    'rep.retry': 'جرّب تاني',
+    'rep.err': 'التقرير مش قادر يقرأ بيانات القص. {0}',
+    'rep.nofilter': 'مفيش فلاتر — كل أيام القص محمّلة',
+    'rep.sum.vol': 'اتقص {0} قطعة في {1} فرشة على {2} مشروع و{3} دفعة.',
+    'rep.sum.top': 'أكبر {0} مشاريع بيمثلوا {1} من الكمية، و{2} لوحده {3}.',
+    'rep.sum.size': 'المقاسات الكبيرة (2XL وأكبر) بتمثل {0} من القطع؛ والمقاسات الأساسية من S لـXL بتمثل {1}.',
+    'rep.sum.record': 'السجل نفسه: {0} من {1} صف فيهم حالة، و{2} فيهم نوع قطعة، و{3} فيهم توزيع مقاسات بيجمع صح.',
+    'rep.lead.dest': 'أكبر وجهة هي {0} بـ{1} قطعة ({2})؛ وأصغرها {3} بـ{4} ({5}).',
+    'rep.lead.destOne': 'كل الفرشات راحت لـ{0}: {1} قطعة ({2}).',
+    'rep.lead.proj': '{0} مشروع على {1} أوردر. أكبر تلاتة بيمثلوا {2} من الكمية.',
+    'rep.lead.projFew': '{0} مشروع على {1} أوردر.',
+    'rep.lead.size': 'الكمية مايلة للمقاسات الـ{0}: {1} من القطع 2XL وأكبر، مقابل {2} من S لـXL.',
+    'rep.lead.lay': 'أكثر فرشة متكررة هي {0} قطعة ({1} فرشة، {2} من الكمية)؛ وأكبر فرشة واحدة {3} قطعة.',
+    'rep.cap.size': '2XL وأكبر: {0} قطعة ({1}). من S لـXL: {2} قطعة ({3}). XS وأصغر: {4} قطعة ({5}). أعلى عمود: {6} بـ{7} قطعة.',
+    'rep.cap.lay': '{0} من {1} فرشة بالظبط {2} قطعة ({3} من الكمية). الـ{4} فرشات اللي 600 قطعة أو أكتر شايلين {5} من الإجمالي.',
+    'rep.lean.large': 'كبيرة', 'rep.lean.core': 'متوسطة', 'rep.lean.small': 'صغيرة',
+    'rep.f.concT': 'الإنتاج مركّز.',
+    'rep.f.concB': '{0} ({1} قطعة) و{2} ({3} قطعة) و{4} ({5} قطعة) بيمثلوا {6} من الإجمالي. أي تأخير في واحد منهم بيحرّك الرقم كله.',
+    'rep.f.layT': 'نمطين قص في نفس اليوم.',
+    'rep.f.layB': '{0} فرشة بالظبط {1} قطعة شايلين {2} من الكمية، و{3} فرشات بـ600 قطعة أو أكتر شايلين {4}.',
+    'rep.f.sizeT': 'توزيع المقاسات مايل للـ{0}.',
+    'rep.f.sizeB': '2XL وأكبر بيمثلوا {0} من القطع؛ و6XL وأكبر لوحدهم {1} ({2} قطعة). المقاسات الأساسية من S لـXL بتمثل {3}.',
+    'rep.f.destT': 'المراحل اللي بعد القص متوازنة في الكمية، مش في المجهود.',
+    'rep.f.smallT': 'فيه أوردر صغير مختلف عن الباقي.',
+    'rep.f.smallB': '{0} (PO {1}) عبارة عن {2} قطعة، يعني {3} من الإجمالي، في {4} فرشة.',
+    'rep.f.dayT': 'يوم قص واحد في السجل.',
+    'rep.f.dayB': '{0} سجّل كل فرشة، ومفيش يوم تاني في النطاق. مفيش هنا مقارنة بين أيام، فمش ممكن نقول اليوم ده أعلى ولا أقل من الطبيعي.',
+    'rep.q.statusT': 'الحالة',
+    'rep.q.status': 'فاضية في {0} من {1} صف، يعني مفيش حاجة بتسجل إذا كان القيد راح فعلاً للخياطة أو الطباعة أو التطريز.',
+    'rep.q.statusSome': 'متسجلة في {0} من {1} صف.',
+    'rep.q.typeT': 'نوع القطعة',
+    'rep.q.type': 'فاضي في {0} من {1} صف، فمش ممكن نفصل البناطلون والتيشرتات والباقي في التحليل.',
+    'rep.q.typeSome': 'متسجل في {0} من {1} صف.',
+    'rep.q.daysT': 'أيام القص',
+    'rep.q.days': 'قاعدة البيانات فيها {0} يوم قص، فممكن نطلع ترند ومتوسط يومي.',
+    'rep.q.days1': 'قاعدة البيانات فيها يوم قص واحد. مفيش ترند ولا متوسط يومي ولا مقارنة أسبوع بأسبوع لسه.',
+    'rep.q.sizesT': 'المقاسات',
+    'rep.q.sizes': 'كل الـ{0} قيد فيهم توزيع مقاسات، والتوزيعات بتجمع لنفس كمية القيد ({1} قطعة)، فتحليل المقاسات موثوق.',
+    'rep.q.sizesSome': '{0} من {1} قيد توزيع مقاساتهم ناقص أو مش بيجمع، فتحليل المقاسات بيغطي الباقي بس.',
+    'rep.note': 'يستاهل مراجعة على الأرض: {0}',
+    'rep.note.repeat': '{0} اتقص في {1} فرشة بنفس {2} قطعة. التوفير في الماركر والقماش هناك هو أكبر رافعة في الأرقام دي.',
+    'rep.entriesAll': 'كل الـ{0} فرشة اللي ورا الأرقام دي، الأكبر الأول. العمود الأخير بيعد المقاسات المسجلة في كل فرشة.',
+    'rep.entriesCap': 'أكبر {0} فرشة من {1} اللي ورا الأرقام دي. العمود الأخير بيعد المقاسات المسجلة في كل فرشة.',
+    'rep.src.body': 'الصفحة دي بتتحسب وقت الفتح: كل رقم جاي من قاعدة بيانات القص عن طريق الـAPI، لليوم والفلاتر اللي فوق. مفيش نص ثابت في الصفحة.',
+    'rep.src.live': 'Daily Cutting.xlsx، مقروء مباشرة من قاعدة بيانات القص على Neon عن طريق الـAPI.',
+    'rep.src.method': 'كل رقم هو تجميع على {1} قيد في النطاق ({0} قطعة) وصفوف مقاساتهم اللي بتجمع لنفس الإجمالي. النسب من إجمالي النطاق؛ والمتوسطات قطع لكل قيد، والقيد فرشة واحدة. اتعمل في {3}.'
+  });
+  Object.assign(TPL.tr, {
+    'rep.title1': 'Kesim atölyesinin {0} tarihinde ürettiği',
+    'rep.titleN': 'Kesim atölyesinin {0} kesim gününde ürettiği',
+    'rep.doctitle': 'Kesim analizi raporu, {0} · Kesim Üretimi',
+    'rep.sub1': 'Bir kesim gününün yazılı okuması: ne kadar kesildi, hangi projeler ve siparişler için, beden dağılımı nasıl ve sonra nereye gitti.',
+    'rep.subN': '{0} kesim gününün yazılı okuması, {1} – {2}: ne kadar kesildi, hangi projeler ve siparişler için, beden dağılımı nasıl ve sonra nereye gitti.',
+    'rep.generated': '{0} tarihinde oluşturuldu',
+    'rep.loading': 'Kesim verisi okunuyor…',
+    'rep.offline': 'Panel API\'sine ulaşılamadı, bu yüzden raporun gösterecek rakamı yok. Oturumun açık.',
+    'rep.retry': 'Tekrar dene',
+    'rep.err': 'Rapor kesim verisini okuyamadı. {0}',
+    'rep.nofilter': 'Filtre yok — yüklü tüm kesim günleri',
+    'rep.sum.vol': '{2} proje ve {3} partide {1} serimde {0} parça kesildi.',
+    'rep.sum.top': 'En büyük {0} proje hacmin {1} kadarını oluşturuyor; {2} tek başına {3}.',
+    'rep.sum.size': 'Büyük bedenler (2XL ve üzeri) parçaların {0} kadar; S–XL çekirdek bedenler {1}.',
+    'rep.sum.record': 'Kaydın kendisi: {1} satırın {0} tanesinde durum var, {2} tanesinde giyim türü var ve {3} tanesinde tutan bir beden dökümü var.',
+    'rep.lead.dest': 'En büyük varış noktası {0}: {1} parça ({2}); en küçüğü {3}: {4} ({5}).',
+    'rep.lead.destOne': 'Tüm serimler {0} noktasına gitti: {1} parça ({2}).',
+    'rep.lead.proj': '{1} PO üzerinde {0} proje çalıştı. En büyük üçü hacmin {2} kadarını oluşturuyor.',
+    'rep.lead.projFew': '{1} PO üzerinde {0} proje çalıştı.',
+    'rep.lead.size': 'Hacim {0} bedenlere kayıyor: parçaların {1} kadarı 2XL ve üzeri, S–XL ise {2}.',
+    'rep.lead.lay': 'En sık serim {0} parça ({1} serim, hacmin {2} kadarı); en büyük tek serim {3} parça.',
+    'rep.cap.size': '2XL ve üzeri: {0} parça ({1}). S–XL: {2} parça ({3}). XS ve altı: {4} parça ({5}). En yüksek sütun: {6}, {7} parça.',
+    'rep.cap.lay': '{1} serimin {0} tanesi tam {2} parça (hacmin {3} kadarı). 600 parça ve üzerindeki {4} serim toplamın {5} kadarını taşıyor.',
+    'rep.lean.large': 'büyük', 'rep.lean.core': 'orta', 'rep.lean.small': 'küçük',
+    'rep.f.concT': 'Üretim belirli noktalarda toplanmış.',
+    'rep.f.concB': '{0} ({1} parça), {2} ({3} parça) ve {4} ({5} parça) toplamın {6} kadarını oluşturuyor. Bunlardan birindeki gecikme tüm rakamı değiştirir.',
+    'rep.f.layT': 'Aynı günde iki kesim deseni.',
+    'rep.f.layB': 'Tam {1} parçalık {0} serim hacmin {2} kadarını, 600 parça ve üzerindeki {3} serim ise {4} kadarını taşıyor.',
+    'rep.f.sizeT': 'Beden dağılımı {0} bedenlere kayıyor.',
+    'rep.f.sizeB': '2XL ve üzeri parçaların {0} kadarı; 6XL ve üzeri tek başına {1} ({2} parça). Çekirdek S–XL bedenler {3}.',
+    'rep.f.destT': 'Sonraki aşamalar hacimde dengeli, emekte değil.',
+    'rep.f.smallT': 'Küçük bir sipariş diğerlerinden ayrılıyor.',
+    'rep.f.smallB': '{0} (PO {1}) {2} parça, toplamın {3} kadarı, {4} serimde.',
+    'rep.f.dayT': 'Kayıtta tek kesim günü var.',
+    'rep.f.dayB': 'Tüm serimleri {0} kaydetti ve kapsamda başka gün yok. Burada günler karşılaştırılmıyor, bu yüzden bu günün normalin üstünde mi altında mı olduğu söylenemez.',
+    'rep.q.statusT': 'Durum',
+    'rep.q.status': '{1} satırın {0} tanesinde boş; yani bir kaydın gerçekten dikime, baskıya veya nakışa gidip gitmediğini kaydeden bir şey yok.',
+    'rep.q.statusSome': '{1} satırın {0} tanesinde dolu.',
+    'rep.q.typeT': 'Giyim türü',
+    'rep.q.type': '{1} satırın {0} tanesinde boş; bu yüzden analizde pantolon, tişört ve geri kalanı ayrılamıyor.',
+    'rep.q.typeSome': '{1} satırın {0} tanesinde dolu.',
+    'rep.q.daysT': 'Kesim günleri',
+    'rep.q.days': 'Veritabanında {0} kesim günü var, yani eğilim ve günlük ortalama çıkarılabilir.',
+    'rep.q.days1': 'Veritabanında tek kesim günü var. Henüz eğilim, günlük ortalama ve haftalık karşılaştırma yok.',
+    'rep.q.sizesT': 'Bedenler',
+    'rep.q.sizes': '{0} kaydın her biri bir beden dökümü taşıyor ve dökümler kayıt miktarına eşitleniyor ({1} parça), bu yüzden beden analizine güvenilebilir.',
+    'rep.q.sizesSome': '{1} kaydın {0} tanesinde beden dökümü eksik veya toplamı tutmuyor; beden analizi kalanı kapsıyor.',
+    'rep.note': 'Sahada kontrol edilmeli: {0}',
+    'rep.note.repeat': '{0} aynı {2} parçalık {1} serim olarak kesildi. Oradaki marker ve kumaş tasarrufu bu rakamlardaki en büyük tek kaldıraç olurdu.',
+    'rep.entriesAll': 'Yukarıdaki rakamların arkasındaki {0} serimin tümü, en büyük önce. Son sütun her birinde kayıtlı bedenleri sayar.',
+    'rep.entriesCap': 'Yukarıdaki rakamların arkasındaki {1} serimin en büyük {0} tanesi. Son sütun her birinde kayıtlı bedenleri sayar.',
+    'rep.src.body': 'Bu sayfa açılırken hesaplanıyor: her rakam, yukarıdaki gün ve filtreler için API üzerinden kesim veritabanından geliyor. Sayfada sabit metin yok.',
+    'rep.src.live': 'Daily Cutting.xlsx, API üzerinden Neon kesim veritabanından canlı okunuyor.',
+    'rep.src.method': 'Her rakam kapsamdaki {1} kayıt ({0} parça) ve aynı toplama ulaşan beden satırları üzerinde bir toplamdır. Paylar kapsam toplamına göredir; ortalamalar kayıt başına parçadır, bir kayıt bir serimdir. {3} tarihinde oluşturuldu.'
+  });
   window.I18N = { t: t, tf: tf, apply: apply, setLang: setLang, restore: restore, get lang() { return lang; } };
 })();

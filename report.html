@@ -10,7 +10,7 @@ if(/^#[0-9a-f]{6}$/i.test(a.accent||'')&&a.accent.toLowerCase()!=='#ff5a1e'){var
 if(a.lang==='ar'){var h=document.documentElement;h.setAttribute('lang','ar');h.setAttribute('dir','rtl');}else if(a.lang==='tr'){document.documentElement.setAttribute('lang','tr');}}catch(e){}})();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
-<title>Sample cutting analysis report, 17 Nov 2026 · Cutting Production</title>
+<title>Cutting analysis report · Cutting Production</title>
 <style>
 :root{--ink:#1b1a17;--muted:#6f6a60;--line:#e6e0d4;--soft:#faf7f0;--ac:#ff5a1e;--ac2:#c9430f}
 html[data-accent]{--ac2:color-mix(in srgb,var(--ac) 72%,#000)}
@@ -100,11 +100,24 @@ ul.find b{font-weight:650}
   th{font-size:9px;padding:6px 6px}
   td{padding:5px 6px}
 }
+/* report controls */
+.ctrls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.ctrls .sp{flex:1}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl>span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ctl select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:230px}
+.sheet .btn{font:inherit;font-size:12.5px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.sheet .btn:hover{border-color:var(--ac)}
+.chips{font-size:12px;color:var(--muted);margin:0 0 18px;line-height:1.5}
+.loading{color:var(--muted);font-size:14px;padding:16px 0}
+.errbox{border:1px solid #f5c9c5;background:#fdeceb;color:#a3271b;border-radius:10px;padding:14px 16px;font-size:13.5px}
+@media (max-width:640px){.ctl{flex:1 1 44%}.ctl select{max-width:100%}}
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#fff}
   .bar,#gate{display:none !important}
   .sheet{max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:14mm 14mm 12mm}
+  .ctrls,.chips{display:none !important}
   .phead{display:flex}
   body{font-size:10.5pt;line-height:1.45}
   h1.t{font-size:22pt;margin-top:4px}
@@ -146,6 +159,7 @@ ul.find b{font-weight:650}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
 <script src="i18n.js"></script>
+<script src="sheet-core.js"></script>
 </head>
 <body>
 
@@ -173,143 +187,7 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
     <button class="noprint" id="out">Sign out</button>
   </div>
 
-  <main class="sheet">
-    <div class="phead"><span>Cutting Production · cutting analysis report</span><span>Sample data · 17 Nov 2026 · generated 9 Dec 2026</span></div>
-    <div class="eyebrow">Sample cutting analysis</div>
-    <h1 class="t">What the cutting floor produced on a sample day, Tuesday 17 November 2026</h1>
-    <p class="sub">A written reading of one day of cutting data: how much was cut, for which projects and orders, in what size mix, and where it went next. The figures are invented for this demonstration.</p>
-    <div class="meta">
-    <div><span>Cutting date</span><b>17 Nov 2026</b></div>
-    <div><span>Shift</span><b>Shift 1</b></div>
-    <div><span>Recorded by</span><b>sample data</b></div>
-    <div><span>Entries</span><b>27 layings</b></div>
-    </div>
-    <div class="summary"><h2>Summary</h2>
-    <p>10,342 pieces were cut in 27 layings across 9 projects and 12 batches. The day is concentrated: the three largest projects are 55.2% of the volume, and NOVA-BLACK alone is 26.1%.</p>
-    <p>Sewing and printing were loaded almost equally (43.1% and 40.2% of pieces); embroidery took 16.7% in small entries. The size mix leans large: 52.7% of pieces are 2XL and above.</p>
-    <p>The record itself is thin: one cutting day in the database, no status and no garment type on any row. The size breakdown, by contrast, is complete on all 27 entries.</p>
-    </div>
-    <div class="kpis">
-    <div class="kpi"><b>10,342</b><span>pieces cut</span></div>
-    <div class="kpi"><b>27</b><span>layings</span></div>
-    <div class="kpi"><b>9</b><span>projects</span></div>
-    <div class="kpi"><b>12</b><span>batches</span></div>
-    <div class="kpi"><b>3</b><span>destinations</span></div>
-    <div class="kpi"><b>383</b><span>pcs / laying</span></div>
-    </div>
-    <section>
-    <h2><span class="n">1</span>Where the day went</h2>
-    <p class="lead">Sewing and printing take almost the same volume, so the two lines were loaded evenly. Embroidery carries a smaller share in fewer, smaller entries.</p>
-    <svg class="chart" viewBox="0 0 760 96" role="img"><text x="0" y="19" class="clab">Sewing</text><rect x="250" y="8" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="8" width="400.0" height="14" rx="3" fill="var(--ac)"/><text x="658" y="19" class="cval">4,460 pcs</text><text x="0" y="49" class="clab">Printing</text><rect x="250" y="38" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="38" width="373.1" height="14" rx="3" fill="var(--ac)"/><text x="658" y="49" class="cval">4,160 pcs</text><text x="0" y="79" class="clab">Embroidery</text><rect x="250" y="68" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="68" width="154.4" height="14" rx="3" fill="var(--ac)"/><text x="658" y="79" class="cval">1,722 pcs</text></svg>
-    <div class="tw"><table><thead><tr><th class="">Destination</th><th class="n">Entries</th><th class="n">Pieces</th><th class="n">Share</th><th class="n">Avg per entry</th></tr></thead><tbody>
-    <tr><td class="">Sewing</td><td class="n">16</td><td class="n">4,460</td><td class="n">43.1%</td><td class="n">279</td></tr>
-    <tr><td class="">Printing</td><td class="n">6</td><td class="n">4,160</td><td class="n">40.2%</td><td class="n">693</td></tr>
-    <tr><td class="">Embroidery</td><td class="n">5</td><td class="n">1,722</td><td class="n">16.7%</td><td class="n">344</td></tr>
-    <tr class="tot"><td class="">Total</td><td class="n">27</td><td class="n">10,342</td><td class="n">100%</td><td class="n">383</td></tr></tbody></table></div>
-    </section>
-    <section class="pb">
-    <h2><span class="n">2</span>Projects and orders</h2>
-    <p class="lead">Nine projects ran on nine POs. Three of them account for 55.2% of the day, and NOVA-BLACK was cut as three identical layings of 900 pieces.</p>
-    <svg class="chart" viewBox="0 0 760 276" role="img"><text x="0" y="19" class="clab">NOVA-BLACK</text><rect x="250" y="8" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="8" width="400.0" height="14" rx="3" fill="var(--ac)"/><text x="658" y="19" class="cval">2,700 pcs</text><text x="0" y="49" class="clab">MERIDIAN-RED</text><rect x="250" y="38" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="38" width="244.4" height="14" rx="3" fill="var(--ac)"/><text x="658" y="49" class="cval">1,650 pcs</text><text x="0" y="79" class="clab">ATLAS-NAVY</text><rect x="250" y="68" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="68" width="201.5" height="14" rx="3" fill="var(--ac)"/><text x="658" y="79" class="cval">1,360 pcs</text><text x="0" y="109" class="clab">NOVA-GREY</text><rect x="250" y="98" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="98" width="189.6" height="14" rx="3" fill="var(--ac)"/><text x="658" y="109" class="cval">1,280 pcs</text><text x="0" y="139" class="clab">ATLAS-SAND</text><rect x="250" y="128" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="128" width="177.8" height="14" rx="3" fill="var(--ac)"/><text x="658" y="139" class="cval">1,200 pcs</text><text x="0" y="169" class="clab">KESTREL-BLUE</text><rect x="250" y="158" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="158" width="133.3" height="14" rx="3" fill="var(--ac)"/><text x="658" y="169" class="cval">900 pcs</text><text x="0" y="199" class="clab">MERIDIAN-WHITE</text><rect x="250" y="188" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="188" width="91.9" height="14" rx="3" fill="var(--ac)"/><text x="658" y="199" class="cval">620 pcs</text><text x="0" y="229" class="clab">ORION-CREAM</text><rect x="250" y="218" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="218" width="83.0" height="14" rx="3" fill="var(--ac)"/><text x="658" y="229" class="cval">560 pcs</text><text x="0" y="259" class="clab">KESTREL-GREEN</text><rect x="250" y="248" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="248" width="10.7" height="14" rx="3" fill="var(--ac)"/><text x="658" y="259" class="cval">72 pcs</text></svg>
-    <div class="tw"><table><thead><tr><th class="">Project / colour</th><th class="">PO</th><th class="n">Entries</th><th class="n">Pieces</th><th class="n">Share</th><th class="">Sent to</th><th class="n">Avg per laying</th></tr></thead><tbody>
-    <tr><td class="">NOVA-BLACK</td><td class="">5301</td><td class="n">3</td><td class="n">2,700</td><td class="n">26.1%</td><td class="">Printing</td><td class="n">900</td></tr>
-    <tr><td class="">MERIDIAN-RED</td><td class="">5401</td><td class="n">3</td><td class="n">1,650</td><td class="n">16.0%</td><td class="">Embroidery</td><td class="n">550</td></tr>
-    <tr><td class="">ATLAS-NAVY</td><td class="">5201</td><td class="n">7</td><td class="n">1,360</td><td class="n">13.2%</td><td class="">Sewing</td><td class="n">194</td></tr>
-    <tr><td class="">NOVA-GREY</td><td class="">5302</td><td class="n">2</td><td class="n">1,280</td><td class="n">12.4%</td><td class="">Sewing</td><td class="n">640</td></tr>
-    <tr><td class="">ATLAS-SAND</td><td class="">5202</td><td class="n">6</td><td class="n">1,200</td><td class="n">11.6%</td><td class="">Sewing</td><td class="n">200</td></tr>
-    <tr><td class="">KESTREL-BLUE</td><td class="">5501</td><td class="n">2</td><td class="n">900</td><td class="n">8.7%</td><td class="">Printing</td><td class="n">450</td></tr>
-    <tr><td class="">MERIDIAN-WHITE</td><td class="">5402</td><td class="n">1</td><td class="n">620</td><td class="n">6.0%</td><td class="">Sewing</td><td class="n">620</td></tr>
-    <tr><td class="">ORION-CREAM</td><td class="">5601</td><td class="n">1</td><td class="n">560</td><td class="n">5.4%</td><td class="">Printing</td><td class="n">560</td></tr>
-    <tr><td class="">KESTREL-GREEN</td><td class="">5502</td><td class="n">2</td><td class="n">72</td><td class="n">0.7%</td><td class="">Embroidery</td><td class="n">36</td></tr>
-    <tr class="tot"><td class="">Total</td><td class=""></td><td class="n">27</td><td class="n">10,342</td><td class="n">100%</td><td class=""></td><td class="n">383</td></tr></tbody></table></div>
-    </section>
-    <section>
-    <h2><span class="n">3</span>Size mix</h2>
-    <p class="lead">The day leans to the large end: 52.7% of pieces are 2XL and above, against 46.8% in S to L and 0.5% in XS.</p>
-    <svg class="chart" viewBox="0 0 760 250" role="img"><line x1="52" y1="194.0" x2="750" y2="194.0" stroke="#eee8dc"/><text x="44" y="198.0" class="caxis" text-anchor="end">0</text><line x1="52" y1="151.0" x2="750" y2="151.0" stroke="#eee8dc"/><text x="44" y="155.0" class="caxis" text-anchor="end">1,000</text><line x1="52" y1="108.0" x2="750" y2="108.0" stroke="#eee8dc"/><text x="44" y="112.0" class="caxis" text-anchor="end">2,000</text><line x1="52" y1="65.0" x2="750" y2="65.0" stroke="#eee8dc"/><text x="44" y="69.0" class="caxis" text-anchor="end">3,000</text><line x1="52" y1="22.0" x2="750" y2="22.0" stroke="#eee8dc"/><text x="44" y="26.0" class="caxis" text-anchor="end">4,000</text><rect x="63.6" y="191.8" width="34.9" height="2.1" rx="2" fill="var(--ac)"/><text x="81.0" y="185.8" class="cval" text-anchor="middle">50</text><text x="81.0" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 81.0 210)">XS 2-3</text><rect x="116.9" y="174.2" width="34.9" height="19.8" rx="2" fill="var(--ac)"/><text x="134.4" y="168.2" class="cval" text-anchor="middle">460</text><text x="134.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 134.4 210)">S 3-4</text><rect x="170.3" y="148.4" width="34.9" height="45.6" rx="2" fill="var(--ac)"/><text x="187.7" y="142.4" class="cval" text-anchor="middle">1,061</text><text x="187.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 187.7 210)">M 4-5</text><rect x="223.6" y="123.7" width="34.9" height="70.3" rx="2" fill="var(--ac)"/><text x="241.0" y="117.7" class="cval" text-anchor="middle">1,634</text><text x="241.0" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 241.0 210)">L 5-6</text><rect x="276.9" y="121.4" width="34.9" height="72.6" rx="2" fill="var(--ac)"/><text x="294.4" y="115.4" class="cval" text-anchor="middle">1,689</text><text x="294.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 294.4 210)">XL 6-7</text><rect x="330.3" y="56.7" width="34.9" height="137.3" rx="2" fill="var(--ac)"/><text x="347.7" y="50.7" class="cval" text-anchor="middle">3,192</text><text x="347.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 347.7 210)">2XL 7-8</text><rect x="383.6" y="145.8" width="34.9" height="48.2" rx="2" fill="var(--ac)"/><text x="401.1" y="139.8" class="cval" text-anchor="middle">1,122</text><text x="401.1" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 401.1 210)">3XL 8-9</text><rect x="436.9" y="175.7" width="34.9" height="18.3" rx="2" fill="var(--ac)"/><text x="454.4" y="169.7" class="cval" text-anchor="middle">426</text><text x="454.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 454.4 210)">4XL 9-10</text><rect x="490.3" y="181.7" width="34.9" height="12.3" rx="2" fill="var(--ac)"/><text x="507.7" y="175.7" class="cval" text-anchor="middle">285</text><text x="507.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 507.7 210)">5XL 10-11</text><rect x="543.6" y="187.9" width="34.9" height="6.1" rx="2" fill="var(--ac)"/><text x="561.1" y="181.9" class="cval" text-anchor="middle">141</text><text x="561.1" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 561.1 210)">6XL 11-12</text><rect x="596.9" y="187.9" width="34.9" height="6.1" rx="2" fill="var(--ac)"/><text x="614.4" y="181.9" class="cval" text-anchor="middle">141</text><text x="614.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 614.4 210)">12-13</text><rect x="650.3" y="187.9" width="34.9" height="6.1" rx="2" fill="var(--ac)"/><text x="667.7" y="181.9" class="cval" text-anchor="middle">141</text><text x="667.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 667.7 210)">13-14</text></svg>
-    <p class="cap">2XL and above: 5,448 pcs (52.7%). S to L: 4,844 pcs (46.8%). XS: 50 pcs (0.5%). 6XL, 12-13 and 13-14 carry the same 141 pieces each, because the same size range was laid for several orders. 2XL is the tallest column of the day, with 3,192 pieces.</p>
-    </section>
-    <section>
-    <h2><span class="n">4</span>Batches and laying sizes</h2>
-    <p class="lead">Laying sizes fall into two groups: a standard 200-piece laying repeated across the ATLAS range, and single large layings of 600 to 950 pieces.</p>
-    <svg class="chart" viewBox="0 0 760 205" role="img"><line x1="52" y1="149.0" x2="750" y2="149.0" stroke="#eee8dc"/><text x="44" y="153.0" class="caxis" text-anchor="end">0</text><line x1="52" y1="106.7" x2="750" y2="106.7" stroke="#eee8dc"/><text x="44" y="110.7" class="caxis" text-anchor="end">5</text><line x1="52" y1="64.3" x2="750" y2="64.3" stroke="#eee8dc"/><text x="44" y="68.3" class="caxis" text-anchor="end">10</text><line x1="52" y1="22.0" x2="750" y2="22.0" stroke="#eee8dc"/><text x="44" y="26.0" class="caxis" text-anchor="end">15</text><rect x="63.6" y="132.1" width="34.9" height="16.9" rx="2" fill="var(--ac)"/><text x="81.0" y="126.1" class="cval" text-anchor="middle">2</text><text x="81.0" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 81.0 165)">1-100</text><rect x="121.8" y="22.0" width="34.9" height="127.0" rx="2" fill="var(--ac)"/><text x="139.2" y="16.0" class="cval" text-anchor="middle">15</text><text x="139.2" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 139.2 165)">101-300</text><rect x="180.0" y="123.6" width="34.9" height="25.4" rx="2" fill="var(--ac)"/><text x="197.4" y="117.6" class="cval" text-anchor="middle">3</text><text x="197.4" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 197.4 165)">301-600</text><rect x="238.2" y="98.2" width="34.9" height="50.8" rx="2" fill="var(--ac)"/><text x="255.7" y="92.2" class="cval" text-anchor="middle">6</text><text x="255.7" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 255.7 165)">601-900</text><rect x="296.4" y="140.5" width="34.9" height="8.5" rx="2" fill="var(--ac)"/><text x="313.9" y="134.5" class="cval" text-anchor="middle">1</text><text x="313.9" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 313.9 165)">901+</text></svg>
-    <p class="cap">12 of the 27 layings are exactly 200 pieces (23.2% of the volume) and 3 are exactly 900 (26.1%). The 7 layings above 600 pieces carry 53.7% of the day between them.</p>
-    <h3>Batches, largest first</h3>
-    <div class="tw"><table><thead><tr><th class="">Batch</th><th class="">Project</th><th class="n">Entries</th><th class="n">Pieces</th><th class="n">Avg laying</th><th class="n">Layings</th></tr></thead><tbody>
-    <tr><td class="">1202</td><td class="">MERIDIAN-RED</td><td class="n">3</td><td class="n">1,650</td><td class="n">550</td><td class="n">14, 15, 16</td></tr>
-    <tr><td class="">1301</td><td class="">ATLAS-NAVY</td><td class="n">7</td><td class="n">1,360</td><td class="n">194</td><td class="n">3, 4, 5, 6, 7, 8, 9</td></tr>
-    <tr><td class="">1303</td><td class="">NOVA-GREY</td><td class="n">2</td><td class="n">1,280</td><td class="n">640</td><td class="n">1, 2</td></tr>
-    <tr><td class="">1402</td><td class="">ATLAS-SAND</td><td class="n">5</td><td class="n">1,000</td><td class="n">200</td><td class="n">3, 5, 6, 7, 8</td></tr>
-    <tr><td class="">1101</td><td class="">NOVA-BLACK</td><td class="n">1</td><td class="n">900</td><td class="n">900</td><td class="n">3</td></tr>
-    <tr><td class="">1104</td><td class="">NOVA-BLACK</td><td class="n">1</td><td class="n">900</td><td class="n">900</td><td class="n">1</td></tr>
-    <tr><td class="">1107</td><td class="">NOVA-BLACK</td><td class="n">1</td><td class="n">900</td><td class="n">900</td><td class="n">2</td></tr>
-    <tr><td class="">1412</td><td class="">KESTREL-BLUE</td><td class="n">2</td><td class="n">900</td><td class="n">450</td><td class="n">4, 5</td></tr>
-    <tr><td class="">1205</td><td class="">MERIDIAN-WHITE</td><td class="n">1</td><td class="n">620</td><td class="n">620</td><td class="n">2</td></tr>
-    <tr><td class="">1306</td><td class="">ORION-CREAM</td><td class="n">1</td><td class="n">560</td><td class="n">560</td><td class="n">5</td></tr>
-    <tr><td class="">1409</td><td class="">ATLAS-SAND</td><td class="n">1</td><td class="n">200</td><td class="n">200</td><td class="n">1</td></tr>
-    <tr><td class="">1109</td><td class="">KESTREL-GREEN</td><td class="n">2</td><td class="n">72</td><td class="n">36</td><td class="n">9, 10</td></tr>
-    </tbody></table></div>
-    </section>
-    <section>
-    <h2><span class="n">5</span>What the numbers say</h2>
-    <ul class="find">
-    <li><b>Output is concentrated.</b> NOVA-BLACK (2,700 pcs), MERIDIAN-RED (1,650 pcs) and ATLAS-NAVY (1,360 pcs) make up 55.2% of the day. A delay on any one of them moves the whole day's number.</li>
-    <li><b>Two cutting patterns in one shift.</b> 12 layings of exactly 200 pieces (23.2% of the volume) look like a settled, repeated lay. 3 single lays of 900 pieces (26.1%) are heavy lays that each carry a whole order line.</li>
-    <li><b>The size curve leans large.</b> 2XL and above is 52.7% of the pieces, and 6XL, 12-13 and 13-14 alone are 423 pieces (4.1%). Core sizes S to L are 46.8%.</li>
-    <li><b>Downstream is balanced in volume, not in effort.</b> Sewing got 4,460 pcs in 16 entries, printing 4,160 pcs in 6, embroidery 1,722 pcs in 5. Printing entries are the largest on average (693 pcs each) and sewing the smallest (279).</li>
-    <li><b>One small order stands apart.</b> KESTREL-GREEN (PO 5502) is 72 pieces in two layings of 24 and 48, 0.7% of the day. Small enough to be a sample or a top-up, and it still carries a full set-up.</li>
-    <li><b>The sample comes from a single shift.</b> Shift 1 recorded every laying, and no name is attached to the record here. Nothing compares shifts or people, so the data cannot say which shift cuts faster.</li>
-    </ul></section>
-    <section class="pb">
-    <h2><span class="n">6</span>What to fix in the record</h2>
-    <ul class="find">
-    <li><b>Status is empty on all 27 rows.</b> Nothing records whether an entry has actually gone to sewing, printing or embroidery, so the dashboard can show where a laying was sent but not whether it arrived or finished.</li>
-    <li><b>Garment type is empty on all 27 rows.</b> Trousers, t-shirts and the rest cannot be separated in the analysis without it.</li>
-    <li><b>The database holds one cutting day.</b> The sample workbook behind this page holds 318 rows; only 17 Nov 2026 is used, so there is no trend, no daily average and no week-on-week comparison yet. A full history is the single change that would turn this report into a trend report.</li>
-    <li><b>Sizes are complete.</b> Every one of the 27 entries carries a size breakdown, and the breakdowns add up to the entry quantity (10,342 pcs in total), so the size analysis can be trusted.</li>
-    </ul>
-    <div class="note"><b>Worth checking on the floor:</b> whether the three identical 900-piece layings for NOVA-BLACK could have been laid as fewer, longer lays. Marker and fabric savings there would be the biggest single lever on this day's numbers.</div>
-    </section>
-    <section>
-    <h2><span class="n">7</span>Every entry of the day</h2>
-    <p class="lead">All 27 layings behind the figures above, largest first. The last column counts the sizes recorded on each one.</p>
-    <div class="tw"><table class="tight"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"></colgroup><thead><tr><th class="n">PO</th><th class="">Project / colour</th><th class="n">Batch</th><th class="n">Laying</th><th class="n">Pieces</th><th class="">Sent to</th><th class="n">Sizes</th></tr></thead><tbody>
-    <tr><td class="n">5401</td><td class="">MERIDIAN-RED</td><td class="n">1202</td><td class="n">14</td><td class="n">950</td><td class="">Embroidery</td><td class="n">6</td></tr>
-    <tr><td class="n">5301</td><td class="">NOVA-BLACK</td><td class="n">1101</td><td class="n">3</td><td class="n">900</td><td class="">Printing</td><td class="n">10</td></tr>
-    <tr><td class="n">5301</td><td class="">NOVA-BLACK</td><td class="n">1104</td><td class="n">1</td><td class="n">900</td><td class="">Printing</td><td class="n">10</td></tr>
-    <tr><td class="n">5301</td><td class="">NOVA-BLACK</td><td class="n">1107</td><td class="n">2</td><td class="n">900</td><td class="">Printing</td><td class="n">10</td></tr>
-    <tr><td class="n">5302</td><td class="">NOVA-GREY</td><td class="n">1303</td><td class="n">1</td><td class="n">640</td><td class="">Sewing</td><td class="n">5</td></tr>
-    <tr><td class="n">5302</td><td class="">NOVA-GREY</td><td class="n">1303</td><td class="n">2</td><td class="n">640</td><td class="">Sewing</td><td class="n">5</td></tr>
-    <tr><td class="n">5402</td><td class="">MERIDIAN-WHITE</td><td class="n">1205</td><td class="n">2</td><td class="n">620</td><td class="">Sewing</td><td class="n">4</td></tr>
-    <tr><td class="n">5501</td><td class="">KESTREL-BLUE</td><td class="n">1412</td><td class="n">4</td><td class="n">600</td><td class="">Printing</td><td class="n">4</td></tr>
-    <tr><td class="n">5601</td><td class="">ORION-CREAM</td><td class="n">1306</td><td class="n">5</td><td class="n">560</td><td class="">Printing</td><td class="n">4</td></tr>
-    <tr><td class="n">5401</td><td class="">MERIDIAN-RED</td><td class="n">1202</td><td class="n">15</td><td class="n">400</td><td class="">Embroidery</td><td class="n">4</td></tr>
-    <tr><td class="n">5401</td><td class="">MERIDIAN-RED</td><td class="n">1202</td><td class="n">16</td><td class="n">300</td><td class="">Embroidery</td><td class="n">3</td></tr>
-    <tr><td class="n">5501</td><td class="">KESTREL-BLUE</td><td class="n">1412</td><td class="n">5</td><td class="n">300</td><td class="">Printing</td><td class="n">3</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">3</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">4</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">5</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">6</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">7</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">8</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">3</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">5</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">6</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">7</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">8</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1409</td><td class="n">1</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
-    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">9</td><td class="n">160</td><td class="">Sewing</td><td class="n">3</td></tr>
-    <tr><td class="n">5502</td><td class="">KESTREL-GREEN</td><td class="n">1109</td><td class="n">10</td><td class="n">48</td><td class="">Embroidery</td><td class="n">3</td></tr>
-    <tr><td class="n">5502</td><td class="">KESTREL-GREEN</td><td class="n">1109</td><td class="n">9</td><td class="n">24</td><td class="">Embroidery</td><td class="n">2</td></tr>
-    <tr class="tot"><td class="n"></td><td class="">Total</td><td class="n"></td><td class="n"></td><td class="n">10,342</td><td class=""></td><td class="n"></td></tr></tbody></table></div>
-    </section>
-    <section>
-    <h2><span class="n">8</span>Source and method</h2>
-    <p class="lead">This page is a demonstration of the report layout. The figures come from an invented sample workbook, not from the live cutting database.</p>
-    <p class="src" style="border-top:0;margin-top:0;padding-top:0"><b>Source.</b> Sample Cutting Day.xlsx is an invented workbook (17 Nov 2026, 27 rows, 10,342 pieces), built for this demonstration. It is not the live cutting data.</p>
-    <p class="src"><b>Method.</b> Every figure is an aggregate over the 27 rows of <i>cutting.cut_entry</i> for 17 Nov 2026 and their size rows in <i>cutting.entry_size</i>, which add up to the same 10,342 pieces. Shares are of the day's total; averages are pieces per entry, one entry being one laying. Generated 9 Dec 2026 as a demonstration; it does not change when new days are imported.</p>
-    </section>
-    </main>
+  <main class="sheet" id="sheet"><div class="loading">Reading the cutting data…</div></main>
 </div>
 
 <script>
@@ -356,14 +234,19 @@ function showGate(msg) {
   const e = $('gerr');
   if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
 }
+/* the session is the same one the dashboard keeps, under the same key, so
+   moving between the two pages never asks for a password. Only the API saying
+   the session is gone ends it: a 500 or a dropped connection does not. */
 async function me() {
-  if (!TOKEN) return null;
+  if (!TOKEN) return { need: true };
   try {
     const r = await fetch(API + '/api/auth/me', { cache: 'no-store', headers: { authorization: 'Bearer ' + TOKEN } });
-    if (!r.ok) return null;
-    const b = await r.json();
-    return b.user || null;
-  } catch (e) { return null; }
+    if (r.status === 401 || r.status === 403) return { need: true, gone: true };
+    if (!r.ok) return { offline: true };
+    const b = await r.json().catch(() => null);
+    if (!b || !b.user) return { offline: true };
+    return { user: b.user };
+  } catch (e) { return { offline: true }; }
 }
 const IDLE_MS = 45 * 60 * 1000;
 const IDLE_KEY = 'dd-last-active';
@@ -404,8 +287,19 @@ async function boot() {
   const last = idleStored();
   if (TOKEN && last && Date.now() - last >= IDLE_MS) { idleExpire(); return; }
   const u = await me();
-  if (u) { showApp(u); idleStart(); }
-  else { try { localStorage.removeItem(KEY); } catch (e) {} TOKEN = null; showGate(notice); }
+  if (u.user) { showApp(u.user); idleStart(); repBoot(); return; }
+  if (u.offline) { showOffline(); return; }
+  if (u.gone) { try { localStorage.removeItem(KEY); } catch (e) {} TOKEN = null; }
+  showGate(notice);
+}
+/* the API is unreachable: keep the session and offer a retry, never a sign-out */
+function showOffline() {
+  $('gate').hidden = true;
+  $('app').hidden = false;
+  const box = document.getElementById('sheet');
+  if (box) box.innerHTML = `<div class="errbox">${esc(T('rep.offline'))} <button class="btn" id="rRetry">${esc(T('rep.retry'))}</button></div>`;
+  const b = document.getElementById('rRetry');
+  if (b) b.onclick = () => { b.disabled = true; boot(); };
 }
 $('gform').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -425,7 +319,7 @@ $('gform').addEventListener('submit', async ev => {
     }
     TOKEN = b.token;
     try { localStorage.setItem(KEY, TOKEN); } catch (e) {}
-    showApp(b.user || {}); idleStart();
+    showApp(b.user || {}); idleStart(); repBoot();
   } catch (e) {
     showGate('Cannot reach the dashboard API right now. Check the connection and reload.');
   } finally {
@@ -438,6 +332,406 @@ $('out').addEventListener('click', async () => {
   try { localStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); } catch (e) {}
   TOKEN = null; showGate();
 });
+
+/* ================= report: state and data ================= */
+const REP = {
+  rows: [], days: [], cache: {}, err: null, ready: false,
+  mode: 'dash',
+  f: { days: new Set(), projects: new Set(), dests: new Set(), batches: new Set(), shifts: new Set() }
+};
+const R_DIMS = [
+  { k: 'days', label: 'Day', val: e => e.date },
+  { k: 'projects', label: 'Project', val: e => e.project },
+  { k: 'dests', label: 'Destination', val: e => e.dest },
+  { k: 'batches', label: 'Batch', val: e => e.batch },
+  { k: 'shifts', label: 'Shift', val: e => (e.shift === '' ? '—' : String(e.shift)) }
+];
+const SIZE_ORDER = SIZE_IDX.map(j => AN_SIZE[H[j]] || H[j]);
+const fmt = n => (n === '' || n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+const p1 = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '—';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const T = (k, ...a) => (window.I18N ? I18N.tf(k, ...a) : k);
+const tt = s => (window.I18N ? I18N.t(s) : s);
+const dayLong = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const sizeClass = n => {
+  const i = SIZE_ORDER.indexOf(n);
+  return i <= 1 ? 'small' : i <= 5 ? 'core' : 'large';
+};
+
+function repEntry(r) {
+  const sizes = SIZE_IDX.map(j => [AN_SIZE[H[j]] || H[j], Number(r[j]) || 0]).filter(s => s[1] > 0);
+  return {
+    po: String(r[0] || '').trim(), project: String(r[1] || '').trim() || '—',
+    batch: String(r[2] || '').trim(), laying: r[3] === '' ? '' : Number(r[3]),
+    sizes, qty: Number(r[QTY]) || 0, type: String(r[TYPE] || '').trim(),
+    date: String(r[DATE] || ''), rec: String(r[REC] || '').trim(), sv: String(r[SV] || '').trim(),
+    shift: r[SHIFT] === '' || r[SHIFT] == null ? '' : String(Number(r[SHIFT])),
+    dest: String(r[DEST] || '').trim() || 'Not sent', status: String(r[STATUS] || '').trim()
+  };
+}
+async function repFetch(path) {
+  const r = await fetch(API + path, { cache: 'no-store', headers: { authorization: 'Bearer ' + TOKEN } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function repReadUrl() {
+  const u = new URL(location.href);
+  const raw = u.searchParams.get('an');
+  if (raw != null) {
+    REP.mode = 'an';
+    try {
+      const o = JSON.parse(raw) || {};
+      R_DIMS.forEach(d => { if (Array.isArray(o[d.k])) REP.f[d.k] = new Set(o[d.k].map(String)); });
+    } catch (e) {}
+  } else {
+    const d = u.searchParams.get('day');
+    if (d) REP.f.days = new Set([d]);
+  }
+}
+function repWriteUrl() {
+  const u = new URL(location.href);
+  const o = {};
+  R_DIMS.forEach(d => { if (REP.f[d.k].size) o[d.k] = [...REP.f[d.k]]; });
+  u.searchParams.set('an', JSON.stringify(o));
+  u.searchParams.delete('day');
+  REP.mode = 'an';
+  try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+}
+async function repLoad() {
+  const d = await repFetch('/api/days');
+  REP.days = (d.days || []).map(x => x.date).filter(Boolean).sort();
+  if (!REP.days.length) throw new Error('no cutting days');
+  if (REP.mode === 'dash' && !REP.f.days.size) REP.f.days = new Set([REP.days[REP.days.length - 1]]);
+  let want = REP.f.days.size ? [...REP.f.days].filter(x => REP.days.includes(x)) : REP.days.slice();
+  if (!want.length) want = [REP.days[REP.days.length - 1]];
+  await Promise.all(want.map(repLoadDay));
+  REP.rows = want.reduce((a, dt) => a.concat(REP.cache[dt] || []), []);
+}
+async function repLoadDay(date) {
+  if (REP.cache[date]) return;
+  const d = await repFetch('/api/day/' + encodeURIComponent(date));
+  REP.cache[date] = (d.rows || []).map(repEntry);
+}
+const repPass = (e, skip) => {
+  for (const d of R_DIMS) {
+    if (d.k === skip) continue;
+    const s = REP.f[d.k];
+    if (s.size && !s.has(d.val(e))) return false;
+  }
+  return true;
+};
+const repRows = () => REP.rows.filter(e => repPass(e, null));
+function repAgg(rows, keyFn) {
+  const m = new Map();
+  rows.forEach(e => {
+    const k = keyFn(e);
+    let o = m.get(k);
+    if (!o) { o = { key: k, qty: 0, entries: 0, batches: new Set(), pos: new Set(), dests: new Map(), lays: [] }; m.set(k, o); }
+    o.qty += e.qty; o.entries++;
+    if (e.batch) o.batches.add(e.batch);
+    if (e.po) o.pos.add(e.po);
+    o.dests.set(e.dest, (o.dests.get(e.dest) || 0) + e.qty);
+    if (e.laying !== '') o.lays.push(e.laying);
+  });
+  return [...m.values()].sort((a, b) => b.qty - a.qty);
+}
+const topKey = m => { let k = '', v = -1; m.forEach((q, d) => { if (q > v) { v = q; k = d; } }); return k; };
+function repStats(rows) {
+  const total = rows.reduce((a, e) => a + e.qty, 0);
+  const sizeMap = new Map();
+  rows.forEach(e => e.sizes.forEach(([n, q]) => sizeMap.set(n, (sizeMap.get(n) || 0) + q)));
+  const sizes = SIZE_ORDER.filter(n => sizeMap.has(n)).map(n => ({ key: n, val: sizeMap.get(n) }));
+  const cls = { small: 0, core: 0, large: 0 };
+  sizes.forEach(s => { cls[sizeClass(s.key)] += s.val; });
+  return {
+    rows, total, sizes, cls,
+    byDest: repAgg(rows, e => e.dest),
+    byProj: repAgg(rows, e => e.project),
+    byBatch: repAgg(rows, e => e.batch || '—'),
+    dates: [...new Set(rows.map(e => e.date).filter(Boolean))].sort(),
+    shifts: [...new Set(rows.map(e => e.shift).filter(s => s !== ''))].sort(),
+    recs: [...new Set(rows.map(e => e.rec).filter(Boolean))],
+    statusN: rows.filter(e => e.status).length,
+    typeN: rows.filter(e => e.type).length,
+    sizeOk: rows.filter(e => e.sizes.length && e.sizes.reduce((a, s) => a + s[1], 0) === e.qty).length
+  };
+}
+/* ---------- charts ---------- */
+function hbars(items) {
+  const W = 760, rowH = 30, barX = 250, barW = 400, H = items.length * rowH + 8;
+  const max = Math.max(1, ...items.map(i => i.val));
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  items.forEach((it, i) => {
+    const y = 8 + i * rowH, w = Math.max(2, (it.val / max) * barW);
+    s += `<text x="0" y="${y + 11}" class="clab">${esc(it.label)}</text>`
+      + `<rect x="${barX}" y="${y}" width="${barW}" height="14" rx="3" fill="#f1ece2"/>`
+      + `<rect x="${barX}" y="${y}" width="${w.toFixed(1)}" height="14" rx="3" fill="var(--ac)"/>`
+      + `<text x="${barX + barW + 8}" y="${y + 11}" class="cval">${esc(it.note)}</text>`;
+  });
+  return s + '</svg>';
+}
+function niceStep(max) {
+  const raw = (max || 1) / 4, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+function cols(items, H) {
+  const W = 760, L = 52, R = 10, TOP = 22, BASE = H - 56;
+  const max = Math.max(1, ...items.map(i => i.val));
+  const step = niceStep(max), top = Math.ceil(max / step) * step;
+  const y = v => BASE - (v / top) * (BASE - TOP);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let v = 0; v <= top + 0.001; v += step) {
+    s += `<line x1="${L}" y1="${y(v).toFixed(1)}" x2="${W - R}" y2="${y(v).toFixed(1)}" stroke="#eee8dc"/>`
+      + `<text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" class="caxis" text-anchor="end">${fmt(v)}</text>`;
+  }
+  const n = items.length, gap = 8;
+  const cw = Math.max(10, Math.min(46, (W - L - R - gap * (n + 1)) / n));
+  const span = n * cw + (n - 1) * gap;
+  const x0 = L + Math.max(0, (W - L - R - span) / 2);
+  items.forEach((it, i) => {
+    const x = x0 + i * (cw + gap), h = Math.max(1.5, BASE - y(it.val)), cx = x + cw / 2;
+    s += `<rect x="${x.toFixed(1)}" y="${(BASE - h).toFixed(1)}" width="${cw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="var(--ac)"/>`
+      + `<text x="${cx.toFixed(1)}" y="${(BASE - h - 5).toFixed(1)}" class="cval" text-anchor="middle">${fmt(it.val)}</text>`
+      + `<text x="${cx.toFixed(1)}" y="${BASE + 16}" class="caxis" text-anchor="middle" transform="rotate(-35 ${cx.toFixed(1)} ${BASE + 16})">${esc(it.label)}</text>`;
+  });
+  return s + '</svg>';
+}
+
+/* ================= report: render ================= */
+const chipsText = () => {
+  const parts = [];
+  R_DIMS.forEach(d => {
+    const s = REP.f[d.k];
+    if (!s.size) return;
+    const vals = [...s].map(v => (d.k === 'days' ? dayLong(v) : v));
+    const shown = vals.length > 2 ? vals.slice(0, 2).join(', ') + ' +' + (vals.length - 2) : vals.join(', ');
+    parts.push(tt(d.label) + ': ' + shown);
+  });
+  return parts.length ? parts.join('  ·  ') : T('rep.nofilter');
+};
+function ctrlsHtml() {
+  const one = k => (REP.f[k].size === 1 ? [...REP.f[k]][0] : '');
+  const opt = (v, label, sel) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(label)}</option>`;
+  const days = REP.days.slice().reverse().map(d => opt(d, dayLong(d), one('days'))).join('');
+  const dests = [...new Set(REP.rows.map(e => e.dest))].sort().map(v => opt(v, v, one('dests'))).join('');
+  const projs = [...new Set(REP.rows.map(e => e.project))].sort().map(v => opt(v, v, one('projects'))).join('');
+  return `<div class="ctrls noprint">
+    <label class="ctl"><span>${tt('Day')}</span><select id="rDay">${opt('', tt('All days'), one('days'))}${days}</select></label>
+    <label class="ctl"><span>${tt('Destination')}</span><select id="rDest">${opt('', tt('All'), one('dests'))}${dests}</select></label>
+    <label class="ctl"><span>${tt('Project')}</span><select id="rProj">${opt('', tt('All'), one('projects'))}${projs}</select></label>
+    <div class="sp"></div>
+    <button class="btn" id="rClear">${tt('Clear filters')}</button>
+  </div>
+  <div class="chips" id="rChips">${esc(chipsText())}</div>`;
+}
+function table(head, body, cls) {
+  return `<div class="tw"><table${cls ? ' class="' + cls + '"' : ''}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+const th = (t, n) => `<th${n ? ' class="n"' : ''}>${esc(t)}</th>`;
+const td = (t, n, c) => `<td${n ? ' class="n"' : ''}${c ? ' class="' + c + '"' : ''}>${t}</td>`;
+const poList = s => s.size <= 2 ? [...s].join(', ') : [...s].slice(0, 2).join(', ') + ' +' + (s.size - 2);
+const layList = a => {
+  const v = a.slice().sort((x, y) => x - y);
+  return v.length <= 8 ? v.join(', ') : v.slice(0, 8).join(', ') + ' +' + (v.length - 8);
+};
+
+function repRender() {
+  const sheet = document.getElementById('sheet');
+  if (!sheet) return;
+  if (REP.err) { sheet.innerHTML = `<div class="errbox">${esc(REP.err)}</div>`; return; }
+  const rows = repRows();
+  if (!rows.length) {
+    sheet.innerHTML = ctrlsHtml() + `<h1 class="t">${esc(tt('No rows match these filters.'))}</h1>`;
+    bindCtrls(); return;
+  }
+  const S = repStats(rows);
+  const n = S.rows.length, total = S.total, single = S.dates.length === 1;
+  const d0 = S.dates[0] || '', dN = S.dates[S.dates.length - 1] || '';
+  const dateLong = single ? dayLong(d0) : dayLong(d0) + ' – ' + dayLong(dN);
+  const title = single ? T('rep.title1', dateLong) : T('rep.titleN', S.dates.length);
+  const sub = single ? T('rep.sub1') : T('rep.subN', S.dates.length, dayLong(d0), dayLong(dN));
+  const today = new Date();
+  const genDate = dayLong(today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0'));
+  document.title = T('rep.doctitle', dateLong);
+
+  const pj = S.byProj, de = S.byDest;
+  const top3 = pj.slice(0, 3), top3q = top3.reduce((a, p) => a + p.qty, 0);
+  const cls = S.cls, sizeTot = cls.small + cls.core + cls.large || 1;
+
+  /* ---- summary ---- */
+  let sum = `<p>${esc(T('rep.sum.vol', fmt(total), n, pj.length, S.byBatch.length))}</p>`;
+  if (pj.length >= 3) sum += `<p>${esc(T('rep.sum.top', 3, p1(top3q, total), pj[0].key, p1(pj[0].qty, total)))}</p>`;
+  sum += `<p>${esc(T('ins.dest', de.map(d => T('ins.destItem', d.key, fmt(d.qty), p1(d.qty, total))).join(' · ')))}</p>`;
+  sum += `<p>${esc(T('rep.sum.size', p1(cls.large, sizeTot), p1(cls.core, sizeTot)))}</p>`;
+  sum += `<p>${esc(T('rep.sum.record', S.statusN, n, S.typeN, S.sizeOk))}</p>`;
+
+  /* ---- 1 destination ---- */
+  const big = de[0], small = de[de.length - 1];
+  const lead1 = de.length > 1
+    ? T('rep.lead.dest', big.key, fmt(big.qty), p1(big.qty, total), small.key, fmt(small.qty), p1(small.qty, total))
+    : T('rep.lead.destOne', big.key, fmt(big.qty), p1(big.qty, total));
+  let t1 = de.map(d => `<tr>${td(esc(d.key))}${td(fmt(d.entries), 1)}${td(fmt(d.qty), 1)}${td(p1(d.qty, total), 1)}${td(fmt(Math.round(d.qty / d.entries)), 1)}</tr>`).join('');
+  t1 += `<tr class="tot">${td(esc(tt('Total')))}${td(fmt(n), 1)}${td(fmt(total), 1)}${td('100%', 1)}${td(fmt(Math.round(total / n)), 1)}</tr>`;
+
+  /* ---- 2 projects ---- */
+  const lead2 = pj.length >= 3
+    ? T('rep.lead.proj', pj.length, new Set(rows.map(e => e.po).filter(Boolean)).size, p1(top3q, total))
+    : T('rep.lead.projFew', pj.length, new Set(rows.map(e => e.po).filter(Boolean)).size);
+  let t2 = pj.map(p => `<tr>${td(esc(p.key))}${td(esc(poList(p.pos)))}${td(fmt(p.entries), 1)}${td(fmt(p.qty), 1)}${td(p1(p.qty, total), 1)}${td(esc(topKey(p.dests)))}${td(fmt(Math.round(p.qty / p.entries)), 1)}</tr>`).join('');
+  t2 += `<tr class="tot">${td(esc(tt('Total')))}${td('')}${td(fmt(n), 1)}${td(fmt(total), 1)}${td('100%', 1)}${td('')}${td(fmt(Math.round(total / n)), 1)}</tr>`;
+
+  /* ---- 3 sizes ---- */
+  const lean = cls.large >= cls.core && cls.large >= cls.small ? 'large' : cls.core >= cls.small ? 'core' : 'small';
+  const lead3 = T('rep.lead.size', T('rep.lean.' + lean), p1(cls.large, sizeTot), p1(cls.core, sizeTot));
+  const tallest = S.sizes.slice().sort((a, b) => b.val - a.val)[0] || { key: '—', val: 0 };
+  const sixUp = S.sizes.filter(s => SIZE_ORDER.indexOf(s.key) >= SIZE_ORDER.indexOf('6XL')).reduce((a, s) => a + s.val, 0);
+  const cap3 = T('rep.cap.size', fmt(cls.large), p1(cls.large, sizeTot), fmt(cls.core), p1(cls.core, sizeTot),
+    fmt(cls.small), p1(cls.small, sizeTot), tallest.key, fmt(tallest.val));
+
+  /* ---- 4 layings and batches ---- */
+  const qmap = new Map();
+  rows.forEach(e => qmap.set(e.qty, (qmap.get(e.qty) || 0) + 1));
+  let commonQ = 0, commonN = 0;
+  qmap.forEach((c, q) => { if (c > commonN || (c === commonN && q > commonQ)) { commonN = c; commonQ = q; } });
+  const buckets = [[1, 100], [101, 300], [301, 600], [601, 900], [901, 1e9]].map(([a, b]) => ({
+    label: b >= 1e9 ? '901+' : a + '-' + b,
+    val: rows.filter(e => e.qty >= a && e.qty <= b).length
+  }));
+  const bigLays = rows.filter(e => e.qty >= 600), bigQ = bigLays.reduce((a, e) => a + e.qty, 0);
+  const lead4 = T('rep.lead.lay', fmt(commonQ), commonN, p1(commonQ * commonN, total), fmt(Math.max(...rows.map(e => e.qty))));
+  const cap4 = T('rep.cap.lay', commonN, n, fmt(commonQ), p1(commonQ * commonN, total), bigLays.length, fmt(600), p1(bigQ, total));
+  let t4 = S.byBatch.map(b => `<tr>${td(esc(b.key))}${td(esc(topKey(b.dests) ? [...b.pos][0] || '' : ''))}${td(fmt(b.entries), 1)}${td(fmt(b.qty), 1)}${td(fmt(Math.round(b.qty / b.entries)), 1)}${td(esc(layList(b.lays)))}</tr>`).join('');
+
+  /* ---- 5 findings ---- */
+  const F = [];
+  if (pj.length >= 3) F.push([T('rep.f.concT'), T('rep.f.concB', top3[0].key, fmt(top3[0].qty), top3[1].key, fmt(top3[1].qty), top3[2].key, fmt(top3[2].qty), p1(top3q, total))]);
+  if (commonN >= 3 && commonQ > 0) F.push([T('rep.f.layT'), T('rep.f.layB', commonN, fmt(commonQ), p1(commonQ * commonN, total), bigLays.length, p1(bigQ, total))]);
+  F.push([T('rep.f.sizeT', T('rep.lean.' + lean)), T('rep.f.sizeB', p1(cls.large, sizeTot), p1(sixUp, sizeTot), fmt(sixUp), p1(cls.core, sizeTot))]);
+  F.push([T('rep.f.destT'), T('ins.dest', de.map(d => T('ins.destItem', d.key, fmt(d.qty), p1(d.qty, total))).join(' · '))]);
+  const tiny = pj.filter(p => p.qty > 0 && p.qty / total < 0.01).sort((a, b) => a.qty - b.qty)[0];
+  if (tiny && pj.length > 1) F.push([T('rep.f.smallT'), T('rep.f.smallB', tiny.key, [...tiny.pos][0] || '—', fmt(tiny.qty), p1(tiny.qty, total), tiny.entries)]);
+  if (single) F.push([T('rep.f.dayT'), T('rep.f.dayB', S.recs.length ? S.recs.join(', ') : '—')]);
+
+  /* ---- 6 the record ---- */
+  const Q = [
+    [T('rep.q.statusT'), S.statusN ? T('rep.q.statusSome', S.statusN, n) : T('rep.q.status', n, n)],
+    [T('rep.q.typeT'), S.typeN ? T('rep.q.typeSome', S.typeN, n) : T('rep.q.type', n, n)],
+    [T('rep.q.daysT'), single ? T('rep.q.days1') : T('rep.q.days', S.dates.length)],
+    [T('rep.q.sizesT'), S.sizeOk === n ? T('rep.q.sizes', S.sizeOk, n, fmt(total)) : T('rep.q.sizesSome', n - S.sizeOk, n)]
+  ];
+  const repeat = pj.length ? (() => {
+    const m = new Map();
+    rows.filter(e => e.project === pj[0].key).forEach(e => m.set(e.qty, (m.get(e.qty) || 0) + 1));
+    let q = 0, c = 0; m.forEach((cc, qq) => { if (cc > c) { c = cc; q = qq; } });
+    return c >= 2 ? { q, c } : null;
+  })() : null;
+  const note = repeat ? T('rep.note', T('rep.note.repeat', pj[0].key, fmt(repeat.q), repeat.c)) : '';
+
+  /* ---- 7 every entry ---- */
+  const CAP = 400, shown = rows.slice().sort((a, b) => b.qty - a.qty).slice(0, CAP);
+  let t7 = shown.map(e => `<tr>${td(esc(e.po), 1)}${td(esc(e.project))}${td(esc(e.batch), 1)}${td(esc(e.laying === '' ? '—' : String(e.laying)), 1)}${td(fmt(e.qty), 1)}${td(esc(e.dest))}${td(fmt(e.sizes.length), 1)}</tr>`).join('');
+  t7 += `<tr class="tot">${td('')}${td(esc(tt('Total')))}${td('')}${td('')}${td(fmt(shown.reduce((a, e) => a + e.qty, 0)), 1)}${td('')}${td('')}</tr>`;
+
+  sheet.innerHTML = ctrlsHtml() + `
+    <div class="phead"><span>${esc(tt('Cutting Production'))} · ${esc(tt('Cutting analysis'))}</span><span>${esc(dateLong)} · ${esc(T('rep.generated', genDate))}</span></div>
+    <div class="eyebrow">${esc(tt('Cutting analysis'))}</div>
+    <h1 class="t">${esc(title)}</h1>
+    <p class="sub">${esc(sub)}</p>
+    <div class="meta">
+      <div><span>${esc(tt('Cutting date'))}</span><b>${esc(dateLong)}</b></div>
+      <div><span>${esc(tt('Shift'))}</span><b>${esc(S.shifts.length ? S.shifts.map(s => tt('Shift') + ' ' + s).join(', ') : '—')}</b></div>
+      <div><span>${esc(tt('Recorded by'))}</span><b>${esc(S.recs.length ? (S.recs.length > 2 ? S.recs.slice(0, 2).join(', ') + ' +' + (S.recs.length - 2) : S.recs.join(', ')) : '—')}</b></div>
+      <div><span>${esc(tt('Entries'))}</span><b>${esc(fmt(n) + ' ' + tt('layings'))}</b></div>
+    </div>
+    <div class="summary"><h2>${esc(tt('Summary'))}</h2>${sum}</div>
+    <div class="kpis">
+      <div class="kpi"><b>${fmt(total)}</b><span>${esc(tt('pieces cut'))}</span></div>
+      <div class="kpi"><b>${fmt(n)}</b><span>${esc(tt('layings'))}</span></div>
+      <div class="kpi"><b>${fmt(pj.length)}</b><span>${esc(tt('projects'))}</span></div>
+      <div class="kpi"><b>${fmt(S.byBatch.length)}</b><span>${esc(tt('batches'))}</span></div>
+      <div class="kpi"><b>${fmt(de.length)}</b><span>${esc(tt('destinations'))}</span></div>
+      <div class="kpi"><b>${fmt(Math.round(total / n))}</b><span>${esc(tt('pcs / laying'))}</span></div>
+    </div>
+    <section>
+      <h2><span class="n">1</span>${esc(tt('Where the day went'))}</h2>
+      <p class="lead">${esc(lead1)}</p>
+      ${hbars(de.map(d => ({ label: d.key, val: d.qty, note: fmt(d.qty) + ' pcs' })))}
+      ${table(th('Destination') + th('Entries', 1) + th('Pieces', 1) + th('Share', 1) + th('Avg per entry', 1), t1)}
+    </section>
+    <section class="pb">
+      <h2><span class="n">2</span>${esc(tt('Projects and orders'))}</h2>
+      <p class="lead">${esc(lead2)}</p>
+      ${hbars(pj.slice(0, 12).map(p => ({ label: p.key, val: p.qty, note: fmt(p.qty) + ' pcs' })))}
+      ${table(th('Project / colour') + th('PO') + th('Entries', 1) + th('Pieces', 1) + th('Share', 1) + th('Sent to') + th('Avg per laying', 1), t2)}
+    </section>
+    <section>
+      <h2><span class="n">3</span>${esc(tt('Size mix'))}</h2>
+      <p class="lead">${esc(lead3)}</p>
+      ${cols(S.sizes, 250)}
+      <p class="cap">${esc(cap3)}</p>
+    </section>
+    <section>
+      <h2><span class="n">4</span>${esc(tt('Batches and laying sizes'))}</h2>
+      <p class="lead">${esc(lead4)}</p>
+      ${cols(buckets, 205)}
+      <p class="cap">${esc(cap4)}</p>
+      <h3>${esc(tt('Batches, largest first'))}</h3>
+      ${table(th('Batch') + th('Project') + th('Entries', 1) + th('Pieces', 1) + th('Avg laying', 1) + th('Layings', 1), t4)}
+    </section>
+    <section>
+      <h2><span class="n">5</span>${esc(tt('What the numbers say'))}</h2>
+      <ul class="find">${F.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>
+    </section>
+    <section class="pb">
+      <h2><span class="n">6</span>${esc(tt('What to fix in the record'))}</h2>
+      <ul class="find">${Q.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>
+      ${note ? `<div class="note">${esc(note)}</div>` : ''}
+    </section>
+    <section>
+      <h2><span class="n">7</span>${esc(tt('Every entry of the day'))}</h2>
+      <p class="lead">${esc(rows.length > CAP ? T('rep.entriesCap', CAP, n) : T('rep.entriesAll', n))}</p>
+      ${table(th('PO', 1) + th('Project / colour') + th('Batch', 1) + th('Laying', 1) + th('Pieces', 1) + th('Sent to') + th('Sizes', 1), t7, 'tight')}
+    </section>
+    <section>
+      <h2><span class="n">8</span>${esc(tt('Source and method'))}</h2>
+      <p class="lead">${esc(T('rep.src.body'))}</p>
+      <p class="src" style="border-top:0;margin-top:0;padding-top:0"><b>${esc(tt('Source.'))}</b> ${esc(T('rep.src.live'))}</p>
+      <p class="src"><b>${esc(tt('Filters'))}</b> ${esc(chipsText())}</p>
+      <p class="src"><b>${esc(tt('Method.'))}</b> ${esc(T('rep.src.method', fmt(total), n, dateLong, genDate))}</p>
+    </section>`;
+  bindCtrls();
+  if (window.I18N && I18N.lang !== 'en') { try { I18N.apply(sheet); } catch (e) {} }
+}
+function bindCtrls() {
+  const on = (id, dim, multi) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', () => {
+      REP.f[dim] = el.value ? new Set([el.value]) : new Set();
+      repWriteUrl();
+      repUpdate();
+    });
+  };
+  on('rDay', 'days'); on('rDest', 'dests'); on('rProj', 'projects');
+  const c = document.getElementById('rClear');
+  if (c) c.addEventListener('click', () => {
+    R_DIMS.forEach(d => REP.f[d.k].clear());
+    repWriteUrl();
+    repUpdate();
+  });
+}
+async function repUpdate() {
+  REP.err = null;
+  try { await repLoad(); } catch (e) { REP.err = T('rep.err', e && e.message ? e.message : ''); }
+  try { repRender(); } catch (e) { REP.err = T('rep.err', e && e.message ? e.message : ''); repRender(); }
+}
+async function repBoot() {
+  repReadUrl();
+  const sheet = document.getElementById('sheet');
+  if (sheet) sheet.innerHTML = `<div class="loading">${esc(T('rep.loading'))}</div>`;
+  await repUpdate();
+}
+
 boot();
 </script>
 </body>
