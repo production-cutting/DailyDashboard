@@ -5569,7 +5569,7 @@ var ALLOWED_ORIGINS = /* @__PURE__ */ new Set(["https://zbady81.github.io", "htt
 var ROLES = {
   admin: ["view", "export", "upload", "users"],
   manager: ["view", "export", "upload"],
-  viewer: ["view", "export"]
+  viewer: ["view"]
 };
 var ALL_PERMS = ["view", "export", "upload", "users"];
 var SESSION_MS = 7 * 24 * 3600 * 1e3;

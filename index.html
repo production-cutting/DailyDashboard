@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209u">
+<meta name="build" content="20261209v">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1319,8 +1320,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209u"></script>
-<script src="sheet-core.js?v=20261209u"></script>
+<script src="i18n.js?v=20261209v"></script>
+<script src="sheet-core.js?v=20261209v"></script>
 </head>
 <body>
 <div id="gate">
@@ -1397,7 +1398,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209u</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209v</div>
+
 
 
 
@@ -1763,7 +1765,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             <button class="btn pri" id="usAdd">+ Add user</button>
           </div>
         </div>
-        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. People can also create their own account from the sign-in screen; a new account is always a Viewer, and it waits here for your approval unless you switch that off below. No data leaves the API without a signed-in session.</p>
+        <p class="us-note">Everyone signs in with a username and password. The role sets what they can do: <b>Admin</b> manages users and everything else, <b>Manager</b> can see the data, export it and upload sheets, <b>Viewer</b> sees the analysis, can pick the date range, search it and print it, but cannot export it and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. People can also create their own account from the sign-in screen; a new account is always a Viewer, and it waits here for your approval unless you switch that off below. No data leaves the API without a signed-in session.</p>
         <p class="us-note" id="usMailNote"></p>
         <div class="us-set" id="usSet"></div>
         <div class="us-wrap">
@@ -1894,7 +1896,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 /* the role table the Worker ships, mirrored here: a role has to behave the same in
    the page the moment it changes, and export and print are built in this browser */
-const ROLE_PERMS = { admin: ['view', 'export', 'upload', 'users'], manager: ['view', 'export', 'upload'], viewer: ['view', 'export'] };
+const ROLE_PERMS = { admin: ['view', 'export', 'upload', 'users'], manager: ['view', 'export', 'upload'], viewer: ['view'] };
 const canDo = p => {
   if (!AUTH.user) return false;
   const perms = (AUTH.user.custom && Array.isArray(AUTH.user.perms)) ? AUTH.user.perms
@@ -3752,6 +3754,7 @@ function xlEnsureLibs() {
   return xlLibs;
 }
 async function exportWorkbook() {
+  if (!canDo('export')) { toast('Your role can see and print the analysis, but not export it', true); return; }
   const btn = $('exportBtn');
   /* the sheet he gave us, exactly as he gave it: same workbook, same sheets, same
      columns in the same order, same header, same rows, same widths, same formats.
@@ -3842,6 +3845,7 @@ async function xlAppendNetSheet(buf, dayRows, day) {
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 async function exportBuiltWorkbook() {
+  if (!canDo('export')) { toast('Your role can see and print the analysis, but not export it', true); return; }
   const btn = $('exportBtn');
   if (btn.dataset.busy) return;
   const rows = view();
@@ -4995,7 +4999,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209u'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209v'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -5489,6 +5493,7 @@ async function anBuildWorkbook(rows) {
   return xlInjectCharts(raw, 'Analytics', anchors, []);
 }
 async function anExport() {
+  if (!canDo('export')) { toast('Your role can see and print the analysis, but not export it', true); return; }
   const btn = anEl('anExportBtn');
   if (btn.dataset.busy) return;
   const rows = anFiltered();
