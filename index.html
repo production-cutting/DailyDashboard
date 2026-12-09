@@ -121,6 +121,9 @@ input,select{font:inherit;color:inherit}
 }
 .brand b{display:block;font-size:13.5px;letter-spacing:-.01em}
 .brand span{display:block;font-size:10.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.brand-word{display:flex;align-items:center;gap:7px;padding:0 6px 6px}
+.brand-word b{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--tx);line-height:1.2}
+.brand-word i{flex:1;height:1px;background:var(--line);border-radius:1px}
 .kbtn{
   display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;margin-bottom:4px;
   background:var(--panel2);border:1px solid var(--line);border-radius:var(--r2);
@@ -681,7 +684,7 @@ html[dir="rtl"] .ap{left:0;right:auto;border-left:0;border-right:1px solid var(-
 html[dir="rtl"] .kpi b,html[dir="rtl"] .num,html[dir="rtl"] .big,html[dir="rtl"] svg,html[dir="rtl"] .spark,html[dir="rtl"] .chart{direction:ltr}
 html[dir="rtl"] .chart text,html[dir="rtl"] .cval,html[dir="rtl"] .clab{direction:ltr;text-anchor:start}
 html[dir="rtl"] .side .nav a{text-align:right}
-html[dir="rtl"] .brand,html[dir="rtl"] .ap-hd,html[dir="rtl"] .ap-row,html[dir="rtl"] .kv,html[dir="rtl"] .row{text-align:right}
+html[dir="rtl"] .brand,html[dir="rtl"] .brand-word,html[dir="rtl"] .ap-hd,html[dir="rtl"] .ap-row,html[dir="rtl"] .kv,html[dir="rtl"] .row{text-align:right}
 html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}
 html[dir="rtl"] .kpi .lbl,html[dir="rtl"] .sub,html[dir="rtl"] .hint{text-align:right}
 html[dir="rtl"] .top{gap:10px}
@@ -935,6 +938,8 @@ html[data-font="mono"] select,html[data-font="mono"] textarea{
 #gate{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg);overflow:auto}
 body.authed #gate{display:none}
 .gate-card{width:min(396px,100%);background:var(--panel);border:1px solid var(--line);border-radius:calc(18px * var(--rk));padding:26px 26px 20px;box-shadow:0 24px 70px var(--sh-strong)}
+.gate-word{font-size:16px;font-weight:700;letter-spacing:-.015em;color:var(--tx);margin:0 0 13px;display:flex;align-items:center;gap:8px}
+.gate-word i{flex:1;height:1px;background:var(--line);border-radius:1px}
 .gate-brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .gate-brand .logo{width:34px;height:34px;border-radius:calc(10px * var(--rk));background:linear-gradient(135deg,var(--ac),var(--ac2));color:#1a0d05;display:grid;place-items:center;font-weight:700;font-size:13px}
 .gate-brand b{display:block;font-size:13.5px;color:var(--tx)}
@@ -1008,6 +1013,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 <body>
 <div id="gate">
   <form class="gate-card" id="gateForm" novalidate action="#" onsubmit="return false">
+    <div class="gate-word"><b data-i18n-skip>Cutting Production</b><i></i></div>
     <div class="gate-brand"><div class="logo" aria-label="Mahmoud Elsayed"><svg class="mk m1" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 24V8l6 9 6-9v16"/><path d="M27.5 8H20.5v16h7M20.5 16h5"/></svg><svg class="mk m2" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25V9l11 10L27 9v16"/><path d="M21 3 11 29" stroke-width="1.6" stroke-dasharray="2.2 2.6" opacity=".7"/></svg><svg class="mk m3" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h17l5 5V27.5H5z" stroke-width="1.8" opacity=".75"/><path d="M9 21V11l3.2 4.6L15.4 11v10"/><path d="M23 11h-4.4v10H23M18.6 16h3.2"/></svg></div><div><b>Mahmoud Elsayed</b><span>Data Analyst</span></div></div>
     <h1 id="gateTitle">Sign in</h1>
     <p class="gate-sub" id="gateSub">Use the account your administrator gave you.</p>
@@ -1028,6 +1034,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 <div class="scrim" id="scrim"></div>
 <div class="app">
   <aside class="side" id="side">
+    <div class="brand-word"><b data-i18n-skip>Cutting Production</b><i></i></div>
     <div class="brand">
       <div class="logo" aria-label="Mahmoud Elsayed"><svg class="mk m1" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 24V8l6 9 6-9v16"/><path d="M27.5 8H20.5v16h7M20.5 16h5"/></svg><svg class="mk m2" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25V9l11 10L27 9v16"/><path d="M21 3 11 29" stroke-width="1.6" stroke-dasharray="2.2 2.6" opacity=".7"/></svg><svg class="mk m3" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h17l5 5V27.5H5z" stroke-width="1.8" opacity=".75"/><path d="M9 21V11l3.2 4.6L15.4 11v10"/><path d="M23 11h-4.4v10H23M18.6 16h3.2"/></svg></div>
       <div>
