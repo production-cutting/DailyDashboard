@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210a">
+<meta name="build" content="20261210b">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1355,8 +1356,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261210a"></script>
-<script src="sheet-core.js?v=20261210a"></script>
+<script src="i18n.js?v=20261210b"></script>
+<script src="sheet-core.js?v=20261210b"></script>
 </head>
 <body>
 <div id="gate">
@@ -1434,7 +1435,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210a</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210b</div>
+
 
 
 
@@ -1521,7 +1523,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       <div id="viewDash">
       <div class="phead" id="overview">
         <div>
-          <div class="eyebrow" id="greet">Good morning, Mahmoud</div>
+          <div class="eyebrow" id="greet">Welcome</div>
           <h1>Today's cutting</h1>
           <div class="sub" id="headSub">No workbook loaded</div>
           <div class="ovday" id="ovDayWrap" hidden>
@@ -2216,8 +2218,17 @@ async function gateSubmit(ev) {
     if (code === 'setup_closed') gateShow('login', 'This dashboard already has an administrator.');
   } finally { btn.disabled = false; btn.textContent = label; }
 }
+/* the greeting belongs to the person signed in, so it is set as soon as the
+   session is known, not when a sheet happens to be loaded */
+function greetLine() {
+  const el = $('greet'); if (!el) return;
+  const hr = new Date().getHours();
+  const who = String((AUTH.user && (AUTH.user.display_name || AUTH.user.username)) || '').trim().split(/\s+/)[0];
+  el.textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${who ? ', ' + who : ''}`;
+}
 function applyUser() {
   const u = AUTH.user; if (!u) return;
+  greetLine();
   const name = u.display_name || u.username;
   avFill($('whoAv'), u);
   avFill($('uMenuAv'), u);
@@ -3410,7 +3421,16 @@ function render() {
   const total = sum(rows.map(r => r.qty));
   const projects = new Set(rows.map(r => r.project));
   const dests = new Set(rows.map(r => r.dest));
-  $('headSub').textContent = `${fmt(total)} pcs across ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} · ${projects.size} project${projects.size === 1 ? '' : 's'} · ${dests.size} destination${dests.size === 1 ? '' : 's'}`;
+  /* the day (or span) in view, said in words on every width: on a phone the
+     top-bar date chip is hidden, which left the page showing figures with no
+     date on them anywhere */
+  const dts = [...new Set(rows.map(r => r.date).filter(Boolean))].sort();
+  const dayTxt = dts.length === 1 ? anDayLong(dts[0])
+    : dts.length ? anDayLong(dts[0]) + ' \u2013 ' + anDayLong(dts[dts.length - 1]) : '';
+  const stale = !IMPORT_ACTIVE && dts.length === 1 && dts[0] !== new Date().toLocaleDateString('en-CA');
+  $('headSub').textContent = (dayTxt ? dayTxt + ' \u00b7 ' : '')
+    + `${fmt(total)} pcs across ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} · ${projects.size} project${projects.size === 1 ? '' : 's'} · ${dests.size} destination${dests.size === 1 ? '' : 's'}`
+    + (stale ? ' \u00b7 newest day in the data, not today' : '');
   $('qtyChip').innerHTML = `<b>${fmt(total)}</b> pcs`;
   $('navboard').textContent = rows.length;
   $('boardCount').textContent = rows.length + (rows.length === 1 ? ' entry' : ' entries');
@@ -3461,7 +3481,7 @@ async function boot(hasImport) {
     else ovDayUi(ovDays());
   }
   const hr = new Date().getHours();
-  $('greet').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}, Mahmoud`;
+  greetLine();
   render();
 
   const q = $('q');
@@ -4262,7 +4282,7 @@ const AN = {
   src: 'live', meta: null, pending: null, gen: 0,
   f: { days: new Set(), projects: new Set(), dests: new Set(), batches: new Set(), shifts: new Set() },
   sort: { key: 'qty', dir: -1 },
-  view: 'dash', openPop: null
+  view: 'dash', openPop: null, pendingSync: false
 };
 const AN_DIMS = [
   { k: 'days', label: 'Day', val: e => e.date },
@@ -4324,6 +4344,17 @@ async function anLoad() {
   } catch (e) {
     if (gen === AN.gen) AN.err = e;
   } finally { AN.loading = false; }
+}
+
+/* the day set the analysis should carry, taken from the dashboard's range */
+function anApplyRangeDays() {
+  const days = ovDays();
+  AN.f.days.clear();
+  if (OV_ALL || !days.length) AN.days.forEach(d => AN.f.days.add(d));
+  else {
+    const inRange = days.filter(d => d >= OV_FROM && d <= OV_TO);
+    (inRange.length ? inRange : [OV_TO]).forEach(d => AN.f.days.add(d));
+  }
 }
 
 /* ---------- filtering ---------- */
@@ -4686,13 +4717,16 @@ function anNetCard(rows) {
   const f = n => (n == null || isNaN(n)) ? '\u2014' : fmt(Math.round(n));
   const pct = v => (v == null || !isFinite(v)) ? '\u2014' : (v * 100).toFixed(1) + '%';
   const nm = x => (NETS.names && NETS.names[normModel(x.model)]) || x.model;
+  /* "this day" only when one day is in view, otherwise the range's day count */
+  const nd = new Set(rows.map(x => x.date)).size;
+  const when = nd <= 1 ? 'cut this day' : 'cut in these ' + nd + ' days';
   const head = '<div class="tbl-head"><h3>Net, the 5% and the balance, per model</h3>'
-    + '<span class="cnt">' + r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' cut this day \u00b7 scroll for all</span></div>';
+    + '<span class="cnt">' + r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' ' + when + ' \u00b7 scroll for all</span></div>';
   const body = r.list.map(x => '<tr><td>' + esc(nm(x)) + '</td>'
     + '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>'
     + '<td class="r">' + f(x.cut) + '</td><td class="r">' + (x.cut > 0 ? f(x.bal) : '\u2014') + '</td>'
     + '<td class="r">' + pct(x.ratio) + '</td></tr>').join('')
-    + '<tr style="font-weight:700;border-top:2px solid var(--line2)"><td>Total, the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut this day</td>'
+    + '<tr style="font-weight:700;border-top:2px solid var(--line2)"><td>Total, the ' + r.cutModels + ' model'     + (r.cutModels === 1 ? '' : 's') + ' ' + when + '</td>'
     + '<td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td><td class="r">' + f(r.tot.need) + '</td>'
     + '<td class="r">' + f(r.tot.cut) + '</td><td class="r">' + f(r.tot.bal) + '</td>'
     + '<td class="r">' + pct(r.tot.net ? r.tot.cut / r.tot.net : null) + '</td></tr>';
@@ -4847,6 +4881,9 @@ function anRender() {
     return;
   }
   if (!AN.built) { anBuildSlicers(); AN.built = true; }
+  /* a range changed while this page was not drawn is applied here, before a
+     single figure is computed, so the cards can never show another day's cut */
+  if (AN.pendingSync) { anApplyRangeDays(); AN.pendingSync = false; }
   const rows = anFiltered();
   const total = sum(rows.map(r => r.qty));
   const n = anActiveCount();
@@ -4904,7 +4941,8 @@ function anSrcApplyRows(out, meta) {
   };
   /* the sheet stays on this device until he imports another one */
   IMPORT_ACTIVE = true;
-  saveImport({ name: AN.meta.name, sheet: AN.meta.sheet, rows: out.rows, days: AN.meta.days,
+  saveImport({ owner: (AUTH.user && AUTH.user.id) || null,
+    name: AN.meta.name, sheet: AN.meta.sheet, rows: out.rows, days: AN.meta.days,
     matched: AN.meta.matched, missing: AN.meta.missing, positional: AN.meta.positional,
     nets: NETS, bytes: (ORIG && ORIG.bytes) || null, origName: ORIG ? ORIG.name : null,
     savedAt: Date.now() });
@@ -5113,6 +5151,11 @@ const clearImport = () => impRun('readwrite', s => s.delete(IMP_KEY)).catch(() =
 async function restoreSavedImport() {
   const rec = await readImport();
   if (!rec || !Array.isArray(rec.rows) || !rec.rows.length) { IMPORT_ACTIVE = false; return false; }
+  /* the sheet is one person's file, not the site's data: another account signed
+     in on the same browser must not open on it. It stays stored for its owner. */
+  const me = AUTH.user && AUTH.user.id;
+  if (rec.owner && me && String(rec.owner) !== String(me)) { IMPORT_ACTIVE = false; return false; }
+  if (!rec.owner && me) saveImport(Object.assign({}, rec, { owner: me }));
   ORIG = rec.bytes ? { bytes: rec.bytes, name: rec.origName || rec.name || 'sheet.xlsx' } : null;
   const out = { rows: rec.rows, days: rec.days || [], matched: rec.matched || 0,
     missing: rec.missing || [], positional: !!rec.positional, nets: rec.nets || null };
@@ -5160,15 +5203,17 @@ function applyOverviewDay() {
   ovDayUi(days);
   render();
   ovDayNote(days);
-  /* one day on the dashboard is the same one day on the analysis page */
-  if (AN.src === 'file' && AN.ready) {
-    AN.f.days.clear();
-    if (OV_ALL) AN.days.forEach(d => AN.f.days.add(d));
-    else if (days.length) {
-      const inRange = days.filter(d => d >= OV_FROM && d <= OV_TO);
-      (inRange.length ? inRange : [OV_TO]).forEach(d => AN.f.days.add(d));
+  /* one range on the dashboard is the same range on the analysis page. If the
+     analysis is not drawn yet, the range is remembered and applied when it is:
+     otherwise its cards keep the day they were last built for and their figures
+     stop agreeing with the header. */
+  if (AN.src === 'file') {
+    if (AN.ready) {
+      anApplyRangeDays();
+      if (AN.view === 'analytics') anRender(); else AN.pendingSync = true;
+    } else {
+      AN.pendingSync = true;
     }
-    if (AN.view === 'analytics') anRender();
   }
 }
 /* every PO a model runs under, across the whole sheet: a model can carry more
@@ -5437,7 +5482,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210a'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210b'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
