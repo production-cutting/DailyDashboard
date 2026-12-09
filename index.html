@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
-<title>Daily Dashboard</title>
+<title>Cutting Production</title>
 <script>try{var l=localStorage.getItem('dd-logo');if(l==='2'||l==='3')document.documentElement.setAttribute('data-logo',l)}catch(e){}</script>
 <script>/* appearance before first paint: no flash of the wrong palette or accent */
 (function(){try{
@@ -1022,7 +1022,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
     <p class="gate-alt" id="gateForgotWrap" hidden><button type="button" id="gateForgot">Forgot your password?</button></p>
     <p class="gate-alt" id="gateSignupWrap" hidden><button type="button" id="gateSignup">Create an account</button></p>
     <p class="gate-alt" id="gateBackWrap" hidden><button type="button" id="gateBack">Back to sign in</button></p>
-    <p class="gate-foot">Daily Cutting production dashboard</p>
+    <p class="gate-foot">Cutting Production dashboard</p>
   </form>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -2767,7 +2767,7 @@ function xlModel(rows) {
   };
 }
 const xlNiceDate = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', ''); };
-const xlFileName = rows => 'Daily-Cutting-' + ((rows[0] && rows[0].date) || 'export') + '.xlsx';
+const xlFileName = rows => 'Cutting-Production-' + ((rows[0] && rows[0].date) || 'export') + '.xlsx';
 
 /* ================= Excel export: styling helpers ================= */
 const XARGB = h => 'FF' + h;
@@ -2825,7 +2825,7 @@ function xlDashboard(wb, m) {
   ws.mergeCells('B2:D3'); ws.mergeCells('E2:I2'); ws.mergeCells('E3:I3'); ws.mergeCells('J2:M2'); ws.mergeCells('J3:M3');
   xf(ws.getCell('B2'), XCOL.ac);
   xset(ws, 'B2', 'DC', { color: 'FFFFFF', size: 15, bold: true, align: 'center' });
-  xset(ws, 'E2', 'Daily Cutting', { color: 'FFFFFF', size: 20, bold: true, valign: 'bottom' });
+  xset(ws, 'E2', 'Cutting Production', { color: 'FFFFFF', size: 20, bold: true, valign: 'bottom' });
   xset(ws, 'E3', 'Production dashboard · ' + xlNiceDate(m.date) + ' · ' + (m.shifts.length ? 'shift ' + m.shifts.join(', ') : 'all shifts'), { color: 'B3B3BF', size: 9.5, valign: 'top' });
   xset(ws, 'J2', fmt(m.total) + ' pcs', { color: 'FF8B46', size: 18, bold: true, align: 'right', valign: 'bottom' });
   xset(ws, 'J3', `${m.n} entries · ${m.projects} projects · ${m.dests} destinations`, { color: 'B3B3BF', size: 9.5, align: 'right', valign: 'top' });
@@ -2919,7 +2919,7 @@ function xlDashboard(wb, m) {
   xset(ws, 'B61', 'Source: Daily Cutting.xlsx, read live from the Neon cutting database · latest cutting day ' + m.date + ' · the Details sheet holds every entry and all 26 columns.', { size: 8.5, color: XCOL.dim, italic: true });
 
   ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.3 } };
-  ws.headerFooter = { oddFooter: '&L&8Daily Cutting · ' + m.date + ' · exported from the Daily Dashboard&R&8Page &P of &N' };
+  ws.headerFooter = { oddFooter: '&L&8Cutting Production · ' + m.date + ' · exported from the dashboard&R&8Page &P of &N' };
   return ws;
 }
 
@@ -3012,7 +3012,7 @@ function xlBoard(wb, rows, m) {
     r++;
   });
   ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
-  ws.headerFooter = { oddFooter: '&L&8Daily Cutting · ' + m.date + ' · cutting board&R&8Page &P of &N' };
+  ws.headerFooter = { oddFooter: '&L&8Cutting Production · ' + m.date + ' · cutting board&R&8Page &P of &N' };
   return { ws, breaks };
 }
 
@@ -3020,10 +3020,10 @@ function xlBoard(wb, rows, m) {
 async function xlBuildWorkbook(rows) {
   const m = xlModel(rows);
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Daily Dashboard';
-  wb.lastModifiedBy = 'Daily Dashboard';
+  wb.creator = 'Cutting Production';
+  wb.lastModifiedBy = 'Cutting Production';
   wb.created = wb.modified = new Date();
-  wb.title = 'Daily Cutting · ' + m.date;
+  wb.title = 'Cutting Production · ' + m.date;
   xlDashboard(wb, m);
   xlDetails(wb, rows);
   const board = xlBoard(wb, rows, m);
@@ -4189,9 +4189,9 @@ async function anBuildWorkbook(rows) {
   const byDay = group(rows, r => r.date, r => r.qty).sort((a, b) => a[0].localeCompare(b[0]));
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Daily Dashboard'; wb.lastModifiedBy = 'Daily Dashboard';
+  wb.creator = 'Cutting Production'; wb.lastModifiedBy = 'Cutting Production';
   wb.created = wb.modified = new Date();
-  wb.title = 'Daily Cutting analytics';
+  wb.title = 'Cutting Production analytics';
   const ws = wb.addWorksheet('Analytics', {
     views: [{ showGridLines: false }],
     pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: false, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } },
@@ -4331,7 +4331,7 @@ async function anExport() {
     const buf = await anBuildWorkbook(rows);
     const sel = [...AN.f.days].sort();
     const day = sel.length === 1 ? sel[0] : sel.length > 1 ? sel[0] + '_to_' + sel[sel.length - 1] : (AN.days[AN.days.length - 1] || 'all-days');
-    const name = 'Daily-Cutting-Analytics-' + day + '.xlsx';
+    const name = 'Cutting-Production-Analytics-' + day + '.xlsx';
     const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const a = document.createElement('a');
     a.href = url; a.download = name;
