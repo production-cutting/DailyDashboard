@@ -232,7 +232,18 @@ function readNetTable(wb, skipSheet) {
 }
 /* Excel rounds a half away from zero; the sheet's own block does, so this does too */
 function roundHalf(x) { return (x < 0 ? -1 : 1) * Math.round(Math.abs(x)); }
-function netCalc(entries, nets) {
+/* entries: the rows in view. allEntries (optional): every row in the record,
+   whatever range is picked, so the table can show the whole-project cut next
+   to the range's cut and the balance against the whole project. */
+function netCalc(entries, nets, allEntries) {
+  const allMap = new Map();
+  if (allEntries) (allEntries || []).forEach(e => {
+    const k = normModel(e.project), q = Number(e.qty) || 0;
+    const cur = allMap.get(k) || { qty: 0, sizes: {} };
+    cur.qty += q;
+    (e.sizes || []).forEach(sz => { const sk = sizeKey(sz[0]); cur.sizes[sk] = (cur.sizes[sk] || 0) + (Number(sz[1]) || 0); });
+    allMap.set(k, cur);
+  });
   const map = new Map();
   ((nets && nets.rows) || []).forEach(n => {
     map.set(normModel(n.model), { model: n.model, net: n.qty, netSizes: n.sizes || {}, cut: 0, cutSizes: {} });
@@ -259,7 +270,21 @@ function netCalc(entries, nets) {
         keys.forEach(k => { bal += roundHalf((r.cutSizes[k] || 0) - r.netSizes[k] * 1.05); });
       } else bal = roundHalf(r.cut - need);
     }
-    return { model: r.model, net: r.net, allow: allow, need: need, cut: r.cut, bal: bal, ratio: ratio };
+    let cutAll = null, balAll = null, ratioAll = null;
+    if (allEntries) {
+      const a = allMap.get(normModel(r.model)) || { qty: 0, sizes: {} };
+      cutAll = a.qty;
+      if (r.net != null) {
+        ratioAll = r.net ? cutAll / r.net : null;
+        const keys = Object.keys(r.netSizes);
+        if (keys.length) {
+          balAll = 0;
+          keys.forEach(k => { balAll += roundHalf((a.sizes[k] || 0) - r.netSizes[k] * 1.05); });
+        } else balAll = roundHalf(cutAll - need);
+      }
+    }
+    return { model: r.model, net: r.net, allow: allow, need: need, cut: r.cut, bal: bal, ratio: ratio,
+      cutAll: cutAll, balAll: balAll, ratioAll: ratioAll };
   });
   list.sort((a, b) => (b.cut - a.cut) || ((b.net || 0) - (a.net || 0)) || String(a.model).localeCompare(String(b.model)));
   /* the Net of a model the day did not cut at all would swamp a day's balance,
@@ -268,7 +293,12 @@ function netCalc(entries, nets) {
     net: a.net + (r.net || 0), allow: a.allow + (r.allow || 0),
     need: a.need + (r.need || 0), cut: a.cut + r.cut, bal: a.bal + (r.bal || 0)
   }), { net: 0, allow: 0, need: 0, cut: 0, bal: 0 });
-  return { list: list, tot: tot, cutModels: list.filter(r => r.cut > 0).length,
+  const totAll = list.filter(r => r.cutAll > 0 || r.cut > 0).reduce((a, r) => ({
+    net: a.net + (r.net || 0), allow: a.allow + (r.allow || 0),
+    need: a.need + (r.need || 0), cut: a.cut + r.cut, cutAll: a.cutAll + (r.cutAll || 0),
+    bal: a.bal + (r.balAll == null ? 0 : r.balAll)
+  }), { net: 0, allow: 0, need: 0, cut: 0, cutAll: 0, bal: 0 });
+  return { list: list, tot: tot, totAll: totAll, cutModels: list.filter(r => r.cut > 0).length,
     withNet: list.filter(r => r.net != null).length, noNet: list.filter(r => r.net == null).length };
 }
 

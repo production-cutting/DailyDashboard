@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210i">
+<meta name="build" content="20261210j">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1377,8 +1378,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210i"></script>
-<script src="sheet-core.js?v=20261210i"></script>
+<script src="i18n.js?v=20261210j"></script>
+<script src="sheet-core.js?v=20261210j"></script>
 </head>
 <body>
 <div id="gate">
@@ -1456,7 +1457,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210i</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210j</div>
+
 
 
 
@@ -1684,7 +1686,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <div class="chd">
             <div>
               <h3>Net, the 5% and the balance</h3>
-              <div class="s" id="netSub">Planned quantity per model from the sheet's own model table, the 5% on top of it, what this day cut, and what is left over or short.</div>
+              <div class="s" id="netSub">Planned quantity per model from the sheet's own model table, the 5% on top of it, what the picked range cut, what the whole project has cut across all days, and what is left over or short.</div>
             </div>
             <div class="rt"><span class="chip" style="font-size:11px;padding:4px 9px" id="netCount">0 models</span></div>
           </div>
@@ -1693,7 +1695,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             <table>
               <thead><tr>
                 <th>Model</th><th class="r">Net</th><th class="r">5%</th><th class="r">Net + 5%</th>
-                <th class="r">Cut this day</th><th class="r">Balance</th><th class="r">Cut / Net</th>
+                <th class="r">Cut in range</th><th class="r">Cut, all days</th><th class="r">Balance, all days</th><th class="r">Cut / Net</th>
               </tr></thead>
               <tbody id="netRows"></tbody>
             </table>
@@ -4409,6 +4411,20 @@ function anApplyRangeDays() {
   }
 }
 
+/* one date selection for the whole page: when the analysis day slicer moves,
+   the page range, the header and the KPI cards move with it, so the two can
+   never show different days */
+function anPushDaysToPage() {
+  const days = ovDays();
+  const pick = [...AN.f.days].filter(d => days.includes(d)).sort();
+  if (!days.length || !pick.length) return;
+  const all = pick.length === days.length;
+  if (all) { OV_ALL = true; OV_FROM = days[0]; OV_TO = days[days.length - 1]; }
+  else { OV_ALL = false; OV_FROM = pick[0]; OV_TO = pick[pick.length - 1]; }
+  OV_DAY_LOCK = true;
+  if (IMPORT_ACTIVE) applyOverviewDay(); else liveRangeLoad();
+}
+
 /* ---------- filtering ---------- */
 function anPass(e, skip) {
   for (const d of AN_DIMS) {
@@ -4770,26 +4786,30 @@ function anNetCard(rows) {
   const box = anEl('anCardNet');
   if (!box) return;
   if (!NETS || !NETS.rows || !NETS.rows.length) { box.hidden = true; box.innerHTML = ''; return; }
-  const r = netCalc(rows, NETS);
+  const allRows = (IMPORT_ROWS || []).map(anEntry);
+  const r = netCalc(rows, NETS, allRows);
   const f = n => (n == null || isNaN(n)) ? '\u2014' : fmt(Math.round(n));
   const pct = v => (v == null || !isFinite(v)) ? '\u2014' : (v * 100).toFixed(1) + '%';
   const nm = x => (NETS.names && NETS.names[normModel(x.model)]) || x.model;
   /* "this day" only when one day is in view, otherwise the range's day count */
-  const nd = new Set(rows.map(x => x.date)).size;
-  const when = nd <= 1 ? 'cut this day' : 'cut in these ' + nd + ' days';
+  const rdays = [...new Set(rows.map(x => x.date).filter(Boolean))].sort();
+  const when = rdays.length > 1 ? 'cut in these ' + rdays.length + ' days'
+    : (rdays.length ? 'cut on ' + anDayLong(rdays[0]) : 'cut this day');
   const head = '<div class="tbl-head"><h3>Net, the 5% and the balance, per model</h3>'
     + '<span class="cnt">' + r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' ' + when + ' \u00b7 scroll for all</span></div>';
   const body = r.list.map(x => '<tr><td>' + esc(nm(x)) + '</td>'
     + '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>'
-    + '<td class="r">' + f(x.cut) + '</td><td class="r">' + (x.cut > 0 ? f(x.bal) : '\u2014') + '</td>'
-    + '<td class="r">' + pct(x.ratio) + '</td></tr>').join('')
+    + '<td class="r">' + f(x.cut) + '</td><td class="r">' + f(x.cutAll) + '</td>'
+    + '<td class="r">' + (x.cutAll > 0 ? f(x.balAll) : '\u2014') + '</td>'
+    + '<td class="r">' + pct(x.ratioAll) + '</td></tr>').join('')
     + '<tr style="font-weight:700;border-top:2px solid var(--line2)"><td>Total, the ' + r.cutModels + ' model'     + (r.cutModels === 1 ? '' : 's') + ' ' + when + '</td>'
     + '<td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td><td class="r">' + f(r.tot.need) + '</td>'
-    + '<td class="r">' + f(r.tot.cut) + '</td><td class="r">' + f(r.tot.bal) + '</td>'
-    + '<td class="r">' + pct(r.tot.net ? r.tot.cut / r.tot.net : null) + '</td></tr>';
+    + '<td class="r">' + f(r.totAll.cut) + '</td><td class="r">' + f(r.totAll.cutAll) + '</td>'
+    + '<td class="r">' + f(r.totAll.bal) + '</td>'
+    + '<td class="r">' + pct(r.totAll.net ? r.totAll.cutAll / r.totAll.net : null) + '</td></tr>';
   box.innerHTML = head + '<div class="an-tablewrap" style="max-height:406px;overflow:auto;margin:0 0 4px"><table class="an-tb"><thead><tr><th>Model</th>'
-    + '<th class="r">Net</th><th class="r">5%</th><th class="r">Net + 5%</th><th class="r">Cut this day</th>'
-    + '<th class="r">Balance</th><th class="r">Cut / Net</th></tr></thead><tbody>' + body + '</tbody></table></div>'
+    + '<th class="r">Net</th><th class="r">5%</th><th class="r">Net + 5%</th><th class="r">' + when.replace('cut ', 'Cut ') + '</th>'
+    + '<th class="r">Cut, all days</th><th class="r">Balance, all days</th><th class="r">Cut / Net, all days</th></tr></thead><tbody>' + body + '</tbody></table></div>'
     + '<p class="foot-note" style="margin-top:9px">Net is the planned quantity for each model from the sheet\u2019s model table ("'
     + esc(NETS.sheet || 'Project') + '"); it is not per day. The cut is the rows in view, so the balance moves with the day picked.</p>';
   box.hidden = false;
@@ -4926,6 +4946,9 @@ function anNotesCard(rows) {
 
 /* ---------- render ---------- */
 function anRender() {
+  /* a day picked inside the analysis is the page's day too: push it out before
+     drawing, so the header, the KPI cards and this table never disagree */
+  if (AN.userMoved) { AN.userMoved = false; anPushDaysToPage(); }
   if (!AN.ready) {
     const msg = AN.err
       ? 'Could not load the cutting data. ' + esc(AN.err.message || 'Request failed') + '. <button class="btn" id="anRetry" style="margin-left:8px;padding:4px 10px;font-size:11.5px">Retry</button>'
@@ -5268,13 +5291,11 @@ function applyOverviewDay() {
      analysis is not drawn yet, the range is remembered and applied when it is:
      otherwise its cards keep the day they were last built for and their figures
      stop agreeing with the header. */
-  if (AN.src === 'file') {
-    if (AN.ready) {
-      anApplyRangeDays();
-      if (AN.view === 'analytics') anRender(); else AN.pendingSync = true;
-    } else {
-      AN.pendingSync = true;
-    }
+  if (AN.ready) {
+    anApplyRangeDays();
+    if (AN.view === 'analytics') anRender(); else AN.pendingSync = true;
+  } else {
+    AN.pendingSync = true;
   }
 }
 /* every PO a model runs under, across the whole sheet: a model can carry more
@@ -5456,29 +5477,37 @@ function renderNetBlock(rows) {
   const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
   if (!sec || !tb) return;
   if (!IMPORT_ACTIVE || !NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
-  const r = netCalc(rows, NETS);
+  /* the whole sheet, every day, whatever range the page is showing: the
+     "all days" columns must not move when the date picker moves */
+  const allRows = (IMPORT_ROWS || []).map(anEntry);
+  const r = netCalc(rows, NETS, allRows);
   const strip = $('netRecPlan'); if (strip) strip.innerHTML = recPlanHtml();
   const f = n => (n == null || isNaN(n)) ? '—' : fmt(Math.round(n));
   const ratio = v => (v == null || !isFinite(v)) ? '—' : p1(v * 100, 1);
+  const rdays = [...new Set(rows.map(x => x.date).filter(Boolean))].sort();
+  const when = rdays.length > 1 ? 'in these ' + rdays.length + ' days' : (rdays.length ? 'on ' + anDayLong(rdays[0]) : 'this day');
   tb.innerHTML = r.list.map(x => '<tr>'
     + '<td>' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + poTag(x.model) + '</td>'
     + '<td class="r">' + f(x.net) + '</td>'
     + '<td class="r">' + f(x.allow) + '</td>'
     + '<td class="r">' + f(x.need) + '</td>'
     + '<td class="r">' + f(x.cut) + '</td>'
-    + '<td class="r" style="' + (x.cut > 0 && x.bal != null && x.bal < 0 ? 'color:var(--ac);font-weight:600' : '') + '">' + (x.cut > 0 ? f(x.bal) : '—') + '</td>'
-    + '<td class="r">' + ratio(x.ratio) + '</td>'
+    + '<td class="r">' + f(x.cutAll) + '</td>'
+    + '<td class="r" style="' + (x.balAll != null && x.balAll < 0 ? 'color:var(--ac);font-weight:600' : '') + '">' + (x.cutAll > 0 ? f(x.balAll) : '—') + '</td>'
+    + '<td class="r">' + ratio(x.ratioAll) + '</td>'
     + '</tr>').join('')
     + '<tr style="font-weight:700;border-top:2px solid var(--line2)">'
-    + '<td>Total, the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut this day</td><td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td>'
-    + '<td class="r">' + f(r.tot.need) + '</td><td class="r">' + f(r.tot.cut) + '</td>'
-    + '<td class="r">' + f(r.tot.bal) + '</td><td class="r">' + ratio(r.tot.net ? r.tot.cut / r.tot.net : null) + '</td></tr>';
-  if (cnt) cnt.textContent = r.withNet + ' model' + (r.withNet === 1 ? '' : 's');
+    + '<td>Total, the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut ' + when + '</td><td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td>'
+    + '<td class="r">' + f(r.tot.need) + '</td><td class="r">' + f(r.totAll.cut) + '</td>'
+    + '<td class="r">' + f(r.totAll.cutAll) + '</td>'
+    + '<td class="r">' + f(r.totAll.bal) + '</td><td class="r">' + ratio(r.totAll.net ? r.totAll.cutAll / r.totAll.net : null) + '</td></tr>';
+  if (cnt) cnt.textContent = r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' cut ' + when;
   if (note) {
     note.textContent = 'Net is the planned quantity for each model from the sheet\u2019s model table ("'
-      + (NETS.sheet || 'Project') + '"); it is not per day. The cut is this day\u2019s rows, so the balance moves with the day you pick.'
+      + (NETS.sheet || 'Project') + '"); it is not per day. "Cut ' + when + '" is the rows in view. '
+      + '"Cut, all days" is every row in the sheet for that model, and the balance and Cut / Net are taken from it, so they do not move when the date changes.'
       + (r.noNet ? ' ' + r.noNet + ' model' + (r.noNet === 1 ? ' has' : 's have') + ' no row in that table, so their Net is unknown.' : '')
-      + ' The total covers only the models this day cut.';
+      + ' The total covers only the models this range cut.';
   }
   sec.hidden = false;
   /* clip on a whole row so the list never ends with half a model showing */
@@ -5641,7 +5670,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210i'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210j'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -5890,6 +5919,10 @@ function anFilterOpts(pop) {
 function anInit() {
   const sl = anEl('anSlicers');
   sl.addEventListener('click', ev => {
+    /* any change made inside the days popover is a page-level day change */
+    const dpop = ev.target.closest('.an-pop');
+    if (dpop && dpop.parentElement && dpop.parentElement.dataset.k === 'days'
+      && ev.target.closest('[data-range-go],[data-type-go],[data-latest],[data-all],[data-clear]')) AN.userMoved = true;
     const seg = ev.target.closest('.an-seg-row button');
     if (seg) {
       const k = seg.closest('.an-seg-row').dataset.k, v = seg.dataset.v;
@@ -5976,7 +6009,7 @@ function anInit() {
   });
   sl.addEventListener('change', ev => {
     const inp = ev.target.closest('.an-opt input');
-    if (inp) anToggle(inp.dataset.k, inp.value);
+    if (inp) { if (inp.dataset.k === 'days') AN.userMoved = true; anToggle(inp.dataset.k, inp.value); }
   });
   sl.addEventListener('input', ev => {
     if (ev.target.classList.contains('an-pop-q')) anFilterOpts(ev.target.closest('.an-pop'));
@@ -5986,6 +6019,7 @@ function anInit() {
   anEl('anChips').addEventListener('click', ev => {
     const b = ev.target.closest('button[data-k]');
     if (!b) return;
+    if (b.dataset.k === 'days') AN.userMoved = true;
     AN.f[b.dataset.k].delete(b.dataset.v);
     anSyncUrl(); anRender();
   });
