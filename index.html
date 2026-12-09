@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209f">
+<meta name="build" content="20261209g">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1296,8 +1297,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209f"></script>
-<script src="sheet-core.js?v=20261209f"></script>
+<script src="i18n.js?v=20261209g"></script>
+<script src="sheet-core.js?v=20261209g"></script>
 </head>
 <body>
 <div id="gate">
@@ -1374,7 +1375,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209f</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209g</div>
+
 
 
 
@@ -4161,6 +4163,11 @@ function anSrcApplyRows(out, meta) {
   if (!out.rows.length) throw new Error('No data rows found in that sheet');
   AN.src = 'file';
   NETS = out.nets || (meta && meta.nets) || null;
+  if (NETS) {
+    const names = {};
+    out.rows.forEach(r => { const m = String(r[1] == null ? '' : r[1]).replace(/\s+/g, ' ').trim(); if (m && !names[normModel(m)]) names[normModel(m)] = m; });
+    NETS.names = names;
+  }
   AN.meta = {
     name: meta.name, sheet: meta.sheet, rows: out.rows.length, days: out.days.slice(),
     matched: out.matched, missing: out.missing, positional: out.positional,
@@ -4422,7 +4429,7 @@ function renderNetBlock(rows) {
   const f = n => (n == null || isNaN(n)) ? '—' : fmt(Math.round(n));
   const ratio = v => (v == null || !isFinite(v)) ? '—' : p1(v * 100, 1);
   tb.innerHTML = r.list.map(x => '<tr>'
-    + '<td>' + esc(x.model) + '</td>'
+    + '<td>' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + '</td>'
     + '<td class="r">' + f(x.net) + '</td>'
     + '<td class="r">' + f(x.allow) + '</td>'
     + '<td class="r">' + f(x.need) + '</td>'
@@ -4495,7 +4502,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209f'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209g'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
