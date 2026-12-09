@@ -296,8 +296,77 @@ function ddParseDate(txt, refIso) {
     const iso = mk(y, m[2], m[1]);
     return iso ? { iso: iso } : { err: 'bad_date' };
   }
+  /* day and month without a year, the way a day is usually written: "9/12"
+     is the 9th of December in the year already on screen */
+  if ((m = /^(\d{1,2})[\/.]{1}(\d{1,2})$/.exec(raw))) { const iso = mk(ref.slice(0, 4), m[2], m[1]); return iso ? { iso: iso } : { err: 'bad_date' }; }
   if ((m = /^(\d{1,2})$/.exec(raw))) { const iso = mk(ref.slice(0, 4), ref.slice(5, 7), m[1]); return iso ? { iso: iso } : { err: 'bad_date' }; }
   return { err: 'unreadable' };
+}
+
+/* a range typed by hand: "1/12 - 9/12", "من 1/12 لـ 9/12", "2026-12-01 - 2026-12-09",
+   "1 - 9". Each side uses the same reader as a single date, so a bare day number
+   lands inside the month on screen (for the right-hand side, inside the left
+   date's month). A range with no year that runs past the new year rolls the
+   right-hand year forward, and anything impossible or backwards is refused. */
+function ddParseRange(txt, refIso) {
+  const norm = String(txt == null ? '' : txt)
+    .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
+    .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!norm) return { err: 'empty' };
+  const ref = /^\d{4}-\d{2}-\d{2}$/.test(String(refIso || '')) ? String(refIso) : new Date().toISOString().slice(0, 10);
+  let s = norm
+    .replace(/^(?:from|between)\s+/i, '')
+    .replace(/^\u0645\u0646\s+/, '')
+    .replace(/\s+(?:to|until|till|through|thru)\s+/gi, ' ~ ')
+    .replace(/\s*(?:\u0625\u0644\u0649|\u0627\u0644\u0649|\u0625\u0644\u064a|\u0644\u0640|\u0644\s|\u062d\u062a\u0649)\s*/g, ' ~ ');
+  const TOK = '(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}-\\d{1,2}-\\d{2,4}|\\d{1,2}[\\/.]\\d{1,2}[\\/.]\\d{2,4}|\\d{1,2}[\\/.]\\d{1,2}|\\d{1,2})';
+  const SEP = '\\s*(?:[\u2013\u2014\u2192~-]|\\.\\.|\\bto\\b|\\buntil\\b|\\btill\\b|\\bthrough\\b|\\bthru\\b)\\s*';
+  const m = new RegExp('^' + TOK + SEP + TOK + '$', 'i').exec(s);
+  const one = (tok, r) => {
+    const parts = tok.split(/[\/.-]/).filter(Boolean);
+    const explicitYear = /^\d{4}-/.test(tok) || parts.length === 3;
+    const got = ddParseDate(tok, r);
+    return { iso: got.iso, err: got.err, explicitYear, bare: parts.length === 1 };
+  };
+  if (!m) {
+    const single = ddParseDate(s, ref);
+    if (!single.iso) return { err: single.err || 'unreadable' };
+    return { from: single.iso, to: single.iso, single: true };
+  }
+  const a = one(m[1], ref);
+  if (!a.iso) return { err: 'bad_from', tok: m[1] };
+  const b = one(m[2], a.iso);
+  if (!b.iso) return { err: 'bad_to', tok: m[2] };
+  let to = b.iso;
+  if (to < a.iso && !b.explicitYear && !b.bare && b.iso.slice(5, 7) < a.iso.slice(5, 7)) {
+    /* "28/12 - 5/1": the right side is a later month, so it belongs to the next year */
+    const cand = String(Number(to.slice(0, 4)) + 1) + to.slice(4);
+    if (ddParseDate(cand, ref).iso) to = cand;
+  }
+  if (to < a.iso) return { err: 'backwards' };
+  return { from: a.iso, to };
+}
+
+/* the inline message for a typed date or range, as an English key the pages
+   can translate: '' when the text read cleanly */
+function ddRangeErrKey(res) {
+  if (!res || !res.err || res.err === 'empty') return '';
+  if (res.err === 'backwards') return 'that range runs backwards';
+  return 'that date does not read';
+}
+
+/* a typed range against the days the page actually has: a day with no cutting
+   rows at either end moves in to the nearest day that has them, so a range is
+   never refused just because the data skips a date */
+function ddClampRange(res, days) {
+  const ds = (days || []).slice().sort();
+  if (!ds.length || !res || !res.from) return { from: res && res.from, to: res && res.to };
+  if (res.from === res.to) return { from: res.from, to: res.to };
+  const from = ds.find(d => d >= res.from) || '';
+  const to = ds.slice().reverse().find(d => d <= res.to) || '';
+  if (!from || !to || to < from) return { empty: true, from: res.from, to: res.to };
+  return { from, to, moved: from !== res.from || to !== res.to };
 }
 
 /* The whole project against one day: every model in the sheet's model table,

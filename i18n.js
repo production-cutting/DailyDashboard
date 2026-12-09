@@ -7,6 +7,8 @@
 
   var D = {
     ar: {
+      "or type a date or a range": "أو اكتب تاريخ أو مدى",
+      "that range runs backwards": "المدى ده مقلوب. التاريخ الأول لازم يكون الأقدم.",
       'You cannot change your own role. Another admin has to do it, so you cannot lock yourself out.': 'مش ممكن تغيّر صلاحيتك بنفسك. لازم أدمن تاني يعملها، عشان ما تقفلش نفسك بره الحساب.',
       'This is the only active admin, so it has to keep the admin role.': 'ده الأدمن الوحيد الشغال، فلازم يفضل أدمن.',
       'This account is not allowed to manage users.': 'الحساب ده مش مسموح له يدير المستخدمين.',
@@ -354,6 +356,8 @@
       "Data Analyst": "محلل بيانات"
     },
     tr: {
+      "or type a date or a range": "veya bir tarih ya da aralık yazın",
+      "that range runs backwards": "Bu aralık tersten. İlk tarih daha eski olmalı.",
       'You cannot change your own role. Another admin has to do it, so you cannot lock yourself out.': 'Kendi rolünüzü değiştiremezsiniz. Hesabınızdan kilitlenmemek için bunu başka bir yönetici yapmalı.',
       'This is the only active admin, so it has to keep the admin role.': 'Bu tek etkin yönetici, bu yüzden yönetici rolünde kalmalı.',
       'This account is not allowed to manage users.': 'Bu hesabın kullanıcıları yönetme yetkisi yok.',
@@ -846,6 +850,8 @@
      assembled from a translated template rather than translated after the fact */
   var TPL = {
     en: {
+      "or type a date or a range": "or type a date or a range",
+      "that range runs backwards": "that range runs backwards",
       'ins.leads': '{0} leads with {1} pcs ({2} of qty).',
       'ins.dest': 'Qty by destination: {0}.',
       'ins.destItem': '{0} {1} pcs ({2})',

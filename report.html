@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210g">
+<meta name="build" content="20261210h">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -231,8 +232,8 @@ ul.find b{font-weight:650}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 </style>
-<script src="i18n.js?v=20261210g"></script>
-<script src="sheet-core.js?v=20261210g"></script>
+<script src="i18n.js?v=20261210h"></script>
+<script src="sheet-core.js?v=20261210h"></script>
 </head>
 <body>
 
@@ -727,7 +728,7 @@ function ctrlsHtml() {
         <span class="rto">${tt('to')}</span>
         <select id="rTo"${R.allOn ? ' disabled' : ''}>${days}</select>
         <button class="btn${R.allOn ? ' on' : ''}" id="rAll">${R.allOn ? tt('All days') + ' \u00b7 on' : tt('All days')}</button>
-        <input id="rType" type="text" placeholder="${esc(tt('or type a date'))}" autocomplete="off" spellcheck="false" inputmode="numeric">
+        <input id="rType" type="text" placeholder="${esc(tt('or type a date or a range'))}" autocomplete="off" spellcheck="false" inputmode="numeric">
         <span id="rTypeErr" class="dterr"></span>
         <span class="rnote" id="rNote">${esc(repRangeNote(R))}</span>
       </div>
@@ -1032,12 +1033,20 @@ function bindCtrls() {
   if (ty) {
     const apply = () => {
       const err = document.getElementById('rTypeErr');
-      const res = ddParseDate(ty.value, R.to || R.from || (REP.days[REP.days.length - 1] || ''));
-      if (!res.iso) { if (err) err.textContent = res.err === 'empty' ? '' : tt('that date does not read'); return; }
-      if (!REP.days.includes(res.iso)) { if (err) err.textContent = dayLong(res.iso) + ' ' + tt('has no cutting rows'); return; }
-      if (err) err.textContent = '';
+      const now = repRange();
+      const res = ddParseRange(ty.value, now.to || now.from || (REP.days[REP.days.length - 1] || ''));
+      const key = ddRangeErrKey(res);
+      if (!res.from) { if (err) err.textContent = key ? tt(key) : ''; return; }
+      let from = res.from, to = res.to, note = '';
+      if (from === to && !REP.days.includes(from)) { if (err) err.textContent = dayLong(from) + ' ' + tt('has no cutting rows'); return; }
+      const fit = ddClampRange(res, REP.days);
+      if (fit.empty) { if (err) err.textContent = tt('has no cutting rows'); return; }
+      if (fit.from !== from) note = dayLong(from) + ' ' + tt('has no cutting rows');
+      else if (fit.to !== to) note = dayLong(to) + ' ' + tt('has no cutting rows');
+      from = fit.from; to = fit.to;
+      if (err) err.textContent = note;
       ty.value = '';
-      repSetRange(res.iso, res.iso); repWriteUrl(); repUpdate();
+      repSetRange(from, to); repWriteUrl(); repUpdate();
     };
     ty.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); apply(); } });
     ty.addEventListener('change', apply);
@@ -1064,7 +1073,8 @@ async function repBoot() {
 boot();
 </script>
 </body>
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210g</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210h</div>
+
 
 
 
