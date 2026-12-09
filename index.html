@@ -3573,7 +3573,7 @@ const AN = {
   ready: false, loading: false, err: null,
   days: [], cache: {}, rows: [],
   src: 'live', meta: null, pending: null, gen: 0,
-  f: { days: new Set(), projects: new Set(), dests: new Set(), batches: new Set(), shifts: new Set(), types: new Set() },
+  f: { days: new Set(), projects: new Set(), dests: new Set(), batches: new Set(), shifts: new Set() },
   sort: { key: 'qty', dir: -1 },
   view: 'dash', openPop: null
 };
@@ -3582,8 +3582,7 @@ const AN_DIMS = [
   { k: 'projects', label: 'Project-colour', val: e => e.project },
   { k: 'dests', label: 'Destination', val: e => e.dest },
   { k: 'batches', label: 'Batch', val: e => e.batch },
-  { k: 'shifts', label: 'Shift', val: e => (e.shift === '' ? '—' : String(e.shift)) },
-  { k: 'types', label: 'Garment type', val: e => (e.type || 'Not recorded') }
+  { k: 'shifts', label: 'Shift', val: e => (e.shift === '' ? '—' : String(e.shift)) }
 ];
 const AN_DIM = k => AN_DIMS.find(d => d.k === k);
 const AN_DESTCOL = { Sewing: 'var(--ac)', Printing: 'var(--ac2)', Embroidery: 'var(--dest3)', 'Not sent': 'var(--dest4)' };
@@ -3712,8 +3711,7 @@ function anBuildSlicers() {
     anSlicerSeg('dests', 'Destination') +
     anSlicerSeg('shifts', 'Shift') +
     anSlicerDrop('projects', 'Project-colour') +
-    anSlicerDrop('batches', 'Batch') +
-    anSlicerDrop('types', 'Garment type');
+    anSlicerDrop('batches', 'Batch');
 }
 function anClosePops(except) {
   document.querySelectorAll('#anSlicers .an-pop').forEach(p => {
@@ -3977,7 +3975,7 @@ function anTableCard(rows) {
 function anNotesCard(rows) {
   const notes = [];
   if (AN.days.length && AN.days.length < 2) notes.push(['One cutting day loaded.', (AN.src === 'file' ? 'The file holds ' : 'The database holds ') + anDayLabel(AN.days[0]) + ' only, so the day chart is one column. More days will draw the trend automatically.']);
-  if (!AN.rows.some(r => r.type)) notes.push(['Garment type is empty.', 'The Type column has no value on any row, so that slicer has nothing to split yet.']);
+  if (!AN.rows.some(r => r.type)) notes.push(['Garment type is empty.', 'The Type column has no value on any row, so garment types cannot be analyzed yet.']);
   const shifts = new Set(AN.rows.map(r => String(r.shift)));
   if (shifts.size <= 1) notes.push(['One shift recorded.', 'Every row is shift ' + [...shifts][0] + '.']);
   if (!AN.rows.some(r => r.status)) notes.push(['Status is blank.', 'No row carries a status yet, so nothing is reported as done or in progress.']);
@@ -4365,11 +4363,19 @@ function anSyncUrl() {
   try { history.replaceState(null, '', location.pathname + q + h); } catch (e) {}
 }
 function anReadUrl() {
-  const m = location.search.match(/[?&]an=([^&]*)/);
-  if (!m) return;
+  const url = new URL(location.href);
+  const raw = url.searchParams.get('an');
+  if (!raw) return;
   try {
-    const o = JSON.parse(decodeURIComponent(m[1]));
+    const o = JSON.parse(raw);
     AN_DIMS.forEach(d => { if (Array.isArray(o[d.k])) AN.f[d.k] = new Set(o[d.k].map(String)); });
+    if (Object.prototype.hasOwnProperty.call(o, 'types')) {
+      const clean = {};
+      AN_DIMS.forEach(d => { if (AN.f[d.k].size) clean[d.k] = [...AN.f[d.k]]; });
+      if (Object.keys(clean).length) url.searchParams.set('an', JSON.stringify(clean));
+      else url.searchParams.delete('an');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
   } catch (e) {}
 }
 
