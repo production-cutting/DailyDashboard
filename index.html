@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209g">
+<meta name="build" content="20261209h">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1297,8 +1298,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209g"></script>
-<script src="sheet-core.js?v=20261209g"></script>
+<script src="i18n.js?v=20261209h"></script>
+<script src="sheet-core.js?v=20261209h"></script>
 </head>
 <body>
 <div id="gate">
@@ -1375,7 +1376,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209g</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209h</div>
+
 
 
 
@@ -4488,8 +4490,11 @@ function overviewNote(name, sheet, out) {
   $('srcNote').innerHTML = 'Source: ' + esc(name) + ' · sheet "' + esc(sheet) + '" · ' + fmt(out.rows.length) + ' rows · '
     + (d.length ? d.length + ' cutting day' + (d.length === 1 ? '' : 's') + ' (' + anDayRange(d[0], d[d.length - 1]) + ')' : 'no date column read')
     + ' · loaded from your file. <button class="btn" data-go="analytics" style="padding:3px 9px;font-size:11px;margin-left:6px">Analyse by day</button>';
+  /* the chip names the day the page is showing, never the number of days in the
+     sheet: that count belongs in the source line above */
   const chip = $('dateChip');
-  if (chip) chip.textContent = d.length === 1 ? anDayLong(d[0]) : d.length ? d.length + ' days' : '—';
+  const sel = OV_DAY || (d.length ? d[d.length - 1] : '');
+  if (chip) chip.textContent = sel ? anDayLong(sel) : '—';
 }
 
 /* read a workbook the user picked and make it the source of both views */
@@ -4502,7 +4507,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209g'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209h'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
