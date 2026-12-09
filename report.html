@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var l=localStorage.getItem('dd-logo');if(l==='2'||l==='3')document.documentElement.setAttribute('data-logo',l)}catch(e){}</script>
+<script>/* the report follows the accent colour picked on the dashboard */
+(function(){try{var a=JSON.parse(localStorage.getItem('dd-appearance')||'{}')||{};
+if(/^#[0-9a-f]{6}$/i.test(a.accent||'')&&a.accent.toLowerCase()!=='#ff5a1e'){var d=document.documentElement;d.setAttribute('data-accent',a.accent);d.style.setProperty('--ac',a.accent);}
+if(a.lang==='ar'){var h=document.documentElement;h.setAttribute('lang','ar');h.setAttribute('dir','rtl');}else if(a.lang==='tr'){document.documentElement.setAttribute('lang','tr');}}catch(e){}})();
+</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
+<title>Sample cutting analysis report, 17 Nov 2026 · Cutting Production</title>
+<style>
+:root{--ink:#1b1a17;--muted:#6f6a60;--line:#e6e0d4;--soft:#faf7f0;--ac:#ff5a1e;--ac2:#c9430f}
+html[data-accent]{--ac2:color-mix(in srgb,var(--ac) 72%,#000)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#f2ede4;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ac2)}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+#gate[hidden],#app[hidden]{display:none !important}
+.gcard{width:100%;max-width:390px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 24px;box-shadow:0 18px 40px rgba(30,24,15,.10)}
+.gbrand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.glogo{width:38px;height:38px;border-radius:10px;background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 78%,#000));color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+.gbrand b{display:block;font-size:14px}.gbrand span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.gcard h1{font-size:19px;margin:0 0 4px}
+.gsub{margin:0 0 18px;color:var(--muted);font-size:13px}
+.gfield{display:block;margin-bottom:12px}
+.gfield span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.gfield input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff;color:var(--ink)}
+.gfield input:focus{outline:2px solid color-mix(in srgb,var(--ac) 35%,transparent);border-color:var(--ac)}
+.gerr{background:#fdeceb;border:1px solid #f5c9c5;color:#a3271b;border-radius:9px;padding:9px 11px;font-size:13px;margin-bottom:12px}
+.gbtn{width:100%;padding:11px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:14px;font-weight:650;cursor:pointer}
+.gbtn:disabled{opacity:.6;cursor:default}
+.gfoot{margin:16px 0 0;font-size:11.5px;color:var(--muted);text-align:center}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(255,255,255,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.bar .b{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px}
+.bar .b .glogo{width:28px;height:28px;border-radius:8px;font-size:12px}
+.bar .sp{flex:1}
+.bar .who{font-size:12.5px;color:var(--muted)}
+.bar button,.bar a.btn{font:inherit;font-size:13px;padding:7px 13px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
+.bar button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:650}
+.sheet{max-width:860px;margin:26px auto 60px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:40px 46px 46px;box-shadow:0 10px 30px rgba(30,24,15,.06)}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ac2);font-weight:700}
+h1.t{font-size:29px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14.5px;margin:0 0 20px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0;margin-bottom:22px}
+.meta div span{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.meta div b{font-size:14px;font-weight:650}
+.summary{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:16px 18px;margin:0 0 18px}
+.summary h2{margin:0 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ac2)}
+.summary p{margin:0 0 8px;font-size:14px}
+.summary p:last-child{margin:0}
+h2{font-size:17px;margin:28px 0 4px;letter-spacing:-.005em}
+h2 .n{color:var(--ac);font-weight:800;margin-right:7px}
+h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:16px 0 2px}
+.lead{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 4px}
+.kpi{border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:var(--soft)}
+.kpi b{display:block;font-size:20px;letter-spacing:-.02em}
+.kpi span{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.chart{width:100%;height:auto;display:block;margin:4px 0 2px}
+.clab{font:12px -apple-system,Segoe UI,Roboto,Arial,sans-serif;fill:#3d3a34}
+.cval{font:11.5px -apple-system,Segoe UI,Roboto,Arial,sans-serif;fill:#6f6a60}
+.caxis{font:10.5px -apple-system,Segoe UI,Roboto,Arial,sans-serif;fill:#8b857a}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 4px}
+th{text-align:left;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:650;border-bottom:1px solid var(--line);padding:7px 8px}
+td{padding:6.5px 8px;border-bottom:1px solid #f2ede4;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+.cap{font-size:12px;color:var(--muted);margin:2px 0 0}
+ul.find{margin:8px 0 0;padding-left:20px}
+ul.find li{margin-bottom:8px}
+ul.find b{font-weight:650}
+.note{border-left:3px solid var(--ac);background:var(--soft);padding:12px 14px;border-radius:0 9px 9px 0;font-size:13px;margin:14px 0 0}
+.src{font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:24px;padding-top:14px}
+.src b{color:var(--ink)}
+.phead{display:none;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:16px;font-size:10.5px;color:var(--muted)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:640px){
+  .sheet{padding:24px 16px;margin:10px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .meta{grid-template-columns:repeat(2,1fr)}
+  .bar{padding:8px 12px;gap:8px}
+  .bar .who{display:none}
+  .bar button,.bar a.btn{font-size:12px;padding:6px 10px}
+  table{font-size:11.5px}
+  th{font-size:9px;padding:6px 6px}
+  td{padding:5px 6px}
+}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff}
+  .bar,#gate{display:none !important}
+  .sheet{max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;padding:14mm 14mm 12mm}
+  .phead{display:flex}
+  body{font-size:10.5pt;line-height:1.45}
+  h1.t{font-size:22pt;margin-top:4px}
+  .sub{font-size:10.5pt;margin-bottom:12px}
+  h2{font-size:13pt;margin-top:16px}
+  h2 .n{font-size:13pt}
+  h3{font-size:8.5pt}
+  .lead{font-size:10pt}
+  .summary{padding:11px 13px;margin-bottom:12px}
+  .summary p{font-size:10pt}
+  .kpis{grid-template-columns:repeat(6,1fr);gap:7px}
+  .kpi{padding:8px 9px}
+  .kpi b{font-size:13.5pt}
+  .kpi span{font-size:7.5pt}
+  table{font-size:9pt;margin:6px 0 2px}
+  td{padding:4px 6px}
+  th{padding:4.5px 6px;font-size:8pt}
+  table.tight{font-size:7.2pt;table-layout:fixed}
+  table.tight td{padding:1.5px 4px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.tight th{padding:2.8px 4px}
+  col.c1{width:7%}col.c2{width:35%}col.c3{width:10%}col.c4{width:9%}col.c5{width:10%}col.c6{width:19%}col.c7{width:10%}
+  ul.find li{margin-bottom:4px}
+  .lead{margin-bottom:6px}
+  .cap{margin-top:0}
+  h2{margin-top:12px}
+  .src{margin-top:10px;padding-top:8px;font-size:9pt;line-height:1.4}
+  .note{margin-top:10px}
+  table.tight td{padding:1.2px 4px}
+  .summary h2{margin-top:0}
+  section,tr,.kpi,.chart,.note,.summary,table{break-inside:avoid;page-break-inside:avoid}
+  h2,h3{break-after:avoid}
+  thead{display:table-header-group}
+  .noprint{display:none !important}
+  .tw{overflow:visible}
+  a{color:inherit;text-decoration:none}
+  .pb{break-before:page;page-break-before:always}
+}
+.logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
+html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
+</style>
+<script src="i18n.js"></script>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gcard" id="gform" novalidate onsubmit="return false">
+    <div class="gbrand"><div class="glogo">DC</div><div><b>Mahmoud Elsayed</b><span>Data Analyst</span></div></div>
+    <h1>Sign in</h1>
+    <p class="gsub">The report opens with the same account you use for the dashboard.</p>
+    <label class="gfield"><span>Username or email</span><input id="gu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="gfield"><span>Password</span><input id="gp" type="password" autocomplete="current-password" required></label>
+    <div class="gerr" id="gerr" hidden></div>
+    <button class="gbtn" id="gbtn" type="submit">Sign in</button>
+    <p class="gfoot">Cutting Production dashboard</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="bar">
+    <div class="b"><div class="glogo">DC</div>Data Analyst</div>
+    <div class="sp"></div>
+    <span class="who" id="who"></span>
+    <a class="btn noprint" href="index.html">Dashboard</a>
+    <button class="pri noprint" id="print">Print</button>
+    <button class="noprint" id="out">Sign out</button>
+  </div>
+
+  <main class="sheet">
+    <div class="phead"><span>Cutting Production · cutting analysis report</span><span>Sample data · 17 Nov 2026 · generated 9 Dec 2026</span></div>
+    <div class="eyebrow">Sample cutting analysis</div>
+    <h1 class="t">What the cutting floor produced on a sample day, Tuesday 17 November 2026</h1>
+    <p class="sub">A written reading of one day of cutting data: how much was cut, for which projects and orders, in what size mix, and where it went next. The figures are invented for this demonstration.</p>
+    <div class="meta">
+    <div><span>Cutting date</span><b>17 Nov 2026</b></div>
+    <div><span>Shift</span><b>Shift 1</b></div>
+    <div><span>Recorded by</span><b>sample data</b></div>
+    <div><span>Entries</span><b>27 layings</b></div>
+    </div>
+    <div class="summary"><h2>Summary</h2>
+    <p>10,342 pieces were cut in 27 layings across 9 projects and 12 batches. The day is concentrated: the three largest projects are 55.2% of the volume, and NOVA-BLACK alone is 26.1%.</p>
+    <p>Sewing and printing were loaded almost equally (43.1% and 40.2% of pieces); embroidery took 16.7% in small entries. The size mix leans large: 52.7% of pieces are 2XL and above.</p>
+    <p>The record itself is thin: one cutting day in the database, no status and no garment type on any row. The size breakdown, by contrast, is complete on all 27 entries.</p>
+    </div>
+    <div class="kpis">
+    <div class="kpi"><b>10,342</b><span>pieces cut</span></div>
+    <div class="kpi"><b>27</b><span>layings</span></div>
+    <div class="kpi"><b>9</b><span>projects</span></div>
+    <div class="kpi"><b>12</b><span>batches</span></div>
+    <div class="kpi"><b>3</b><span>destinations</span></div>
+    <div class="kpi"><b>383</b><span>pcs / laying</span></div>
+    </div>
+    <section>
+    <h2><span class="n">1</span>Where the day went</h2>
+    <p class="lead">Sewing and printing take almost the same volume, so the two lines were loaded evenly. Embroidery carries a smaller share in fewer, smaller entries.</p>
+    <svg class="chart" viewBox="0 0 760 96" role="img"><text x="0" y="19" class="clab">Sewing</text><rect x="250" y="8" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="8" width="400.0" height="14" rx="3" fill="var(--ac)"/><text x="658" y="19" class="cval">4,460 pcs</text><text x="0" y="49" class="clab">Printing</text><rect x="250" y="38" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="38" width="373.1" height="14" rx="3" fill="var(--ac)"/><text x="658" y="49" class="cval">4,160 pcs</text><text x="0" y="79" class="clab">Embroidery</text><rect x="250" y="68" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="68" width="154.4" height="14" rx="3" fill="var(--ac)"/><text x="658" y="79" class="cval">1,722 pcs</text></svg>
+    <div class="tw"><table><thead><tr><th class="">Destination</th><th class="n">Entries</th><th class="n">Pieces</th><th class="n">Share</th><th class="n">Avg per entry</th></tr></thead><tbody>
+    <tr><td class="">Sewing</td><td class="n">16</td><td class="n">4,460</td><td class="n">43.1%</td><td class="n">279</td></tr>
+    <tr><td class="">Printing</td><td class="n">6</td><td class="n">4,160</td><td class="n">40.2%</td><td class="n">693</td></tr>
+    <tr><td class="">Embroidery</td><td class="n">5</td><td class="n">1,722</td><td class="n">16.7%</td><td class="n">344</td></tr>
+    <tr class="tot"><td class="">Total</td><td class="n">27</td><td class="n">10,342</td><td class="n">100%</td><td class="n">383</td></tr></tbody></table></div>
+    </section>
+    <section class="pb">
+    <h2><span class="n">2</span>Projects and orders</h2>
+    <p class="lead">Nine projects ran on nine POs. Three of them account for 55.2% of the day, and NOVA-BLACK was cut as three identical layings of 900 pieces.</p>
+    <svg class="chart" viewBox="0 0 760 276" role="img"><text x="0" y="19" class="clab">NOVA-BLACK</text><rect x="250" y="8" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="8" width="400.0" height="14" rx="3" fill="var(--ac)"/><text x="658" y="19" class="cval">2,700 pcs</text><text x="0" y="49" class="clab">MERIDIAN-RED</text><rect x="250" y="38" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="38" width="244.4" height="14" rx="3" fill="var(--ac)"/><text x="658" y="49" class="cval">1,650 pcs</text><text x="0" y="79" class="clab">ATLAS-NAVY</text><rect x="250" y="68" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="68" width="201.5" height="14" rx="3" fill="var(--ac)"/><text x="658" y="79" class="cval">1,360 pcs</text><text x="0" y="109" class="clab">NOVA-GREY</text><rect x="250" y="98" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="98" width="189.6" height="14" rx="3" fill="var(--ac)"/><text x="658" y="109" class="cval">1,280 pcs</text><text x="0" y="139" class="clab">ATLAS-SAND</text><rect x="250" y="128" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="128" width="177.8" height="14" rx="3" fill="var(--ac)"/><text x="658" y="139" class="cval">1,200 pcs</text><text x="0" y="169" class="clab">KESTREL-BLUE</text><rect x="250" y="158" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="158" width="133.3" height="14" rx="3" fill="var(--ac)"/><text x="658" y="169" class="cval">900 pcs</text><text x="0" y="199" class="clab">MERIDIAN-WHITE</text><rect x="250" y="188" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="188" width="91.9" height="14" rx="3" fill="var(--ac)"/><text x="658" y="199" class="cval">620 pcs</text><text x="0" y="229" class="clab">ORION-CREAM</text><rect x="250" y="218" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="218" width="83.0" height="14" rx="3" fill="var(--ac)"/><text x="658" y="229" class="cval">560 pcs</text><text x="0" y="259" class="clab">KESTREL-GREEN</text><rect x="250" y="248" width="400" height="14" rx="3" fill="#f1ece2"/><rect x="250" y="248" width="10.7" height="14" rx="3" fill="var(--ac)"/><text x="658" y="259" class="cval">72 pcs</text></svg>
+    <div class="tw"><table><thead><tr><th class="">Project / colour</th><th class="">PO</th><th class="n">Entries</th><th class="n">Pieces</th><th class="n">Share</th><th class="">Sent to</th><th class="n">Avg per laying</th></tr></thead><tbody>
+    <tr><td class="">NOVA-BLACK</td><td class="">5301</td><td class="n">3</td><td class="n">2,700</td><td class="n">26.1%</td><td class="">Printing</td><td class="n">900</td></tr>
+    <tr><td class="">MERIDIAN-RED</td><td class="">5401</td><td class="n">3</td><td class="n">1,650</td><td class="n">16.0%</td><td class="">Embroidery</td><td class="n">550</td></tr>
+    <tr><td class="">ATLAS-NAVY</td><td class="">5201</td><td class="n">7</td><td class="n">1,360</td><td class="n">13.2%</td><td class="">Sewing</td><td class="n">194</td></tr>
+    <tr><td class="">NOVA-GREY</td><td class="">5302</td><td class="n">2</td><td class="n">1,280</td><td class="n">12.4%</td><td class="">Sewing</td><td class="n">640</td></tr>
+    <tr><td class="">ATLAS-SAND</td><td class="">5202</td><td class="n">6</td><td class="n">1,200</td><td class="n">11.6%</td><td class="">Sewing</td><td class="n">200</td></tr>
+    <tr><td class="">KESTREL-BLUE</td><td class="">5501</td><td class="n">2</td><td class="n">900</td><td class="n">8.7%</td><td class="">Printing</td><td class="n">450</td></tr>
+    <tr><td class="">MERIDIAN-WHITE</td><td class="">5402</td><td class="n">1</td><td class="n">620</td><td class="n">6.0%</td><td class="">Sewing</td><td class="n">620</td></tr>
+    <tr><td class="">ORION-CREAM</td><td class="">5601</td><td class="n">1</td><td class="n">560</td><td class="n">5.4%</td><td class="">Printing</td><td class="n">560</td></tr>
+    <tr><td class="">KESTREL-GREEN</td><td class="">5502</td><td class="n">2</td><td class="n">72</td><td class="n">0.7%</td><td class="">Embroidery</td><td class="n">36</td></tr>
+    <tr class="tot"><td class="">Total</td><td class=""></td><td class="n">27</td><td class="n">10,342</td><td class="n">100%</td><td class=""></td><td class="n">383</td></tr></tbody></table></div>
+    </section>
+    <section>
+    <h2><span class="n">3</span>Size mix</h2>
+    <p class="lead">The day leans to the large end: 52.7% of pieces are 2XL and above, against 46.8% in S to L and 0.5% in XS.</p>
+    <svg class="chart" viewBox="0 0 760 250" role="img"><line x1="52" y1="194.0" x2="750" y2="194.0" stroke="#eee8dc"/><text x="44" y="198.0" class="caxis" text-anchor="end">0</text><line x1="52" y1="151.0" x2="750" y2="151.0" stroke="#eee8dc"/><text x="44" y="155.0" class="caxis" text-anchor="end">1,000</text><line x1="52" y1="108.0" x2="750" y2="108.0" stroke="#eee8dc"/><text x="44" y="112.0" class="caxis" text-anchor="end">2,000</text><line x1="52" y1="65.0" x2="750" y2="65.0" stroke="#eee8dc"/><text x="44" y="69.0" class="caxis" text-anchor="end">3,000</text><line x1="52" y1="22.0" x2="750" y2="22.0" stroke="#eee8dc"/><text x="44" y="26.0" class="caxis" text-anchor="end">4,000</text><rect x="63.6" y="191.8" width="34.9" height="2.1" rx="2" fill="var(--ac)"/><text x="81.0" y="185.8" class="cval" text-anchor="middle">50</text><text x="81.0" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 81.0 210)">XS 2-3</text><rect x="116.9" y="174.2" width="34.9" height="19.8" rx="2" fill="var(--ac)"/><text x="134.4" y="168.2" class="cval" text-anchor="middle">460</text><text x="134.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 134.4 210)">S 3-4</text><rect x="170.3" y="148.4" width="34.9" height="45.6" rx="2" fill="var(--ac)"/><text x="187.7" y="142.4" class="cval" text-anchor="middle">1,061</text><text x="187.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 187.7 210)">M 4-5</text><rect x="223.6" y="123.7" width="34.9" height="70.3" rx="2" fill="var(--ac)"/><text x="241.0" y="117.7" class="cval" text-anchor="middle">1,634</text><text x="241.0" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 241.0 210)">L 5-6</text><rect x="276.9" y="121.4" width="34.9" height="72.6" rx="2" fill="var(--ac)"/><text x="294.4" y="115.4" class="cval" text-anchor="middle">1,689</text><text x="294.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 294.4 210)">XL 6-7</text><rect x="330.3" y="56.7" width="34.9" height="137.3" rx="2" fill="var(--ac)"/><text x="347.7" y="50.7" class="cval" text-anchor="middle">3,192</text><text x="347.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 347.7 210)">2XL 7-8</text><rect x="383.6" y="145.8" width="34.9" height="48.2" rx="2" fill="var(--ac)"/><text x="401.1" y="139.8" class="cval" text-anchor="middle">1,122</text><text x="401.1" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 401.1 210)">3XL 8-9</text><rect x="436.9" y="175.7" width="34.9" height="18.3" rx="2" fill="var(--ac)"/><text x="454.4" y="169.7" class="cval" text-anchor="middle">426</text><text x="454.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 454.4 210)">4XL 9-10</text><rect x="490.3" y="181.7" width="34.9" height="12.3" rx="2" fill="var(--ac)"/><text x="507.7" y="175.7" class="cval" text-anchor="middle">285</text><text x="507.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 507.7 210)">5XL 10-11</text><rect x="543.6" y="187.9" width="34.9" height="6.1" rx="2" fill="var(--ac)"/><text x="561.1" y="181.9" class="cval" text-anchor="middle">141</text><text x="561.1" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 561.1 210)">6XL 11-12</text><rect x="596.9" y="187.9" width="34.9" height="6.1" rx="2" fill="var(--ac)"/><text x="614.4" y="181.9" class="cval" text-anchor="middle">141</text><text x="614.4" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 614.4 210)">12-13</text><rect x="650.3" y="187.9" width="34.9" height="6.1" rx="2" fill="var(--ac)"/><text x="667.7" y="181.9" class="cval" text-anchor="middle">141</text><text x="667.7" y="210" class="caxis" text-anchor="middle" transform="rotate(-35 667.7 210)">13-14</text></svg>
+    <p class="cap">2XL and above: 5,448 pcs (52.7%). S to L: 4,844 pcs (46.8%). XS: 50 pcs (0.5%). 6XL, 12-13 and 13-14 carry the same 141 pieces each, because the same size range was laid for several orders. 2XL is the tallest column of the day, with 3,192 pieces.</p>
+    </section>
+    <section>
+    <h2><span class="n">4</span>Batches and laying sizes</h2>
+    <p class="lead">Laying sizes fall into two groups: a standard 200-piece laying repeated across the ATLAS range, and single large layings of 600 to 950 pieces.</p>
+    <svg class="chart" viewBox="0 0 760 205" role="img"><line x1="52" y1="149.0" x2="750" y2="149.0" stroke="#eee8dc"/><text x="44" y="153.0" class="caxis" text-anchor="end">0</text><line x1="52" y1="106.7" x2="750" y2="106.7" stroke="#eee8dc"/><text x="44" y="110.7" class="caxis" text-anchor="end">5</text><line x1="52" y1="64.3" x2="750" y2="64.3" stroke="#eee8dc"/><text x="44" y="68.3" class="caxis" text-anchor="end">10</text><line x1="52" y1="22.0" x2="750" y2="22.0" stroke="#eee8dc"/><text x="44" y="26.0" class="caxis" text-anchor="end">15</text><rect x="63.6" y="132.1" width="34.9" height="16.9" rx="2" fill="var(--ac)"/><text x="81.0" y="126.1" class="cval" text-anchor="middle">2</text><text x="81.0" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 81.0 165)">1-100</text><rect x="121.8" y="22.0" width="34.9" height="127.0" rx="2" fill="var(--ac)"/><text x="139.2" y="16.0" class="cval" text-anchor="middle">15</text><text x="139.2" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 139.2 165)">101-300</text><rect x="180.0" y="123.6" width="34.9" height="25.4" rx="2" fill="var(--ac)"/><text x="197.4" y="117.6" class="cval" text-anchor="middle">3</text><text x="197.4" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 197.4 165)">301-600</text><rect x="238.2" y="98.2" width="34.9" height="50.8" rx="2" fill="var(--ac)"/><text x="255.7" y="92.2" class="cval" text-anchor="middle">6</text><text x="255.7" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 255.7 165)">601-900</text><rect x="296.4" y="140.5" width="34.9" height="8.5" rx="2" fill="var(--ac)"/><text x="313.9" y="134.5" class="cval" text-anchor="middle">1</text><text x="313.9" y="165" class="caxis" text-anchor="middle" transform="rotate(-35 313.9 165)">901+</text></svg>
+    <p class="cap">12 of the 27 layings are exactly 200 pieces (23.2% of the volume) and 3 are exactly 900 (26.1%). The 7 layings above 600 pieces carry 53.7% of the day between them.</p>
+    <h3>Batches, largest first</h3>
+    <div class="tw"><table><thead><tr><th class="">Batch</th><th class="">Project</th><th class="n">Entries</th><th class="n">Pieces</th><th class="n">Avg laying</th><th class="n">Layings</th></tr></thead><tbody>
+    <tr><td class="">1202</td><td class="">MERIDIAN-RED</td><td class="n">3</td><td class="n">1,650</td><td class="n">550</td><td class="n">14, 15, 16</td></tr>
+    <tr><td class="">1301</td><td class="">ATLAS-NAVY</td><td class="n">7</td><td class="n">1,360</td><td class="n">194</td><td class="n">3, 4, 5, 6, 7, 8, 9</td></tr>
+    <tr><td class="">1303</td><td class="">NOVA-GREY</td><td class="n">2</td><td class="n">1,280</td><td class="n">640</td><td class="n">1, 2</td></tr>
+    <tr><td class="">1402</td><td class="">ATLAS-SAND</td><td class="n">5</td><td class="n">1,000</td><td class="n">200</td><td class="n">3, 5, 6, 7, 8</td></tr>
+    <tr><td class="">1101</td><td class="">NOVA-BLACK</td><td class="n">1</td><td class="n">900</td><td class="n">900</td><td class="n">3</td></tr>
+    <tr><td class="">1104</td><td class="">NOVA-BLACK</td><td class="n">1</td><td class="n">900</td><td class="n">900</td><td class="n">1</td></tr>
+    <tr><td class="">1107</td><td class="">NOVA-BLACK</td><td class="n">1</td><td class="n">900</td><td class="n">900</td><td class="n">2</td></tr>
+    <tr><td class="">1412</td><td class="">KESTREL-BLUE</td><td class="n">2</td><td class="n">900</td><td class="n">450</td><td class="n">4, 5</td></tr>
+    <tr><td class="">1205</td><td class="">MERIDIAN-WHITE</td><td class="n">1</td><td class="n">620</td><td class="n">620</td><td class="n">2</td></tr>
+    <tr><td class="">1306</td><td class="">ORION-CREAM</td><td class="n">1</td><td class="n">560</td><td class="n">560</td><td class="n">5</td></tr>
+    <tr><td class="">1409</td><td class="">ATLAS-SAND</td><td class="n">1</td><td class="n">200</td><td class="n">200</td><td class="n">1</td></tr>
+    <tr><td class="">1109</td><td class="">KESTREL-GREEN</td><td class="n">2</td><td class="n">72</td><td class="n">36</td><td class="n">9, 10</td></tr>
+    </tbody></table></div>
+    </section>
+    <section>
+    <h2><span class="n">5</span>What the numbers say</h2>
+    <ul class="find">
+    <li><b>Output is concentrated.</b> NOVA-BLACK (2,700 pcs), MERIDIAN-RED (1,650 pcs) and ATLAS-NAVY (1,360 pcs) make up 55.2% of the day. A delay on any one of them moves the whole day's number.</li>
+    <li><b>Two cutting patterns in one shift.</b> 12 layings of exactly 200 pieces (23.2% of the volume) look like a settled, repeated lay. 3 single lays of 900 pieces (26.1%) are heavy lays that each carry a whole order line.</li>
+    <li><b>The size curve leans large.</b> 2XL and above is 52.7% of the pieces, and 6XL, 12-13 and 13-14 alone are 423 pieces (4.1%). Core sizes S to L are 46.8%.</li>
+    <li><b>Downstream is balanced in volume, not in effort.</b> Sewing got 4,460 pcs in 16 entries, printing 4,160 pcs in 6, embroidery 1,722 pcs in 5. Printing entries are the largest on average (693 pcs each) and sewing the smallest (279).</li>
+    <li><b>One small order stands apart.</b> KESTREL-GREEN (PO 5502) is 72 pieces in two layings of 24 and 48, 0.7% of the day. Small enough to be a sample or a top-up, and it still carries a full set-up.</li>
+    <li><b>The sample comes from a single shift.</b> Shift 1 recorded every laying, and no name is attached to the record here. Nothing compares shifts or people, so the data cannot say which shift cuts faster.</li>
+    </ul></section>
+    <section class="pb">
+    <h2><span class="n">6</span>What to fix in the record</h2>
+    <ul class="find">
+    <li><b>Status is empty on all 27 rows.</b> Nothing records whether an entry has actually gone to sewing, printing or embroidery, so the dashboard can show where a laying was sent but not whether it arrived or finished.</li>
+    <li><b>Garment type is empty on all 27 rows.</b> Trousers, t-shirts and the rest cannot be separated in the analysis without it.</li>
+    <li><b>The database holds one cutting day.</b> The sample workbook behind this page holds 318 rows; only 17 Nov 2026 is used, so there is no trend, no daily average and no week-on-week comparison yet. A full history is the single change that would turn this report into a trend report.</li>
+    <li><b>Sizes are complete.</b> Every one of the 27 entries carries a size breakdown, and the breakdowns add up to the entry quantity (10,342 pcs in total), so the size analysis can be trusted.</li>
+    </ul>
+    <div class="note"><b>Worth checking on the floor:</b> whether the three identical 900-piece layings for NOVA-BLACK could have been laid as fewer, longer lays. Marker and fabric savings there would be the biggest single lever on this day's numbers.</div>
+    </section>
+    <section>
+    <h2><span class="n">7</span>Every entry of the day</h2>
+    <p class="lead">All 27 layings behind the figures above, largest first. The last column counts the sizes recorded on each one.</p>
+    <div class="tw"><table class="tight"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"></colgroup><thead><tr><th class="n">PO</th><th class="">Project / colour</th><th class="n">Batch</th><th class="n">Laying</th><th class="n">Pieces</th><th class="">Sent to</th><th class="n">Sizes</th></tr></thead><tbody>
+    <tr><td class="n">5401</td><td class="">MERIDIAN-RED</td><td class="n">1202</td><td class="n">14</td><td class="n">950</td><td class="">Embroidery</td><td class="n">6</td></tr>
+    <tr><td class="n">5301</td><td class="">NOVA-BLACK</td><td class="n">1101</td><td class="n">3</td><td class="n">900</td><td class="">Printing</td><td class="n">10</td></tr>
+    <tr><td class="n">5301</td><td class="">NOVA-BLACK</td><td class="n">1104</td><td class="n">1</td><td class="n">900</td><td class="">Printing</td><td class="n">10</td></tr>
+    <tr><td class="n">5301</td><td class="">NOVA-BLACK</td><td class="n">1107</td><td class="n">2</td><td class="n">900</td><td class="">Printing</td><td class="n">10</td></tr>
+    <tr><td class="n">5302</td><td class="">NOVA-GREY</td><td class="n">1303</td><td class="n">1</td><td class="n">640</td><td class="">Sewing</td><td class="n">5</td></tr>
+    <tr><td class="n">5302</td><td class="">NOVA-GREY</td><td class="n">1303</td><td class="n">2</td><td class="n">640</td><td class="">Sewing</td><td class="n">5</td></tr>
+    <tr><td class="n">5402</td><td class="">MERIDIAN-WHITE</td><td class="n">1205</td><td class="n">2</td><td class="n">620</td><td class="">Sewing</td><td class="n">4</td></tr>
+    <tr><td class="n">5501</td><td class="">KESTREL-BLUE</td><td class="n">1412</td><td class="n">4</td><td class="n">600</td><td class="">Printing</td><td class="n">4</td></tr>
+    <tr><td class="n">5601</td><td class="">ORION-CREAM</td><td class="n">1306</td><td class="n">5</td><td class="n">560</td><td class="">Printing</td><td class="n">4</td></tr>
+    <tr><td class="n">5401</td><td class="">MERIDIAN-RED</td><td class="n">1202</td><td class="n">15</td><td class="n">400</td><td class="">Embroidery</td><td class="n">4</td></tr>
+    <tr><td class="n">5401</td><td class="">MERIDIAN-RED</td><td class="n">1202</td><td class="n">16</td><td class="n">300</td><td class="">Embroidery</td><td class="n">3</td></tr>
+    <tr><td class="n">5501</td><td class="">KESTREL-BLUE</td><td class="n">1412</td><td class="n">5</td><td class="n">300</td><td class="">Printing</td><td class="n">3</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">3</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">4</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">5</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">6</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">7</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">8</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">3</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">5</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">6</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">7</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1402</td><td class="n">8</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5202</td><td class="">ATLAS-SAND</td><td class="n">1409</td><td class="n">1</td><td class="n">200</td><td class="">Sewing</td><td class="n">6</td></tr>
+    <tr><td class="n">5201</td><td class="">ATLAS-NAVY</td><td class="n">1301</td><td class="n">9</td><td class="n">160</td><td class="">Sewing</td><td class="n">3</td></tr>
+    <tr><td class="n">5502</td><td class="">KESTREL-GREEN</td><td class="n">1109</td><td class="n">10</td><td class="n">48</td><td class="">Embroidery</td><td class="n">3</td></tr>
+    <tr><td class="n">5502</td><td class="">KESTREL-GREEN</td><td class="n">1109</td><td class="n">9</td><td class="n">24</td><td class="">Embroidery</td><td class="n">2</td></tr>
+    <tr class="tot"><td class="n"></td><td class="">Total</td><td class="n"></td><td class="n"></td><td class="n">10,342</td><td class=""></td><td class="n"></td></tr></tbody></table></div>
+    </section>
+    <section>
+    <h2><span class="n">8</span>Source and method</h2>
+    <p class="lead">This page is a demonstration of the report layout. The figures come from an invented sample workbook, not from the live cutting database.</p>
+    <p class="src" style="border-top:0;margin-top:0;padding-top:0"><b>Source.</b> Sample Cutting Day.xlsx is an invented workbook (17 Nov 2026, 27 rows, 10,342 pieces), built for this demonstration. It is not the live cutting data.</p>
+    <p class="src"><b>Method.</b> Every figure is an aggregate over the 27 rows of <i>cutting.cut_entry</i> for 17 Nov 2026 and their size rows in <i>cutting.entry_size</i>, which add up to the same 10,342 pieces. Shares are of the day's total; averages are pieces per entry, one entry being one laying. Generated 9 Dec 2026 as a demonstration; it does not change when new days are imported.</p>
+    </section>
+    </main>
+</div>
+
+<script>
+const API = 'https://dailydashboard-api.mahmoudelsayed517.workers.dev';
+const KEY = 'dd-token';
+const $ = id => document.getElementById(id);
+let TOKEN = null;
+try { TOKEN = localStorage.getItem(KEY); } catch (e) {}
+/* language follows the same saved appearance record as the dashboard */
+try { const _ap = JSON.parse(localStorage.getItem('dd-appearance') || '{}') || {}; if (window.I18N) I18N.setLang(_ap.lang || 'en'); } catch (e) {}
+/* the dashboard hands the session over in the fragment (#t=...), so the report
+   opens signed in even when it arrives from another origin, e.g. an old
+   bookmark that was forwarded here, or a tab left open before the site moved. */
+(function () {
+  const m = /(?:^|[#&])t=([^&]+)/.exec(location.hash || '');
+  if (!m) return;
+  let t = '';
+  try { t = decodeURIComponent(m[1]); } catch (e) { return; }
+  if (!t) return;
+  TOKEN = t;
+  try { localStorage.setItem(KEY, t); localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+})();
+/* a handoff that arrives as a plain hash change (same document) still counts */
+window.addEventListener('hashchange', function () {
+  const m = /(?:^|[#&])t=([^&]+)/.exec(location.hash || '');
+  if (!m) return;
+  let t = '';
+  try { t = decodeURIComponent(m[1]); } catch (e) { return; }
+  if (!t || t === TOKEN) return;
+  TOKEN = t;
+  try { localStorage.setItem(KEY, t); localStorage.setItem('dd-last-active', String(Date.now())); } catch (e) {}
+  location.reload();
+});
+
+function showApp(user) {
+  $('gate').hidden = true;
+  $('app').hidden = false;
+  if (user) $('who').textContent = (user.display_name || user.username || '') + (user.role ? ' · ' + user.role : '');
+}
+function showGate(msg) {
+  $('app').hidden = true;
+  $('gate').hidden = false;
+  const e = $('gerr');
+  if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
+}
+async function me() {
+  if (!TOKEN) return null;
+  try {
+    const r = await fetch(API + '/api/auth/me', { cache: 'no-store', headers: { authorization: 'Bearer ' + TOKEN } });
+    if (!r.ok) return null;
+    const b = await r.json();
+    return b.user || null;
+  } catch (e) { return null; }
+}
+const IDLE_MS = 45 * 60 * 1000;
+const IDLE_KEY = 'dd-last-active';
+const IDLE_FLAG = 'dd-signed-out';
+let idleAt = 0, idleTimer = null, idleTouchAt = 0;
+function idleStored() { try { return Number(localStorage.getItem(IDLE_KEY)) || 0; } catch (e) { return 0; } }
+function idleMark() { idleAt = Date.now(); try { localStorage.setItem(IDLE_KEY, String(idleAt)); } catch (e) {} }
+function idleActivity() {
+  const now = Date.now();
+  if (now - idleTouchAt < 4000) return;
+  idleTouchAt = now; idleMark();
+}
+async function idleExpire() {
+  if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+  try { await fetch(API + '/api/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + TOKEN } }); } catch (e) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); sessionStorage.setItem(IDLE_FLAG, '1'); } catch (e) {}
+  TOKEN = null;
+  location.replace(location.pathname + location.search);
+}
+function idleStart() {
+  if (idleTimer) return;
+  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(ev =>
+    document.addEventListener(ev, idleActivity, { passive: true, capture: true }));
+  idleMark();
+  idleTimer = setInterval(() => {
+    if (!TOKEN) return;
+    if (Date.now() - Math.max(idleAt, idleStored()) >= IDLE_MS) idleExpire();
+  }, 10000);
+}
+async function boot() {
+  let notice = '';
+  try {
+    if (sessionStorage.getItem(IDLE_FLAG)) {
+      notice = 'You were signed out after 45 minutes of inactivity. Sign in again to continue.';
+      sessionStorage.removeItem(IDLE_FLAG);
+    }
+  } catch (e) {}
+  const last = idleStored();
+  if (TOKEN && last && Date.now() - last >= IDLE_MS) { idleExpire(); return; }
+  const u = await me();
+  if (u) { showApp(u); idleStart(); }
+  else { try { localStorage.removeItem(KEY); } catch (e) {} TOKEN = null; showGate(notice); }
+}
+$('gform').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const login = $('gu').value.trim(), pw = $('gp').value;
+  if (!login || !pw) { showGate('Enter your username and password.'); return; }
+  $('gbtn').disabled = true; $('gbtn').textContent = 'Signing in…';
+  try {
+    const r = await fetch(API + '/api/auth/login', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: login, password: pw })
+    });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok || !b.token) {
+      const code = b.error || '';
+      showGate(code === 'bad_credentials' ? 'That username and password do not match an account.' : (b.hint || 'Could not sign in. Try again.'));
+      return;
+    }
+    TOKEN = b.token;
+    try { localStorage.setItem(KEY, TOKEN); } catch (e) {}
+    showApp(b.user || {}); idleStart();
+  } catch (e) {
+    showGate('Cannot reach the dashboard API right now. Check the connection and reload.');
+  } finally {
+    $('gbtn').disabled = false; $('gbtn').textContent = 'Sign in';
+  }
+});
+$('print').addEventListener('click', () => window.print());
+$('out').addEventListener('click', async () => {
+  try { await fetch(API + '/api/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + TOKEN } }); } catch (e) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(IDLE_KEY); } catch (e) {}
+  TOKEN = null; showGate();
+});
+boot();
+</script>
+</body>
+</html>
