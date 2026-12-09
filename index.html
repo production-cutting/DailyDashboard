@@ -1156,6 +1156,34 @@ body.authed #gate{display:none}
 .umenu .hd span{display:block;font-size:11px;color:var(--mut);margin-top:2px}
 .umenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:calc(8px * var(--rk));color:var(--tx2);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}
 .umenu button:hover{background:var(--menuhover);color:var(--tx)}
+/* ===== photo viewer: the avatar opens the picture large ===== */
+.avzoom{position:fixed;inset:0;z-index:340;display:none;align-items:center;justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  background:rgba(6,6,8,.84);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.avzoom.on{display:flex;animation:avzFade .15s ease-out}
+@keyframes avzFade{from{opacity:0}to{opacity:1}}
+.avz-pic{position:relative;display:grid;place-items:center;max-width:min(92vw,860px);max-height:82vh;
+  border-radius:calc(16px * var(--rk));overflow:hidden;background:#0b0b0e;
+  box-shadow:0 40px 90px -34px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.12);animation:avzPop .18s ease-out}
+@keyframes avzPop{from{transform:scale(.96)}to{transform:scale(1)}}
+.avz-pic img{display:block;width:auto;height:auto;max-width:min(92vw,860px);max-height:82vh;object-fit:contain}
+.avz-pic b{display:grid;place-items:center;width:min(76vw,400px);height:min(76vw,400px);
+  font-size:min(30vw,116px);font-weight:700;letter-spacing:.02em;
+  background:linear-gradient(160deg,var(--ac2),var(--ac3));color:#1a0d06}
+.avz-x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));
+  width:42px;height:42px;padding:0;border-radius:99px;display:grid;place-items:center;cursor:pointer;
+  border:1px solid rgba(255,255,255,.24);background:rgba(18,18,22,.66);color:#fff;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.avz-lock{overflow:hidden}
+.avz-x:hover{background:rgba(44,44,50,.9)}
+.avz-x svg{width:17px;height:17px}
+.who .av{cursor:zoom-in}
+.pf-top .pf-av{cursor:zoom-in}
+@media (max-width:900px){
+  /* the avatar is the only thing in the bar on a phone, so give it a 42px tap box without moving it */
+  .who .av{width:30px;height:30px;box-sizing:content-box;border:6px solid transparent;margin:-6px;
+    background-clip:padding-box;border-radius:calc(14px * var(--rk))}
+}
 /* ===== users view ===== */
 #viewUsers{display:none}
 body.view-users #viewDash{display:none}
@@ -1226,7 +1254,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .dlg-row button{flex:1;padding:10px;border-radius:calc(10px * var(--rk));border:1px solid var(--line2);background:var(--soft);color:var(--tx2);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
 .dlg-row button.pri{background:var(--ac);border-color:var(--ac);color:#1a0d05}
 .dlg-row button:disabled{opacity:.6;cursor:default}
-@media print{#gate,#dlg,.umenu{display:none !important}}
+@media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
 <script src="i18n.js"></script>
@@ -1347,7 +1375,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.2-.9-1.6-.9-2.5 0-.8.6-1.4 1.5-1.4H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2Z"/><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="8.4" r="1.1" fill="currentColor" stroke="none"/></svg>
       </button>
       <div class="who" id="who" tabindex="0" role="button" aria-haspopup="menu" aria-label="Account menu">
-        <div class="av" id="whoAv" aria-hidden="true"></div>
+        <div class="av" id="whoAv" role="button" tabindex="0" aria-label="Open photo" title="Open photo"></div>
         <div class="txt">
           <div class="n" id="whoName">Mahmoud<span class="who-t" id="whoTitle" hidden></span></div>
         </div>
@@ -1592,6 +1620,12 @@ table.us .uu{color:var(--mut);font-size:11.5px}
   </div>
 </div>
 <div class="dlg" id="dlg"></div>
+<div class="avzoom" id="avZoom" role="dialog" aria-modal="true" aria-label="Profile photo">
+  <div class="avz-pic" id="avZoomPic"></div>
+  <button type="button" class="avz-x" id="avZoomX" aria-label="Close photo" title="Close photo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+</div>
 <div class="apwrap" id="apWrap">
   <div class="apscrim" id="apScrim"></div>
   <section class="ap" role="dialog" aria-modal="true" aria-labelledby="apTitle">
@@ -1957,6 +1991,42 @@ function avDropCache(id) {
   });
   Array.from(AV_PENDING.keys()).forEach(k => { if (k.indexOf(pre) === 0) AV_PENDING.delete(k); });
 }
+/* ================= photo viewer ================= */
+function avZoomOn() { const el = $('avZoom'); return !!(el && el.classList.contains('on')); }
+function avZoomOpen(u) {
+  const el = $('avZoom'), pic = $('avZoomPic');
+  if (!el || !pic) return;
+  u = u || AUTH.user || {};
+  const name = u.display_name || u.username || '';
+  const k = avKey(u);
+  pic.dataset.avk = k;
+  pic.innerHTML = '<b>' + esc(initials(name)) + '</b>';
+  if ($('uMenu')) $('uMenu').classList.remove('on');
+  const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+  document.body.style.paddingRight = sbw ? sbw + 'px' : '';
+  document.body.classList.add('avz-lock');
+  el.classList.add('on');
+  const x = $('avZoomX');
+  try { if (x) x.focus({ preventScroll: true }); } catch (e) {}
+  if (!k) return;
+  avLoad(u).then(url => {
+    if (!url || pic.dataset.avk !== k || !el.classList.contains('on')) return;
+    const img = document.createElement('img');
+    img.alt = name ? name + ' profile photo' : '';
+    img.src = url;
+    pic.innerHTML = '';
+    pic.appendChild(img);
+  });
+}
+function avZoomClose() {
+  const el = $('avZoom'), pic = $('avZoomPic');
+  if (!el || !el.classList.contains('on')) return false;
+  el.classList.remove('on');
+  document.body.classList.remove('avz-lock');
+  document.body.style.paddingRight = '';
+  if (pic) { pic.innerHTML = ''; pic.dataset.avk = ''; }
+  return true;
+}
 function usRefreshSelf() {
   if (!AUTH.user || !USERS.list.length) return;
   const i = USERS.list.findIndex(x => x.id === AUTH.user.id);
@@ -2209,6 +2279,7 @@ function profileDialog() {
     + '<button type="button" class="pf-btn pri" id="pfSave">Save photo</button></div>'
     + '</div>', 'Save');
   avFill($('pfAv'), u);
+  if ($('pfAv')) { $('pfAv').title = 'Open photo'; $('pfAv').onclick = () => avZoomOpen(u); }
   if ($('dlgCancel')) $('dlgCancel').style.display = 'none';
   const S = 240, OUT = 512;
   const cv = $('pfCanvas'), ctx = cv.getContext('2d');
@@ -2323,7 +2394,10 @@ async function bootAuth() {
   if (who) {
     who.addEventListener('click', ev => {
       const b = ev.target.closest('#uMenu button');
-      if (!b) { $('uMenu').classList.toggle('on'); return; }
+      if (!b) {
+        if (ev.target.closest('#whoAv')) { avZoomOpen(AUTH.user); return; }
+        $('uMenu').classList.toggle('on'); return;
+      }
       $('uMenu').classList.remove('on');
       const a = b.dataset.a;
       if (a === 'appearance') apOpen(true);
@@ -2332,7 +2406,22 @@ async function bootAuth() {
       else if (a === 'users') anShow('users');
       else if (a === 'out') signOut();
     });
+    who.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      if (ev.target.closest('#uMenu button')) return;
+      ev.preventDefault();
+      if (ev.target.closest('#whoAv')) avZoomOpen(AUTH.user);
+      else $('uMenu').classList.toggle('on');
+    });
     document.addEventListener('click', ev => { if (!ev.target.closest('#who')) $('uMenu').classList.remove('on'); });
+    const avz = $('avZoom');
+    if (avz) {
+      avz.addEventListener('click', ev => { if (!ev.target.closest('#avZoomPic img')) avZoomClose(); });
+      $('avZoomX').addEventListener('click', avZoomClose);
+      addEventListener('keydown', ev => {
+        if (ev.key === 'Escape' && avZoomClose()) { ev.stopPropagation(); ev.preventDefault(); }
+      }, true);
+    }
   }
   $('usAdd').onclick = () => usAdd();
   $('usRows').addEventListener('click', ev => {
