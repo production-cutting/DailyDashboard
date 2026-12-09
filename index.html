@@ -635,6 +635,38 @@ body.view-analytics #viewAnalytics{display:block}
   #viewAnalytics table.an-mx th,#viewAnalytics table.an-mx td{white-space:nowrap}
 }
 
+/* ---------- profile of a sheet that is not a cutting table ---------- */
+body.an-generic #anKpis,body.an-generic #anGrid,body.an-generic #anNotes,body.an-generic #anBar{display:none !important}
+#anProfile .pf-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+#anProfile .pf-head .pf-t{flex:1 1 320px;min-width:0}
+#anProfile .pf-head h2{margin:0 0 4px;font-size:15px;letter-spacing:-.01em}
+#anProfile .pf-head p{margin:0;font-size:12.5px;color:var(--mut);line-height:1.55}
+#anProfile .pf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+#anProfile .pf-kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px}
+#anProfile .pf-kpi .l{font-size:11px;color:var(--mut)}
+#anProfile .pf-kpi .v{font-size:21px;font-weight:600;letter-spacing:-.02em;margin-top:3px}
+#anProfile .pf-kpi .s{font-size:11px;color:var(--dim);margin-top:2px}
+#anProfile .pf-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;margin-bottom:12px}
+#anProfile .pf-card h3{margin:0 0 3px;font-size:12.5px}
+#anProfile .pf-card .sub{font-size:11.5px;color:var(--mut);margin:0 0 9px}
+#anProfile .pf-tbl{width:100%;border-collapse:collapse;font-size:12px}
+#anProfile .pf-tbl th{text-align:left;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+#anProfile .pf-tbl td{padding:6px 8px;border-bottom:1px solid var(--rowline);color:var(--tx2);vertical-align:top}
+#anProfile .pf-tbl tr:last-child td{border-bottom:0}
+#anProfile .pf-tbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#anProfile .pf-tbl .cn{color:var(--tx);font-weight:600}
+#anProfile .pf-tbl .ty{font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--tagbg);border:1px solid var(--line);color:var(--tx3);white-space:nowrap}
+#anProfile .pf-tbl .ty.num{color:var(--ok-tx);border-color:var(--ok-bd);background:var(--ok-bg)}
+#anProfile .pf-tbl .ty.date{color:var(--ac-text);border-color:color-mix(in srgb,var(--ac) 40%,transparent);background:var(--acsoft)}
+#anProfile .pf-tbl .ty.empty{color:var(--none-tx);border-color:var(--none-bd);background:var(--none-bg)}
+#anProfile .pf-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center;padding:3px 0}
+#anProfile .pf-bar .t{font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#anProfile .pf-bar .track{height:7px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:3px}
+#anProfile .pf-bar .fill{height:100%;border-radius:99px;background:var(--ac)}
+#anProfile .pf-bar .v{font-size:11.5px;color:var(--tx3);font-variant-numeric:tabular-nums}
+#anProfile .pf-note{font-size:11.5px;color:var(--dim);line-height:1.6;margin:2px 0 0}
+@media (max-width:760px){#anProfile .pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* ---------- appearance panel ---------- */
 .apbtn{
   width:33px;height:33px;flex:0 0 auto;display:grid;place-items:center;cursor:pointer;
@@ -1187,6 +1219,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
             </button>
           </div>
         </div>
+
+        <div id="anProfile" hidden></div>
 
         <div class="card pad an-bar" id="anBar">
           <div class="an-src" id="anSrc" hidden>
@@ -3514,6 +3548,187 @@ function anSrcApplyRows(out, meta) {
   anRender();
 }
 
+/* ================= any sheet, not only a cutting table ================= */
+function cuttingHeaderCount(grid, hi) {
+  const head = ((grid[hi] || []).map(v => String(v == null ? '' : v).trim().toLowerCase()));
+  return H.reduce((n, h) => n + (head.includes(String(h).toLowerCase()) ? 1 : 0), 0);
+}
+
+function pfNumber(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (v == null) return null;
+  let t = String(v).trim();
+  if (!t) return null;
+  t = t.replace(/\s/g, '');
+  const pct = /%$/.test(t);
+  if (pct) t = t.slice(0, -1);
+  t = t.replace(/,/g, '');
+  if (!/^-?\d*\.?\d+$/.test(t)) return null;
+  const n = Number(t);
+  if (!isFinite(n)) return null;
+  return pct ? n : n;
+}
+
+function profileGrid(grid, name, sheet) {
+  const hi = headRow(grid);
+  const head = (grid[hi] || []).map(v => String(v == null ? '' : v).trim());
+  const width = Math.max(head.length, ...grid.slice(hi + 1).map(r => (r || []).length));
+  const body = grid.slice(hi + 1).filter(r => r && r.some(v => v !== '' && v != null));
+  const cols = [];
+  for (let k = 0; k < width; k++) {
+    const label = head[k] || 'Column ' + (k + 1);
+    const vals = body.map(r => (r || [])[k]).filter(v => v !== '' && v != null);
+    const filled = vals.length;
+    const uniq = new Set(vals.map(v => String(v).trim().toLowerCase()));
+    const nums = [], dates = [];
+    vals.forEach(v => {
+      const n = pfNumber(v);
+      if (n != null) nums.push(n);
+      const d = parseDay(v, 'dmy');
+      if (d) dates.push(d);
+    });
+    /* Excel keeps a date as a day number, so a date column can arrive looking numeric */
+    const headerDate = /date|day|time|month|year|on$|_at$/i.test(label);
+    const serials = filled && nums.length === filled && nums.every(n => Number.isInteger(n) && n > 20000 && n < 80000);
+    let forcedDate = false;
+    if (headerDate && serials) {
+      dates.length = 0;
+      nums.forEach(n => dates.push(new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10)));
+      forcedDate = true;
+    }
+    const numShare = filled ? nums.length / filled : 0;
+    const dateShare = filled ? dates.length / filled : 0;
+    let type = 'text';
+    if (!filled) type = 'empty';
+    else if (forcedDate || (dateShare >= 0.6 && numShare < 0.9)) type = 'date';
+    else if (numShare >= 0.6) type = 'number';
+    const col = { k: k, label: label, type: type, filled: filled, blank: body.length - filled, uniq: uniq.size };
+    if (type === 'number') {
+      const sum = nums.reduce((a, b) => a + b, 0);
+      col.sum = sum;
+      col.mean = sum / nums.length;
+      col.min = Math.min.apply(null, nums);
+      col.max = Math.max.apply(null, nums);
+      col.top = nums.slice().sort((a, b) => b - a).slice(0, 5);
+    } else if (type === 'date') {
+      const ds = dates.slice().sort();
+      col.first = ds[0]; col.last = ds[ds.length - 1];
+      const byMonth = {};
+      ds.forEach(d => { const m = String(d).slice(0, 7); byMonth[m] = (byMonth[m] || 0) + 1; });
+      col.months = Object.keys(byMonth).sort().map(m => [m, byMonth[m]]);
+    } else if (type === 'text') {
+      const counts = {};
+      vals.forEach(v => { const t = String(v).trim(); counts[t] = (counts[t] || 0) + 1; });
+      col.top = Object.keys(counts).map(t => [t, counts[t]]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    }
+    cols.push(col);
+  }
+  return { name: name, sheet: sheet, rows: body.length, cols: cols, cells: body.length * width };
+}
+
+function profileHtml(p) {
+  const filledCells = p.cols.reduce((n, c) => n + c.filled, 0);
+  const fillPct = p.cells ? Math.round(filledCells / p.cells * 100) : 0;
+  const dateCol = p.cols.find(c => c.type === 'date');
+  const numCols = p.cols.filter(c => c.type === 'number');
+  const textCols = p.cols.filter(c => c.type === 'text');
+
+  const kpi = (l, v, s) => '<div class="pf-kpi"><div class="l">' + esc(l) + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+
+  let html = '<div class="pf-head"><div class="pf-t"><h2>' + esc(p.name) + ' &middot; sheet "' + esc(p.sheet) + '"</h2>'
+    + '<p>This sheet is not in the cutting layout, so the cutting dashboard cannot read it. Here is a profile of what it holds: what each column is, how much of it is filled, and what the numbers, dates and values look like.</p></div>'
+    + '<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn" type="button" id="pfChange">Change file</button>'
+    + '<button class="btn" type="button" id="pfLive">Back to live data</button></div></div>';
+
+  html += '<div class="pf-kpis">'
+    + kpi('Rows', fmt(p.rows), 'below the header')
+    + kpi('Columns', fmt(p.cols.length), textCols.length + ' text · ' + numCols.length + ' number' + (dateCol ? ' · ' + p.cols.filter(c => c.type === 'date').length + ' date' : ''))
+    + kpi('Filled', fillPct + '%', fmt(p.cells - filledCells) + ' empty cells')
+    + kpi(dateCol ? 'Dates' : 'Distinct values', dateCol ? fmt(dateCol.first) + ' → ' + fmt(dateCol.last) : fmt(p.cols.reduce((n, c) => n + c.uniq, 0)), dateCol ? dateCol.months.length + ' month' + (dateCol.months.length === 1 ? '' : 's') : 'across all columns')
+    + '</div>';
+
+  /* the column table */
+  html += '<div class="pf-card"><h3>Columns</h3><p class="sub">Type is read from the values, not the heading.</p>'
+    + '<div style="overflow:auto"><table class="pf-tbl"><thead><tr><th>Column</th><th>Type</th><th class="n">Filled</th><th class="n">Empty</th><th class="n">Distinct</th><th>What is in it</th></tr></thead><tbody>';
+  p.cols.forEach(c => {
+    let what = '';
+    if (c.type === 'number') {
+      what = 'total ' + fmt(Math.round(c.sum * 100) / 100) + ' · average ' + fmt(Math.round(c.mean * 100) / 100)
+        + ' · low ' + fmt(c.min) + ' · high ' + fmt(c.max);
+    } else if (c.type === 'date') {
+      what = c.months.map(m => m[0] + ' (' + fmt(m[1]) + ')').slice(0, 6).join(' · ');
+    } else if (c.type === 'text') {
+      what = c.top.map(t => esc(t[0].slice(0, 28)) + ' (' + fmt(t[1]) + ')').join(' · ');
+    } else {
+      what = '—';
+    }
+    const pct = p.rows ? Math.round(c.filled / p.rows * 100) : 0;
+    html += '<tr><td class="cn">' + esc(c.label) + '</td>'
+      + '<td><span class="ty ' + c.type + '">' + c.type + '</span></td>'
+      + '<td class="n">' + fmt(c.filled) + ' <span style="color:var(--dim)">(' + pct + '%)</span></td>'
+      + '<td class="n">' + fmt(c.blank) + '</td>'
+      + '<td class="n">' + fmt(c.uniq) + '</td>'
+      + '<td>' + what + '</td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+
+  /* the biggest values in the first numeric column */
+  const topNum = numCols.filter(c => c.max > 0)[0];
+  if (topNum) {
+    const max = topNum.top[0] || 1;
+    html += '<div class="pf-card"><h3>Biggest values · ' + esc(topNum.label) + '</h3><p class="sub">The five largest numbers in that column.</p>';
+    topNum.top.forEach(t => {
+      html += '<div class="pf-bar"><div><div class="t">' + fmt(t) + '</div><div class="track"><i class="fill" style="width:' + Math.max(2, Math.round(t / max * 100)) + '%"></i></div></div>'
+        + '<div class="v">' + Math.round(t / topNum.sum * 100) + '% of total</div></div>';
+    });
+    html += '</div>';
+  }
+
+  /* the trend, when the sheet carries dates */
+  if (dateCol && dateCol.months.length > 1) {
+    const mx = Math.max.apply(null, dateCol.months.map(m => m[1]));
+    html += '<div class="pf-card"><h3>Over time · ' + esc(dateCol.label) + '</h3><p class="sub">Rows per month.</p>';
+    dateCol.months.forEach(m => {
+      html += '<div class="pf-bar"><div><div class="t">' + esc(m[0]) + '</div><div class="track"><i class="fill" style="width:' + Math.max(2, Math.round(m[1] / mx * 100)) + '%"></i></div></div>'
+        + '<div class="v">' + fmt(m[1]) + '</div></div>';
+    });
+    html += '</div>';
+  }
+
+  const emptyCols = p.cols.filter(c => c.type === 'empty');
+  const notes = [];
+  if (emptyCols.length) notes.push(emptyCols.length + ' column' + (emptyCols.length === 1 ? ' is' : 's are') + ' completely empty: ' + emptyCols.map(c => c.label).join(', ') + '.');
+  const thin = p.cols.filter(c => c.type !== 'empty' && p.rows && c.filled / p.rows < 0.5);
+  if (thin.length) notes.push('Filled in less than half the rows: ' + thin.map(c => c.label).join(', ') + '.');
+  if (!dateCol) notes.push('No column reads as a date, so there is no trend over time.');
+  if (notes.length) html += '<p class="pf-note">' + notes.map(esc).join(' ') + '</p>';
+
+  return html;
+}
+
+function anGenericShow(grid, name, sheet) {
+  const p = profileGrid(grid, name, sheet);
+  const box = $('anProfile');
+  box.innerHTML = profileHtml(p);
+  box.hidden = false;
+  document.body.classList.add('an-generic');
+  AN.generic = true;
+  $('anEyebrow').textContent = 'Analysis · ' + name;
+  $('anSub').textContent = fmt(p.rows) + ' rows · ' + p.cols.length + ' columns · profiled from your file, not the cutting layout';
+  const change = $('pfChange'), live = $('pfLive');
+  if (change) change.onclick = () => $('fileInput').click();
+  if (live) live.onclick = () => backToLive();
+  anShow('analytics');
+  toast('Profiled ' + fmt(p.rows) + ' rows · ' + p.cols.length + ' columns from ' + name);
+}
+
+function anGenericClear() {
+  AN.generic = false;
+  document.body.classList.remove('an-generic');
+  const box = $('anProfile');
+  if (box) { box.hidden = true; box.innerHTML = ''; }
+}
+
 /* the workbook sheet that looks most like a cutting table */
 function pickSheet(wb) {
   let best = null;
@@ -3595,6 +3810,8 @@ async function importSheet(f, from) {
     const wb = XLSX.read(buf, { type: 'array' });
     const best = pickSheet(wb);
     if (!best) throw new Error('That file has no table I can read');
+    if (cuttingHeaderCount(best.grid, headRow(best.grid)) < 6) { anGenericShow(best.grid, f.name, best.name); return; }
+    anGenericClear();
     const out = rowsFromGrid(best.grid);
     if (!out.rows.length) throw new Error('No data rows found in "' + best.name + '"');
     setOverviewRows(out.rows);
@@ -3619,6 +3836,7 @@ async function importSheet(f, from) {
 
 /* back to the cutting API */
 async function backToLive() {
+  anGenericClear();
   AN.src = 'live'; AN.meta = null; AN.pending = null;
   AN.gen++;
   AN.rows = []; AN.days = []; AN.cache = {}; AN.ready = false; AN.err = null; AN.built = false;
@@ -3672,8 +3890,7 @@ function anShow(v, target) {
     document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === 'analytics'));
     document.body.classList.remove('drawer');
     scrollTo({ top: 0, behavior: 'auto' });
-    anLoad().then(anRender);
-    anRender();
+    if (!AN.generic) { anLoad().then(anRender); anRender(); }
   } else if (target) {
     setTimeout(() => { const el = document.getElementById(target); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
   }
