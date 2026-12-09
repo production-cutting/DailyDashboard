@@ -11,7 +11,7 @@
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
 if(seen&&seen!==b&&!sessionStorage.getItem('dd-bounced')){localStorage.setItem(k,b);sessionStorage.setItem('dd-bounced','1');
-location.replace(location.pathname+(location.search?location.search+'&':'?')+'b='+encodeURIComponent(b));return;}
+try{var hm=/(?:^|[#&])t=([^&]+)/.exec(location.hash||'');if(hm)localStorage.setItem('dd-token',decodeURIComponent(hm[1]));}catch(e){}location.replace(location.pathname+(location.search?location.search+'&':'?')+'b='+encodeURIComponent(b)+(location.hash||''));return;}
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
@@ -22,6 +22,9 @@ if(/^#[0-9a-f]{6}$/i.test(a.accent||'')&&a.accent.toLowerCase()!=='#ff5a1e'){var
 if(a.lang==='ar'){var h=document.documentElement;h.setAttribute('lang','ar');h.setAttribute('dir','rtl');}else if(a.lang==='tr'){document.documentElement.setAttribute('lang','tr');}}catch(e){}})();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8b46'/%3E%3Cstop offset='1' stop-color='%23ff4d0f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(2 2) scale(.875)' fill='none' stroke='%231a0d06' stroke-width='2.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 24V8l6 9 6-9v16'/%3E%3Cpath d='M27.5 8H20.5v16h7M20.5 16h5'/%3E%3C/g%3E%3C/svg%3E">
+<script>/* a stored session: do not paint a sign-in card while we check it */
+try{if(localStorage.getItem('dd-token'))document.documentElement.setAttribute('data-session','1');}catch(e){}
+</script>
 <title>Cutting analysis report · Cutting Production</title>
 <style>
 :root{--ink:#1b1a17;--muted:#6f6a60;--line:#e6e0d4;--soft:#faf7f0;--ac:#ff5a1e;--ac2:#c9430f}
@@ -31,6 +34,15 @@ html,body{margin:0;padding:0}
 body{background:#f2ede4;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--ac2)}
 #gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+html[data-session="1"] #gate{display:none !important}
+#bootWait{position:fixed;inset:0;z-index:340;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px}
+#bootWait[hidden]{display:none !important}
+.bw-card{max-width:340px;text-align:center;font:500 14px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.bw-card p{margin:0 0 12px}
+.bw-card .bw-spin{width:26px;height:26px;margin:0 auto 14px;border-radius:50%;border:3px solid currentColor;border-top-color:transparent;opacity:.5;animation:bwspin .9s linear infinite}
+@keyframes bwspin{to{transform:rotate(360deg)}}
+@media print{#bootWait{display:none !important}}
+
 #gate[hidden],#app[hidden]{display:none !important}
 .gcard{width:100%;max-width:390px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 24px;box-shadow:0 18px 40px rgba(30,24,15,.10)}
 .gbrand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
@@ -190,6 +202,8 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
   </form>
 </div>
 
+<div id="bootWait" hidden><div class="bw-card"><div class="bw-spin" id="bootSpin"></div><p id="bootMsg">Opening the report…</p><button class="gbtn" id="bootRetry" hidden>Try again</button></div></div>
+<script>try{if(document.documentElement.getAttribute("data-session")==="1")document.getElementById("bootWait").hidden=false;}catch(e){}</script>
 <div id="app" hidden>
   <div class="bar">
     <div class="b"><div class="glogo" aria-label="Mahmoud Elsayed"><svg class="mk m1" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 24V8l6 9 6-9v16"/><path d="M27.5 8H20.5v16h7M20.5 16h5"/></svg><svg class="mk m2" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25V9l11 10L27 9v16"/><path d="M21 3 11 29" stroke-width="1.6" stroke-dasharray="2.2 2.6" opacity=".7"/></svg><svg class="mk m3" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h17l5 5V27.5H5z" stroke-width="1.8" opacity=".75"/><path d="M9 21V11l3.2 4.6L15.4 11v10"/><path d="M23 11h-4.4v10H23M18.6 16h3.2"/></svg></div><div class="blk"><b data-i18n-skip>Cutting Production</b><span>Mahmoud Elsayed · Data Analyst</span></div></div>
@@ -237,15 +251,29 @@ window.addEventListener('hashchange', function () {
 });
 
 function showApp(user) {
+  bootWaitHide();
   $('gate').hidden = true;
   $('app').hidden = false;
   if (user) $('who').textContent = (user.display_name || user.username || '') + (user.role ? ' · ' + user.role : '');
 }
 function showGate(msg) {
+  bootWaitHide();
   $('app').hidden = true;
   $('gate').hidden = false;
   const e = $('gerr');
   if (msg) { e.hidden = false; e.textContent = msg; } else { e.hidden = true; e.textContent = ''; }
+}
+function bootWaitHide() {
+  const w = $('bootWait'); if (w) w.hidden = true;
+  document.documentElement.removeAttribute('data-session');
+}
+function bootWaitOffline() {
+  const w = $('bootWait'); if (!w) return;
+  const sp = $('bootSpin'); if (sp) sp.hidden = true;
+  $('bootMsg').textContent = 'Cannot reach the report right now. You are still signed in: this is the connection, not your session.';
+  const b = $('bootRetry'); b.hidden = false;
+  b.onclick = () => { b.disabled = true; b.textContent = 'Trying…'; location.reload(); };
+  w.hidden = false;
 }
 /* the session is the same one the dashboard keeps, under the same key, so
    moving between the two pages never asks for a password. Only the API saying
@@ -307,6 +335,7 @@ async function boot() {
 }
 /* the API is unreachable: keep the session and offer a retry, never a sign-out */
 function showOffline() {
+  bootWaitHide();
   $('gate').hidden = true;
   $('app').hidden = false;
   const box = document.getElementById('sheet');
