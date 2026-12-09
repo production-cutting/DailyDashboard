@@ -732,6 +732,7 @@ body.authed #gate{display:none}
 .gate-card h1{font-size:19px;margin:0 0 5px;color:var(--tx);font-weight:600;letter-spacing:-.2px}
 .gate-sub{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:var(--mut)}
 .gate-field{display:block;margin-bottom:12px}
+.gate-field[hidden]{display:none !important}
 .gate-field span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
 .gate-field input,.gate-field select{width:100%;box-sizing:border-box;background:var(--soft);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;color:var(--tx);font:14px Inter,system-ui,sans-serif}
 .gate-field input:focus,.gate-field select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acsoft)}
@@ -1463,7 +1464,6 @@ async function bootAuth() {
     gateShow('login', 'Cannot reach the dashboard API right now. Check the connection and reload.');
   }
 }
-bootAuth();
 
 const H = ["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date","Record By","S.V Name","Shifts","Sent To","Status"];
 async function loadDay(day) {
@@ -3695,6 +3695,7 @@ async function anExport() {
     btn.innerHTML = label; btn.disabled = false; delete btn.dataset.busy;
   }
 }
+bootAuth();
 </script>
 </body>
 </html>
