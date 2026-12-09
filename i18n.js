@@ -281,6 +281,29 @@
       "can see the data, export it and upload sheets,": "يقدر يشوف البيانات ويصدّرها ويحمّل شيتات،",
       "of day": "من اليوم",
       "· all": "· الكل",
+      /* leftovers found by scanning the Arabic UI */
+      "of day ·": "من اليوم ·",
+      "Sent To · all": "الوجهة · الكل",
+      "Project · all": "المشروع · الكل",
+      "Po No": "رقم PO",
+      "Not sent": "لسه ما اتبعتش",
+      "Layings": "الفرشات",
+      "Sent to": "الوجهة",
+      "Source.": "المصدر.",
+      "Method.": "الطريقة.",
+      "Show less": "أقل",
+      "Nothing sent here": "مفيش حاجة اتبعتت هنا",
+      "Retry": "إعادة المحاولة",
+      "Request failed": "الطلب فشل",
+      "The cutting API returned no rows.": "الـAPI بتاعة القص رجّعت مفيش صفوف.",
+      "The dashboard reads its numbers from the cutting API.": "الموقع بيقرا أرقامه من الـAPI بتاعة القص.",
+      "Could not load the cutting data.": "مش قادر يحمّل بيانات القص.",
+      "Everyone signs in with a username and password. The role sets what they can do:": "كل واحد بيدخل باسم مستخدم وكلمة مرور. الصلاحية بتحدد يقدر يعمل إيه:",
+      "sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. People can also create their own account from the sign-in screen; a new account is always a Viewer, and it waits here for your approval unless you switch that off below. No data leaves the API without a signed-in session.": "بيقدر يشوف التحليل ويفلتره ويطبعه، ومش بيضيف أي حاجة للموقع. وتقدر تظبط الصلاحيات الأربعة لكل واحد لوحده وقت ما تعدّله. والناس كمان تقدر تعمل حساب لوحدها من شاشة الدخول؛ الحساب الجديد دايماً مشاهدة فقط، وبيستنى موافقتك هنا إلا لو قفلت الخيار ده تحت. مفيش بيانات بتخرج من الـAPI من غير جلسة دخول.",
+      "The API has no sending key yet, so": "الـAPI لسه مفيهاش مفتاح إرسال، فـ",
+      "stays hidden and you set passwords with": "مخفية وأنت اللي بتحدد كلمات المرور من",
+      "here. Once the API gets RESEND_API_KEY and MAIL_FROM the code flow turns itself on.": "هنا. ولما الـAPI ياخد RESEND_API_KEY وMAIL_FROM، مسار الكود بيشتغل لوحده.",
+      "No column held a readable date, so the Day filter has nothing to go on. Choose the column with the cutting date — every filter and chart uses it.": "مفيش عمود فيه تاريخ مقروء، ففلتر اليوم مش لاقي حاجة يشتغل عليها. اختار العمود اللي فيه تاريخ القص — كل الفلاتر والرسوم بتستخدمه.",
       "Admin": "أدمن",
       "Data Analyst": "محلل بيانات"
     },
@@ -556,6 +579,28 @@
       "can see the data, export it and upload sheets,": "veriyi görür, dışa aktarır ve tablo yükler,",
       "of day": "günün",
       "· all": "· tümü",
+      /* leftovers found by scanning the Turkish UI */
+      "of day ·": "günün ·",
+      "Sent To · all": "Gönderildiği yer · tümü",
+      "Project · all": "Proje · tümü",
+      "Po No": "PO No",
+      "Not sent": "Gönderilmedi",
+      "Layings": "Serimler",
+      "Sent to": "Gönderildiği yer",
+      "Source.": "Kaynak.",
+      "Method.": "Yöntem.",
+      "Show less": "Daha az",
+      "Nothing sent here": "Buraya gönderilen yok",
+      "Request failed": "İstek başarısız",
+      "The cutting API returned no rows.": "Kesim API'si hiç satır döndürmedi.",
+      "The dashboard reads its numbers from the cutting API.": "Panel sayılarını kesim API'sinden okur.",
+      "Could not load the cutting data.": "Kesim verisi yüklenemedi.",
+      "Everyone signs in with a username and password. The role sets what they can do:": "Herkes kullanıcı adı ve şifreyle giriş yapar. Rol, neler yapabileceğini belirler:",
+      "sees the analysis, can filter it and print it, and cannot add anything to the site. You can fine-tune the four permissions per person when you edit them. People can also create their own account from the sign-in screen; a new account is always a Viewer, and it waits here for your approval unless you switch that off below. No data leaves the API without a signed-in session.": "analizi görür, filtreleyebilir ve yazdırabilir, siteye hiçbir şey ekleyemez. Her kişi için dört yetkiyi düzenlerken ayrı ayrı ayarlayabilirsiniz. Kişiler giriş ekranından kendi hesaplarını da oluşturabilir; yeni hesap her zaman Görüntüleyici olur ve aşağıdaki ayarı kapatmadığınız sürece burada onayınızı bekler. Hiçbir veri oturum açmadan API'den çıkmaz.",
+      "The API has no sending key yet, so": "API'de henüz gönderim anahtarı yok, bu yüzden",
+      "stays hidden and you set passwords with": "gizli kalır ve şifreleri şuradan siz belirlersiniz:",
+      "here. Once the API gets RESEND_API_KEY and MAIL_FROM the code flow turns itself on.": "API RESEND_API_KEY ve MAIL_FROM aldığında kod akışı kendiliğinden açılır.",
+      "No column held a readable date, so the Day filter has nothing to go on. Choose the column with the cutting date — every filter and chart uses it.": "Hiçbir sütunda okunabilir bir tarih yok, bu yüzden Gün filtresinin dayanacağı bir şey yok. Kesim tarihinin olduğu sütunu seçin — tüm filtreler ve grafikler onu kullanır.",
       "Admin": "Yönetici",
       "Data Analyst": "Veri analisti"
     }
@@ -599,7 +644,7 @@
       [/^(\d+) empty cells$/, '$1 خلية فاضية'],
       [/^(\d+) months$/, '$1 شهور'],
       [/^(\d+) month$/, '$1 شهر'],
-      [/^(\d+) pcs of ([\d,]+)$/, '$1 قطعة من $2'],
+      [/^([\d,]+) pcs of ([\d,]+)$/, '$1 قطعة من $2'],
       [/^([\d,]+) pcs \(([\d.]+)%\)\.?$/, '$1 قطعة ($2%)'],
       [/^([\d,]+) pcs$/, '$1 قطعة'],
       [/^largest ([\d,]+) pcs$/, 'الأكبر $1 قطعة'],
@@ -614,6 +659,10 @@
       [/^(\d+) destinations$/, '$1 وجهات'],
       [/^(\d+) batches$/, '$1 دفعات'],
       [/^(\d+) pieces$/, '$1 قطعة'],
+      [/^Sent To · (\d+)$/, 'الوجهة · $1'],
+      [/^Project · (\d+)$/, 'المشروع · $1'],
+      [/^Could not load the cutting data\. The cutting API returned no rows\.$/, 'مش قادر يحمّل بيانات القص. الـAPI بتاعة القص رجّعت مفيش صفوف.'],
+      [/^Could not load the cutting data\. (.+)$/, 'مش قادر يحمّل بيانات القص. $1'],
       [/\bpcs\b/g, 'قطعة'], [/\brows\b/g, 'صف'], [/\brow\b/g, 'صف'], [/\bentries\b/g, 'قيود'],
       [/\bentry\b/g, 'قيد'], [/\bprojects\b/g, 'مشاريع'], [/\bproject\b/g, 'مشروع'],
       [/\bdestinations\b/g, 'وجهات'], [/\bdestination\b/g, 'وجهة'], [/\bbatches\b/g, 'دفعات'],
@@ -626,7 +675,9 @@
       [/\bMay\b/g, 'مايو'], [/\bJun\b/g, 'يونيو'], [/\bJul\b/g, 'يوليو'], [/\bAug\b/g, 'أغسطس'],
       [/\bSep\b/g, 'سبتمبر'], [/\bOct\b/g, 'أكتوبر'], [/\bNov\b/g, 'نوفمبر'], [/\bDec\b/g, 'ديسمبر'],
       [/\bMon\b/g, 'الاثنين'], [/\bTue\b/g, 'الثلاثاء'], [/\bWed\b/g, 'الأربعاء'], [/\bThu\b/g, 'الخميس'],
-      [/\bFri\b/g, 'الجمعة'], [/\bSat\b/g, 'السبت'], [/\bSun\b/g, 'الأحد']
+      [/\bFri\b/g, 'الجمعة'], [/\bSat\b/g, 'السبت'], [/\bSun\b/g, 'الأحد'],
+      [/\bSewing\b/g, 'خياطة'], [/\bPrinting\b/g, 'طباعة'], [/\bEmbroidery\b/g, 'تطريز'],
+      [/\bNot sent\b/g, 'لسه ما اتبعتش']
     ],
     tr: [
       [/^(\d[\d,]*) pcs across (\d+) entries · (\d+) projects · (\d+) destinations$/, '$1 adet · $2 kayıt · $3 proje · $4 varış noktası'],
@@ -662,7 +713,7 @@
       [/^(\d+) empty cells$/, '$1 boş hücre'],
       [/^(\d+) months$/, '$1 ay'],
       [/^(\d+) month$/, '$1 ay'],
-      [/^(\d+) pcs of ([\d,]+)$/, '$1 / $2 adet'],
+      [/^([\d,]+) pcs of ([\d,]+)$/, '$1 / $2 adet'],
       [/^([\d,]+) pcs \(([\d.]+)%\)\.?$/, '$1 adet (%$2)'],
       [/^([\d,]+) pcs$/, '$1 adet'],
       [/^largest ([\d,]+) pcs$/, 'en büyük $1 adet'],
@@ -675,6 +726,10 @@
       [/^(\d+) destinations$/, '$1 varış noktası'],
       [/^(\d+) batches$/, '$1 parti'],
       [/^(\d+) pieces$/, '$1 parça'],
+      [/^Sent To · (\d+)$/, 'Gönderildiği yer · $1'],
+      [/^Project · (\d+)$/, 'Proje · $1'],
+      [/^Could not load the cutting data\. The cutting API returned no rows\.$/, "Kesim verisi yüklenemedi. Kesim API'si hiç satır döndürmedi."],
+      [/^Could not load the cutting data\. (.+)$/, "Kesim verisi yüklenemedi. $1"],
       [/\bpcs\b/g, 'adet'], [/\brows\b/g, 'satır'], [/\brow\b/g, 'satır'], [/\bentries\b/g, 'kayıt'],
       [/\bentry\b/g, 'kayıt'], [/\bprojects\b/g, 'proje'], [/\bproject\b/g, 'proje'],
       [/\bdestinations\b/g, 'varış noktası'], [/\bdestination\b/g, 'varış noktası'], [/\bbatches\b/g, 'parti'],
@@ -687,7 +742,9 @@
       [/\bMay\b/g, 'May'], [/\bJun\b/g, 'Haz'], [/\bJul\b/g, 'Tem'], [/\bAug\b/g, 'Ağu'],
       [/\bSep\b/g, 'Eyl'], [/\bOct\b/g, 'Eki'], [/\bNov\b/g, 'Kas'], [/\bDec\b/g, 'Ara'],
       [/\bMon\b/g, 'Pzt'], [/\bTue\b/g, 'Sal'], [/\bWed\b/g, 'Çar'], [/\bThu\b/g, 'Per'],
-      [/\bFri\b/g, 'Cum'], [/\bSat\b/g, 'Cmt'], [/\bSun\b/g, 'Paz']
+      [/\bFri\b/g, 'Cum'], [/\bSat\b/g, 'Cmt'], [/\bSun\b/g, 'Paz'],
+      [/\bSewing\b/g, 'Dikim'], [/\bPrinting\b/g, 'Baskı'], [/\bEmbroidery\b/g, 'Nakış'],
+      [/\bNot sent\b/g, 'Gönderilmedi']
     ]
   };
 
@@ -743,6 +800,8 @@
   function translateTextNode(n) {
     var raw = n.nodeValue;
     if (!raw) return;
+    var host = n.parentElement;
+    if (host && host.closest && host.closest('[data-i18n-skip]')) return;
     var core = raw.trim();
     if (!core || !/[A-Za-z]/.test(core)) return;
     if (n.__i18nEn === undefined) n.__i18nEn = raw;
