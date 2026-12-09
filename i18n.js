@@ -282,6 +282,11 @@
       "of day": "من اليوم",
       "· all": "· الكل",
       /* leftovers found by scanning the Arabic UI */
+      "Tick": "تكة",
+      "Woodblock": "خشبة",
+      "Pop": "بوب",
+      "Switch": "سويتش",
+      "Deep tap": "دقة غامقة",
       "Click sound": "صوت الكليك",
       "Sound on": "الصوت مفتوح",
       "Muted": "مقفول",
@@ -588,6 +593,11 @@
       "of day": "günün",
       "· all": "· tümü",
       /* leftovers found by scanning the Turkish UI */
+      "Tick": "Tık",
+      "Woodblock": "Ahşap",
+      "Pop": "Pop",
+      "Switch": "Anahtar",
+      "Deep tap": "Derin vuruş",
       "Click sound": "Tıklama sesi",
       "Sound on": "Ses açık",
       "Muted": "Sessiz",

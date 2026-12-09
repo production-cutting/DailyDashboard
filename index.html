@@ -831,6 +831,14 @@ html[data-style="neon"] .an-kpi,html[data-style="neon"] .kpi .v{text-shadow:0 0 
 }
 .ap-sws button:hover{transform:scale(1.08)}
 .ap-sws button.on{border-color:var(--tx);box-shadow:inset 0 0 0 2px var(--panel)}
+.ap-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.ap-picks button{
+  padding:7px 4px;font:500 11.5px Inter,system-ui,sans-serif;color:var(--tx2);cursor:pointer;
+  background:var(--panel2);border:1px solid var(--line);border-radius:calc(8px * var(--rk));
+  transition:border-color .12s ease,color .12s ease,background .12s ease;
+}
+.ap-picks button:hover{border-color:var(--line2);color:var(--tx)}
+.ap-picks button.on{background:var(--acsoft);border-color:color-mix(in srgb,var(--ac) 55%,var(--line));color:var(--ac-text)}
 .ap-custom{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:12px;color:var(--tx2);cursor:pointer}
 .ap-custom input{
   width:36px;height:26px;padding:0;cursor:pointer;background:var(--soft);
@@ -1467,6 +1475,14 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <div class="ap-seg" id="apSound" role="group" aria-label="Click sound">
           <button type="button" data-v="on">Sound on</button>
           <button type="button" data-v="off">Muted</button>
+        </div>
+        <div class="ap-picks" id="apClickPick" role="group" aria-label="Which click sound">
+          <button type="button" data-v="tick">Tick</button>
+          <button type="button" data-v="wood">Woodblock</button>
+          <button type="button" data-v="pop">Pop</button>
+          <button type="button" data-v="switch">Switch</button>
+          <button type="button" data-v="deep">Deep tap</button>
+          <button type="button" data-v="glass">Glass</button>
         </div>
       </div>
       <div class="ap-sec">
@@ -4416,7 +4432,7 @@ async function anExport() {
 }
 /* ================= appearance: colours and design ================= */
 const AP_KEY = 'dd-appearance';
-const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '', sound: 'on' };
+const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '', sound: 'on', click: 'tick' };
 const AP_THEMES = ['dark', 'light', 'grey'];
 const AP_SWATCHES = [
   ['#ff5a1e', 'Orange'], ['#f97316', 'Tangerine'], ['#fb923c', 'Peach'], ['#f59e0b', 'Gold'],
@@ -4451,6 +4467,7 @@ function apLoad() {
       if (['default', 'glass', '3d', 'flat', 'neon'].includes(o.style)) AP.style = o.style;
       ['bgc', 'panelc', 'chartc'].forEach(k => { if (/^#[0-9a-f]{6}$/i.test(o[k] || '')) AP[k] = o[k].toLowerCase(); });
       if (['on', 'off'].includes(o.sound)) AP.sound = o.sound;
+      if (['tick', 'wood', 'pop', 'switch', 'deep', 'glass'].includes(o.click)) AP.click = o.click;
       if (['en', 'ar', 'tr'].includes(o.lang)) AP.lang = o.lang;
     } catch (e) {}
   } else {
@@ -4476,6 +4493,7 @@ function apMark() {
   set('#apStyle button', AP.style);
   set('#apLang button', AP.lang);
   set('#apSound button', AP.sound);
+  set('#apClickPick button', AP.click);
   set('#apSwatches button', AP.accent);
   const c = $('apColor'); if (c) c.value = AP.accent;
   if ($('apBg')) $('apBg').value = AP.bgc || apMix(AP.theme === 'light' ? '#f7f4ee' : (AP.style === 'neon' ? '#03070c' : '#09090b'), 0);
@@ -4558,6 +4576,12 @@ function apInit() {
       AP[groups[id]] = b.dataset.v; apApply(true);
     });
   });
+  if ($('apClickPick')) $('apClickPick').addEventListener('click', ev => {
+    const b2 = ev.target.closest('button[data-v]'); if (!b2) return;
+    AP.click = b2.dataset.v;
+    apApply(true);
+    playClick(true);      /* he hears it straight away, even while muted */
+  });
   if ($('apReset')) $('apReset').onclick = () => { Object.assign(AP, AP_DEF); apApply(true); };
   document.querySelectorAll('.themebar button').forEach(b => b.addEventListener('click', () => {
     AP.theme = AP_THEMES.includes(b.dataset.set) ? b.dataset.set : 'dark'; apApply(true);
@@ -4584,25 +4608,49 @@ function clickCtx() {
     return AC;
   } catch (e) { return null; }
 }
-function playClick() {
-  if (AP.sound === 'off') return;
-  const ac = clickCtx(); if (!ac) return;
-  const t = ac.currentTime;
+function clickTone(ac, t, type, f0, f1, peak, dur) {
   const o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'triangle';
-  o.frequency.setValueAtTime(760, t);
-  o.frequency.exponentialRampToValueAtTime(430, t + 0.05);
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.055, t + 0.005);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(ac.destination);
-  o.start(t); o.stop(t + 0.1);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function clickNoise(ac, t, dur, peak, freq) {
+  const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.6;
+  const g = ac.createGain(); g.gain.value = peak;
+  src.connect(bp); bp.connect(g); g.connect(ac.destination);
+  src.start(t);
+}
+/* six voices, all made in the browser, so there is still no file to load */
+const CLICKS = {
+  tick:   (ac, t) => clickTone(ac, t, 'triangle', 760, 430, 0.055, 0.085),
+  wood:   (ac, t) => { clickNoise(ac, t, 0.035, 0.35, 1350); clickTone(ac, t, 'sine', 900, 620, 0.035, 0.05); },
+  pop:    (ac, t) => clickTone(ac, t, 'sine', 420, 980, 0.075, 0.055),
+  switch: (ac, t) => { clickNoise(ac, t, 0.012, 0.3, 2600); clickNoise(ac, t + 0.05, 0.014, 0.22, 1700); },
+  deep:   (ac, t) => clickTone(ac, t, 'sine', 210, 108, 0.1, 0.13),
+  glass:  (ac, t) => { clickTone(ac, t, 'sine', 1900, 1550, 0.045, 0.1); clickTone(ac, t, 'sine', 2850, 2400, 0.018, 0.07); }
+};
+function playClick(preview) {
+  if (AP.sound === 'off' && !preview) return;
+  const ac = clickCtx(); if (!ac) return;
+  const voice = CLICKS[AP.click] || CLICKS.tick;
+  voice(ac, ac.currentTime + 0.001);
 }
 const CLICKABLE = 'button, a[href], summary, [role="button"], label.ap-custom, .an-lg, .nav a';
 document.addEventListener('pointerdown', ev => {
   const el = ev.target.closest && ev.target.closest(CLICKABLE);
   if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   if (ev.button && ev.button > 0) return;
+  if (el.closest('#apClickPick')) return;   /* that one previews the sound it picked */
   playClick();
 }, { passive: true });
 document.addEventListener('click', ev => {
