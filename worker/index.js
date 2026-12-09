@@ -5876,8 +5876,8 @@ async function sendCodeMail(env, to, code, name) {
   const key = env.RESEND_API_KEY;
   const from = env.MAIL_FROM;
   if (!from || (!key && !env.BREVO_API_KEY)) return { ok: false, error: "mail_not_configured" };
-  const text = "Hello " + name + ",\n\nYour Daily Cutting password code is " + code + ".\nIt works for 15 minutes. If you did not ask for it, ignore this email.\n\n"
-    + "\u0643\u0648\u062f \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0641\u064a Daily Cutting: " + code + "\n\u0635\u0627\u0644\u062d 15 \u062f\u0642\u064a\u0642\u0629.\n";
+  const text = "Hello " + name + ",\n\nYour Cutting Production dashboard password code is " + code + ".\nIt works for 15 minutes and can be used once. If you did not ask for it, ignore this email.\n\n"
+    + "\u0643\u0648\u062f \u062a\u063a\u064a\u064a\u0631 \u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0641\u064a \u0644\u0648\u062d\u0629 Cutting Production: " + code + "\n\u0635\u0627\u0644\u062d \u0644\u0645\u062f\u0629 15 \u062f\u0642\u064a\u0642\u0629 \u0648\u0644\u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.\n";
   if (env.BREVO_API_KEY) {
     const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
     const sender = m && m[2] ? { name: m[1] || void 0, email: m[2] } : { email: String(from).trim() };
@@ -5885,7 +5885,7 @@ async function sendCodeMail(env, to, code, name) {
       const r = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ sender, to: [{ email: to }], subject: "Daily Cutting password code: " + code, textContent: text })
+        body: JSON.stringify({ sender, to: [{ email: to }], subject: "Cutting Production password code: " + code, textContent: text })
       });
       let detail = "";
       if (!r.ok) detail = (await r.text()).slice(0, 300);
@@ -5898,7 +5898,7 @@ async function sendCodeMail(env, to, code, name) {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: "Bearer " + key, "content-type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject: "Daily Cutting password code: " + code, text })
+      body: JSON.stringify({ from, to: [to], subject: "Cutting Production password code: " + code, text })
     });
     let detail = "";
     if (!r.ok) detail = (await r.text()).slice(0, 300);
@@ -5980,9 +5980,9 @@ async function doReset(sql, request, origin) {
   if (!next) return json({ error: "bad_password", hint: "at least " + MIN_PW + " characters" }, 400, origin);
   if (!login || code.length !== 6) return json({ error: "bad_code" }, 400, origin);
   const [u] = await sql`select * from public.dd_users where username = ${login} or lower(email) = ${login} limit 1`;
-  if (!u || u.active === false) return json({ error: "bad_code" }, 400, origin);
+  if (!u || u.active === false) return json({ error: "code_expired", hint: "that code is not live; ask for a new one" }, 400, origin);
   const [row] = await sql`select * from public.dd_resets where user_id = ${u.id} order by created_at desc limit 1`;
-  if (!row || new Date(row.expires_at).getTime() < Date.now()) return json({ error: "code_expired" }, 400, origin);
+  if (!row || new Date(row.expires_at).getTime() < Date.now()) return json({ error: "code_expired", hint: "that code is not live; ask for a new one" }, 400, origin);
   if (row.tries >= 5) return json({ error: "too_many_attempts", hint: "ask for a new code" }, 429, origin);
   const hash = await sha256hex(code + ":" + u.id + ":" + u.pw_hash);
   if (!constEq(hash, row.code_hash)) {
