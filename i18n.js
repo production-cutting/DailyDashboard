@@ -280,7 +280,8 @@
       "can see the data, export it and upload sheets,": "يقدر يشوف البيانات ويصدّرها ويحمّل شيتات،",
       "of day": "من اليوم",
       "· all": "· الكل",
-      "Admin": "أدمن"
+      "Admin": "أدمن",
+      "Data Analyst": "محلل بيانات"
     },
     tr: {
       /* shell and navigation */
@@ -553,7 +554,8 @@
       "can see the data, export it and upload sheets,": "veriyi görür, dışa aktarır ve tablo yükler,",
       "of day": "günün",
       "· all": "· tümü",
-      "Admin": "Yönetici"
+      "Admin": "Yönetici",
+      "Data Analyst": "Veri analisti"
     }
   };
 

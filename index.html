@@ -679,6 +679,7 @@ html[dir="rtl"] .side{border-right:0;border-left:1px solid var(--line)}
 html[dir="rtl"] .ap{left:0;right:auto;border-left:0;border-right:1px solid var(--line);box-shadow:30px 0 60px -40px var(--sh-strong);animation-name:apInRtl}
 @keyframes apInRtl{from{transform:translateX(-16px);opacity:.55}to{transform:none;opacity:1}}
 html[dir="rtl"] .kpi b,html[dir="rtl"] .num,html[dir="rtl"] .big,html[dir="rtl"] svg,html[dir="rtl"] .spark,html[dir="rtl"] .chart{direction:ltr}
+html[dir="rtl"] .chart text,html[dir="rtl"] .cval,html[dir="rtl"] .clab{direction:ltr;text-anchor:start}
 html[dir="rtl"] .side .nav a{text-align:right}
 html[dir="rtl"] .brand,html[dir="rtl"] .ap-hd,html[dir="rtl"] .ap-row,html[dir="rtl"] .kv,html[dir="rtl"] .row{text-align:right}
 html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}
@@ -3131,7 +3132,7 @@ function enterPrint() {
   render();
   const t = document.querySelector('.tw table');
   if (t) t.classList.toggle('wide', state.allCols);
-  requestAnimationFrame(() => { const rows = view(); renderChart(rows); renderSizes(rows); });
+  requestAnimationFrame(() => { const rows = view(); renderChart(rows); renderSizes(rows); if (window.I18N && I18N.lang !== 'en') { try { I18N.apply(document.body); } catch (e) {} } });
 }
 function exitPrint() {
   if (!printState) return;
@@ -3139,6 +3140,14 @@ function exitPrint() {
   printState = null;
   render();
 }
+/* translations must follow every render, including the print pass */
+(function () {
+  const base = render;
+  render = function () {
+    base.apply(this, arguments);
+    if (window.I18N && I18N.lang !== 'en') { try { I18N.apply(document.body); } catch (e) {} }
+  };
+})();
 addEventListener('beforeprint', enterPrint);
 addEventListener('afterprint', exitPrint);
 (function () {
