@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209h">
+<meta name="build" content="20261209i">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1298,8 +1299,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209h"></script>
-<script src="sheet-core.js?v=20261209h"></script>
+<script src="i18n.js?v=20261209i"></script>
+<script src="sheet-core.js?v=20261209i"></script>
 </head>
 <body>
 <div id="gate">
@@ -1376,7 +1377,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209h</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209i</div>
+
 
 
 
@@ -1665,6 +1667,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <div class="card pad an-card an-s7" id="anCardSize"></div>
           <div class="card pad an-card an-s5" id="anCardBatch"></div>
           <div class="card pad an-card an-s7" id="anCardMatrix"></div>
+          <div class="card pad an-card an-full" id="anCardNet" hidden></div>
           <div class="card an-card an-full" id="anCardTable"></div>
         </div>
 
@@ -2618,13 +2621,13 @@ function build() {
   ENTRIES = RAW.map(r => {
     const sizes = SIZE_IDX.map(j => [H[j], Number(r[j]) || 0]).filter(s => s[1] > 0);
     return {
-      po: String(r[0] || ''), project: String(r[1] || ''), batch: String(r[2] || ''),
+      po: anName(r[0]), project: anName(r[1]), batch: anName(r[2]),
       laying: r[3] === '' ? '' : Number(r[3]),
       sizes, qty: Number(r[QTY]) || 0,
       type: String(r[TYPE] || ''), date: String(r[DATE] || ''),
       rec: String(r[REC] || ''), sv: String(r[SV] || ''),
       shift: r[SHIFT] === '' ? '' : Number(r[SHIFT]),
-      dest: String(r[DEST] || '').trim() || 'Not sent',
+      dest: anName(r[DEST]) || 'Not sent',
       status: String(r[STATUS] || '').trim(),
       row: r
     };
@@ -3485,6 +3488,50 @@ function xlDetails(wb, rows) {
 }
 
 /* ================= Excel export: Cutting board sheet ================= */
+/* the per-model block, so the workbook and the page say the same thing for the
+   same day: Net from the sheet's model table, the 5% on it, the cut in view,
+   the balance and the ratio */
+function xlNetSheet(wb, rows, m) {
+  if (!NETS || !NETS.rows || !NETS.rows.length) return false;
+  const r = netCalc(rows, NETS);
+  const ws = wb.addWorksheet('Net by model', { views: [{ showGridLines: false }], properties: { tabColor: { argb: XARGB(XCOL.ac) } } });
+  ws.columns = [{ width: 32 }, { width: 12 }, { width: 10 }, { width: 12 }, { width: 14 }, { width: 12 }, { width: 11 }];
+  ws.mergeCells('A1:G1'); ws.mergeCells('A2:G2');
+  xset(ws, 'A1', 'Net, the 5% and the balance, per model', { size: 18, bold: true });
+  xset(ws, 'A2', 'Net is the planned quantity for each model from the sheet\u2019s model table ("' + (NETS.sheet || 'Project')
+    + '"); it is not per day. The cut is the entries of ' + xlNiceDate(m.date) + ' in view, so the balance moves with the day.', { size: 9.5, color: XCOL.mut });
+  ws.getRow(1).height = 24; ws.getRow(2).height = 16;
+  const heads = ['Model', 'Net', '5%', 'Net + 5%', 'Cut this day', 'Balance', 'Cut / Net'];
+  const col = i => String.fromCharCode(65 + i);
+  let row = 4;
+  heads.forEach((h, i) => xset(ws, col(i) + row, h, { size: 9.5, bold: true, color: XCOL.mut, align: i ? 'right' : 'left' }));
+  ws.getRow(row).height = 16;
+  row++;
+  const nm = x => (NETS.names && NETS.names[normModel(x.model)]) || x.model;
+  r.list.forEach(x => {
+    xset(ws, 'A' + row, nm(x), { size: 10 });
+    xset(ws, 'B' + row, Math.round(x.net || 0), { size: 10, align: 'right', fmt: '#,##0' });
+    xset(ws, 'C' + row, Math.round(x.allow || 0), { size: 10, align: 'right', fmt: '#,##0' });
+    xset(ws, 'D' + row, Math.round(x.need || 0), { size: 10, align: 'right', fmt: '#,##0' });
+    xset(ws, 'E' + row, Math.round(x.cut || 0), { size: 10, align: 'right', fmt: '#,##0' });
+    if (x.cut > 0 && x.bal != null) xset(ws, 'F' + row, Math.round(x.bal), { size: 10, align: 'right', fmt: '#,##0', color: x.bal < 0 ? XCOL.ac : XCOL.ink });
+    else xset(ws, 'F' + row, '\u2014', { size: 10, align: 'right', color: XCOL.dim });
+    if (x.cut > 0 && x.ratio != null) xset(ws, 'G' + row, Number((x.ratio).toFixed(4)), { size: 10, align: 'right', fmt: '0.0%' });
+    else xset(ws, 'G' + row, '\u2014', { size: 10, align: 'right', color: XCOL.dim });
+    row++;
+  });
+  xlBlockFill(ws, 1, row, 7, row, XCOL.soft);
+  xset(ws, 'A' + row, 'Total, the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut this day', { size: 10, bold: true });
+  xset(ws, 'B' + row, Math.round(r.tot.net), { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+  xset(ws, 'C' + row, Math.round(r.tot.allow), { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+  xset(ws, 'D' + row, Math.round(r.tot.need), { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+  xset(ws, 'E' + row, Math.round(r.tot.cut), { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+  xset(ws, 'F' + row, Math.round(r.tot.bal), { size: 10, bold: true, align: 'right', fmt: '#,##0' });
+  xset(ws, 'G' + row, r.tot.net ? Number((r.tot.cut / r.tot.net).toFixed(4)) : '', { size: 10, bold: true, align: 'right', fmt: '0.0%' });
+  ws.views = [{ showGridLines: false, state: 'frozen', ySplit: 4 }];
+  return true;
+}
+
 function xlBoard(wb, rows, m) {
   const ws = wb.addWorksheet('Cutting board', { views: [{ showGridLines: false }], properties: { tabColor: { argb: XARGB(XCOL.ac2) } } });
   ws.columns = [{ width: 10 }, { width: 9 }, { width: 30 }, { width: 9 }, { width: 56 }, { width: 14 }, { width: 14 }, { width: 13 }];
@@ -3556,6 +3603,7 @@ async function xlBuildWorkbook(rows) {
   xlDashboard(wb, m);
   xlDetails(wb, rows);
   const board = xlBoard(wb, rows, m);
+  const netSheet = xlNetSheet(wb, rows, m);
 
   const raw = await wb.xlsx.writeBuffer();
   const D = 'Dashboard';
@@ -3621,7 +3669,7 @@ async function exportWorkbook() {
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast(`Saved ${name} · ${rows.length} entries, 3 sheets`);
+    toast(`Saved ${name} · ${rows.length} entries, ${netSheet ? 4 : 3} sheets`);
   } catch (err) {
     toast(err && err.message ? err.message : 'Could not build the Excel file', true);
   } finally {
@@ -3711,6 +3759,12 @@ const AN_DIMS = [
 const AN_DIM = k => AN_DIMS.find(d => d.k === k);
 const AN_DESTCOL = { Sewing: 'var(--ac)', Printing: 'var(--ac2)', Embroidery: 'var(--dest3)', 'Not sent': 'var(--dest4)' };
 const anEl = id => document.getElementById(id);
+/* a name as it should read: Arabic-Indic digits as Latin ones, single spaces, no
+   stray edges. Grouping and matching are unchanged, this is display only. */
+const anName = v => String(v == null ? '' : v)
+  .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
+  .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
+  .replace(/[\s\u00a0]+/g, ' ').trim();
 const anDayLong = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const anDayLabel = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 
@@ -3719,8 +3773,8 @@ function anEntry(r) {
   return {
     po: String(r[0] || ''), project: String(r[1] || ''), batch: String(r[2] || ''),
     laying: r[3] === '' ? '' : Number(r[3]), sizes, qty: Number(r[QTY]) || 0,
-    type: String(r[TYPE] || '').trim(), date: String(r[DATE] || ''),
-    rec: String(r[REC] || ''), sv: String(r[SV] || ''),
+    type: anName(r[TYPE]), date: String(r[DATE] || ''),
+    rec: anName(r[REC]), sv: anName(r[SV]),
     shift: r[SHIFT] === '' ? '' : Number(r[SHIFT]),
     dest: String(r[DEST] || '').trim() || 'Not sent',
     status: String(r[STATUS] || '').trim(), row: r
@@ -3770,6 +3824,16 @@ const anFiltered = () => AN.rows.filter(e => anPass(e, null));
 function anActiveCount() { return AN_DIMS.reduce((n, d) => n + (AN.f[d.k].size ? 1 : 0), 0); }
 function anToggle(k, v) {
   const s = AN.f[k];
+  /* an uploaded sheet is read one day at a time and that day is the day the
+     dashboard shows, so the two pages can never disagree */
+  if (k === 'days' && AN.src === 'file') {
+    if (s.size === 1 && s.has(v)) return;
+    s.clear(); s.add(v);
+    OV_DAY = v; OV_DAY_LOCK = true;
+    anSyncUrl();
+    applyOverviewDay();
+    return;
+  }
   if (s.has(v)) s.delete(v); else s.add(v);
   anSyncUrl(); anRender();
 }
@@ -4096,6 +4160,40 @@ function anTableCard(rows) {
     </table></div>` : '<div class="an-empty">No entries match these filters.</div>'}`;
 }
 
+function anNetCard(rows) {
+  const box = anEl('anCardNet');
+  if (!box) return;
+  if (!NETS || !NETS.rows || !NETS.rows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const r = netCalc(rows, NETS);
+  const f = n => (n == null || isNaN(n)) ? '\u2014' : fmt(Math.round(n));
+  const pct = v => (v == null || !isFinite(v)) ? '\u2014' : (v * 100).toFixed(1) + '%';
+  const nm = x => (NETS.names && NETS.names[normModel(x.model)]) || x.model;
+  const head = '<div class="tbl-head"><h3>Net, the 5% and the balance, per model</h3>'
+    + '<span class="cnt">' + r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' cut this day \u00b7 scroll for all</span></div>';
+  const body = r.list.map(x => '<tr><td>' + esc(nm(x)) + '</td>'
+    + '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>'
+    + '<td class="r">' + f(x.cut) + '</td><td class="r">' + (x.cut > 0 ? f(x.bal) : '\u2014') + '</td>'
+    + '<td class="r">' + pct(x.ratio) + '</td></tr>').join('')
+    + '<tr style="font-weight:700;border-top:2px solid var(--line2)"><td>Total, the ' + r.cutModels + ' model' + (r.cutModels === 1 ? '' : 's') + ' cut this day</td>'
+    + '<td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td><td class="r">' + f(r.tot.need) + '</td>'
+    + '<td class="r">' + f(r.tot.cut) + '</td><td class="r">' + f(r.tot.bal) + '</td>'
+    + '<td class="r">' + pct(r.tot.net ? r.tot.cut / r.tot.net : null) + '</td></tr>';
+  box.innerHTML = head + '<div class="an-tablewrap" style="max-height:406px;overflow:auto;margin:0 0 4px"><table class="an-tb"><thead><tr><th>Model</th>'
+    + '<th class="r">Net</th><th class="r">5%</th><th class="r">Net + 5%</th><th class="r">Cut this day</th>'
+    + '<th class="r">Balance</th><th class="r">Cut / Net</th></tr></thead><tbody>' + body + '</tbody></table></div>'
+    + '<p class="foot-note" style="margin-top:9px">Net is the planned quantity for each model from the sheet\u2019s model table ("'
+    + esc(NETS.sheet || 'Project') + '"); it is not per day. The cut is the rows in view, so the balance moves with the day picked.</p>';
+  box.hidden = false;
+  /* clip on a whole row, so the card never ends with half a model showing */
+  const tw = box.querySelector('.an-tablewrap');
+  if (tw) {
+    const tr = tw.querySelector('tbody tr'), th = tw.querySelector('thead');
+    const rh = tr ? tr.getBoundingClientRect().height : 0;
+    const hh = th ? th.getBoundingClientRect().height : 0;
+    if (rh > 4) tw.style.maxHeight = Math.round(hh + rh * 12 + 2) + 'px';
+  }
+}
+
 function anNotesCard(rows) {
   const notes = [];
   if (AN.days.length && AN.days.length < 2) notes.push(['One cutting day loaded.', (AN.src === 'file' ? 'The file holds ' : 'The database holds ') + anDayLabel(AN.days[0]) + ' only, so the day chart is one column. More days will draw the trend automatically.']);
@@ -4126,12 +4224,14 @@ function anRender() {
   const total = sum(rows.map(r => r.qty));
   const n = anActiveCount();
   const srcTxt = AN.src === 'file' ? 'From ' + esc(AN.meta.name) : 'Live from the cutting database';
+  const daySel = AN.src === 'file' && AN.f.days.size === 1 ? [...AN.f.days][0] : '';
+  const dayTxt = daySel ? ' \u00b7 <b style="color:var(--tx)">' + esc(anDayLong(daySel)) + '</b>' : '';
   const inView = rows.length === AN.rows.length ? fmt(total) + ' pcs' : fmt(total) + ' pcs of ' + fmt(sum(AN.rows.map(r => r.qty)));
-  anEl('anSub').innerHTML = `${srcTxt} · ${AN.days.length} cutting day${AN.days.length === 1 ? '' : 's'} · ${fmt(AN.rows.length)} entries loaded · `
+  anEl('anSub').innerHTML = `${srcTxt}${dayTxt} · ${AN.days.length} cutting day${AN.days.length === 1 ? '' : 's'} · ${fmt(AN.rows.length)} entries loaded · `
     + `<b style="color:var(--tx)">${inView}</b> in view${n ? ' · ' + n + ' filter' + (n === 1 ? '' : 's') + ' on' : ' · no filters'}`;
   anSrcRender();
   anSlicerState(); anChips(); anKpis(rows);
-  anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anTableCard(rows);
+  anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anNetCard(rows); anTableCard(rows);
   anNotesCard(rows);
 }
 
@@ -4187,8 +4287,10 @@ function anSrcApplyRows(out, meta) {
   AN.ready = true; AN.err = null; AN.built = false;
   AN.sort = { key: 'qty', dir: -1 };
   AN_DIMS.forEach(d => AN.f[d.k].clear());
-  const last = AN.days[AN.days.length - 1];
-  if (last) AN.f.days.add(last);
+  /* the analysis follows the day the dashboard is showing, never the whole sheet */
+  AN.f.days.clear();
+  const day0 = (OV_DAY && AN.days.includes(OV_DAY)) ? OV_DAY : AN.days[AN.days.length - 1];
+  if (day0) { AN.f.days.add(day0); if (!OV_DAY) OV_DAY = day0; }
   anSrcRender();
   /* drawing the analysis cards for a 30,000-row sheet is work the user does not
      need until they open that view; anShow('analytics') draws it then */
@@ -4421,6 +4523,12 @@ function applyOverviewDay() {
   ovDayUi(days);
   render();
   ovDayNote(days);
+  /* one day on the dashboard is the same one day on the analysis page */
+  if (AN.src === 'file' && AN.ready) {
+    AN.f.days.clear();
+    if (OV_DAY) AN.f.days.add(OV_DAY);
+    if (AN.view === 'analytics') anRender();
+  }
 }
 /* the sheet's own model table gives the Net; the cut follows the day picked */
 function renderNetBlock(rows) {
@@ -4507,7 +4615,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209h'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209i'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
