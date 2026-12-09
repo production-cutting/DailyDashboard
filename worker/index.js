@@ -5766,6 +5766,59 @@ async function resolveDay(sql, day) {
   return DATE_RE.test(day) ? day : null;
 }
 __name(resolveDay, "resolveDay");
+/* replace one cutting day from rows the dashboard already parsed.
+   Body: { date: "YYYY-MM-DD", rows: [{ po, project, batch, laying, qty, type,
+   rec, sv, shift, dest, status, source_row, sizes: { "M 4-5": 120 } }] } */
+async function doImportDay(sql, request, origin, me) {
+  const b = await request.json().catch(() => ({}));
+  const day = String(b.date || "");
+  if (!DATE_RE.test(day)) return json({ error: "bad_date", hint: "use YYYY-MM-DD" }, 400, origin);
+  const rows = Array.isArray(b.rows) ? b.rows : [];
+  if (!rows.length) return json({ error: "no_rows" }, 400, origin);
+  if (rows.length > 5000) return json({ error: "too_many_rows", max: 5000 }, 400, origin);
+  const entries = [], sizes = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || {};
+    const qty = Math.round(Number(r.qty));
+    if (!isFinite(qty) || qty < 0) return json({ error: "bad_qty", row: i }, 400, origin);
+    const src = Number.isFinite(Number(r.source_row)) ? Math.round(Number(r.source_row)) : i + 1;
+    entries.push({
+      po_no: r.po == null || r.po === "" ? null : String(r.po),
+      project_color: r.project == null || r.project === "" ? null : String(r.project),
+      batch: r.batch == null || r.batch === "" ? null : String(r.batch),
+      laying_no: r.laying == null || r.laying === "" ? null : Math.round(Number(r.laying)),
+      qty,
+      garment_type: r.type || null, recorded_by: r.rec || null, sv_name: r.sv || null,
+      shift: r.shift == null || r.shift === "" ? null : Math.round(Number(r.shift)),
+      sent_to: r.dest || null, status: r.status || null, source_row: src
+    });
+    const sz = r.sizes && typeof r.sizes === "object" ? r.sizes : {};
+    for (const k of Object.keys(sz)) {
+      const v = Math.round(Number(sz[k]));
+      if (isFinite(v) && v) sizes.push({ source_row: src, size_code: k, qty: v });
+    }
+  }
+  await sql.transaction([
+    sql`delete from cutting.entry_size es using cutting.cut_entry e
+        where es.entry_id = e.id and e.cut_date = ${day}::date`,
+    sql`delete from cutting.cut_entry where cut_date = ${day}::date`,
+    sql`insert into cutting.cut_entry
+          (po_no, project_color, batch, laying_no, qty, garment_type, recorded_by, sv_name, shift, sent_to, status, source_row, cut_date)
+        select r.po_no, r.project_color, r.batch, r.laying_no, r.qty, r.garment_type, r.recorded_by,
+               r.sv_name, r.shift, r.sent_to, r.status, r.source_row, ${day}::date
+        from jsonb_to_recordset(${JSON.stringify(entries)}::jsonb) as r(po_no text, project_color text,
+          batch text, laying_no int, qty int, garment_type text, recorded_by text, sv_name text,
+          shift int, sent_to text, status text, source_row int)`,
+    sql`insert into cutting.entry_size (entry_id, size_code, qty)
+        select e.id, s.size_code, s.qty
+        from jsonb_to_recordset(${JSON.stringify(sizes)}::jsonb) as s(source_row int, size_code text, qty int)
+        join cutting.cut_entry e on e.cut_date = ${day}::date and e.source_row = s.source_row`
+  ]);
+  const [c] = await sql`select count(*)::int as entries, coalesce(sum(qty),0)::int as qty
+    from cutting.cut_entry where cut_date = ${day}::date`;
+  return json({ ok: true, date: day, entries: c.entries, qty: c.qty, sizes: sizes.length, by: me.username }, 200, origin);
+}
+__name(doImportDay, "doImportDay");
 async function dayEntries(sql, day) {
   const entries = await sql`
     select id, po_no, project_color, batch, laying_no, qty, garment_type, recorded_by, sv_name,
@@ -6424,6 +6477,14 @@ var index_default = {
           return json(await signupFlags(sql), 200, origin);
         }
         return json({ error: "method_not_allowed" }, 405, origin);
+      }
+      /* an import from the dashboard: the page parses the workbook in its own
+         worker, this writes one day's rows and replaces whatever that day held.
+         Upload permission only, and the replacement is one transaction, so a
+         bad upload cannot leave half a day behind. */
+      if (path === "/api/import/day" && method === "POST") {
+        if (!has(me, "upload")) return json({ error: "forbidden", need: "upload" }, 403, origin);
+        return await doImportDay(sql, request, origin, me);
       }
       const um = path.match(/^\/api\/admin\/users\/(\d+)(\/password)?$/);
       if (um) {
