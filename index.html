@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210k">
+<meta name="build" content="20261210l">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1382,8 +1383,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210k"></script>
-<script src="sheet-core.js?v=20261210k"></script>
+<script src="i18n.js?v=20261210l"></script>
+<script src="sheet-core.js?v=20261210l"></script>
 </head>
 <body>
 <div id="gate">
@@ -1461,7 +1462,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210k</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210l</div>
+
 
 
 
@@ -3512,6 +3514,13 @@ async function boot(hasImport) {
       const res = await apiFetch('/api/days');
       if (res.ok) { const d = await res.json(); API_DAYS = Array.isArray(d.days) ? d.days : []; }
     } catch (e) {}
+    /* the plan table and the all-days cut per model, so the Net block works
+       for an account that has never imported the sheet */
+    try {
+      const [pr, mr] = await Promise.all([apiFetch('/api/plan'), apiFetch('/api/models')]);
+      if (pr && pr.ok) { const d = await pr.json(); API_PLAN = d; if (Array.isArray(d.rows) && d.rows.length) NETS = { sheet: d.sheet || 'Project', rows: d.rows, names: d.names || {} }; }
+      if (mr && mr.ok) { const d = await mr.json(); if (Array.isArray(d.rows)) API_MODELS = d.rows; }
+    } catch (e) {}
     const dm0 = /[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search || '');
     if (dm0) { OV_FROM = OV_TO = dm0[1]; OV_ALL = false; OV_DAY_LOCK = true; }
     try {
@@ -4794,7 +4803,7 @@ function anNetCard(rows) {
   const box = anEl('anCardNet');
   if (!box) return;
   if (!NETS || !NETS.rows || !NETS.rows.length) { box.hidden = true; box.innerHTML = ''; return; }
-  const allRows = (IMPORT_ROWS || []).map(anEntry);
+  const allRows = IMPORT_ACTIVE ? (IMPORT_ROWS || []).map(anEntry) : (API_MODELS || []);
   const r = netCalc(rows, NETS, allRows);
   const f = n => (n == null || isNaN(n)) ? '\u2014' : fmt(Math.round(n));
   const pct = v => (v == null || !isFinite(v)) ? '\u2014' : (v * 100).toFixed(1) + '%';
@@ -5262,6 +5271,9 @@ let OV_FROM = '', OV_TO = '', OV_ALL = false;
 /* the days the page can show: his own sheet when one is imported, the cutting
    API's days otherwise, so an account with no local sheet still gets the range */
 let API_DAYS = [];
+/* the plan and the whole-record cut, read from the API so a Viewer with no
+   local sheet gets the same Net block the owner sees */
+let API_PLAN = null, API_MODELS = null;
 function ovDays() {
   if (IMPORT_ACTIVE) return [...new Set((IMPORT_ROWS || []).map(r => String(r[DATE] || '')).filter(Boolean))].sort();
   return (API_DAYS || []).map(d => String(d.date)).filter(Boolean).sort();
@@ -5466,7 +5478,9 @@ function renderProjBlock(rows) {
 function recPlanHtml() {
   const plan = ((NETS && NETS.rows) || []).reduce((a, n) => a + (Number(n.qty) || 0), 0);
   /* the imported rows are raw sheet rows (arrays), so the qty sits at QTY */
-  const rec = (IMPORT_ROWS || []).reduce((a, r) => a + (Array.isArray(r) ? (Number(r[QTY]) || 0) : (Number(r && r.qty) || 0)), 0);
+  const rec = IMPORT_ACTIVE
+    ? (IMPORT_ROWS || []).reduce((a, r) => a + (Array.isArray(r) ? (Number(r[QTY]) || 0) : (Number(r && r.qty) || 0)), 0)
+    : (API_MODELS || []).reduce((a, r) => a + (Number(r && r.qty) || 0), 0);
   const cell = (lbl, sub, v) => {
     const five = Math.round(v * 0.05);
     return '<div class="rp-c"><span class="rp-l">' + lbl + '</span>'
@@ -5484,10 +5498,11 @@ function recPlanHtml() {
 function renderNetBlock(rows) {
   const sec = $('netBlock'), tb = $('netRows'), note = $('netNote'), cnt = $('netCount');
   if (!sec || !tb) return;
-  if (!IMPORT_ACTIVE || !NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
-  /* the whole sheet, every day, whatever range the page is showing: the
-     "all days" columns must not move when the date picker moves */
-  const allRows = (IMPORT_ROWS || []).map(anEntry);
+  if (!NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
+  /* the whole record, every day, whatever range the page is showing: the
+     "all days" columns must not move when the date picker moves. With a local
+     sheet it is the sheet; without one it is the server's per-model totals. */
+  const allRows = IMPORT_ACTIVE ? (IMPORT_ROWS || []).map(anEntry) : (API_MODELS || []);
   const r = netCalc(rows, NETS, allRows);
   const strip = $('netRecPlan'); if (strip) strip.innerHTML = recPlanHtml();
   const f = n => (n == null || isNaN(n)) ? '—' : fmt(Math.round(n));
@@ -5700,7 +5715,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210k'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210l'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 

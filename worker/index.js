@@ -6501,6 +6501,19 @@ var index_default = {
           projects::int as projects, batches::int as batches from cutting.v_day_totals order by cut_date desc`;
         return json({ days }, 200, origin);
       }
+      if (path === "/api/plan" && method === "GET") {
+        const rows = await sql`select model, qty::int as qty, sizes, name from cutting.model_plan order by model`;
+        const names = {};
+        rows.forEach((r) => { names[r.model] = r.name || r.model; });
+        return json({ sheet: "Project", rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })), names }, 200, origin);
+      }
+      if (path === "/api/models" && method === "GET") {
+        const rows = await sql`select model, sum(q)::int as qty, jsonb_object_agg(size_code, q) as sizes from (
+            select e.project_color as model, s.size_code, sum(s.qty)::int as q
+            from cutting.cut_entry e join cutting.entry_size s on s.entry_id = e.id
+            group by 1, 2) t group by model order by model`;
+        return json({ rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })) }, 200, origin);
+      }
       const m = path.match(/^\/api\/day\/([^/]+)(\/entries|\/aggregates)?$/);
       if (m && method === "GET") {
         const day = await resolveDay(sql, decodeURIComponent(m[1]));

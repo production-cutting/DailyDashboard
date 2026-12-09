@@ -238,10 +238,13 @@ function roundHalf(x) { return (x < 0 ? -1 : 1) * Math.round(Math.abs(x)); }
 function netCalc(entries, nets, allEntries) {
   const allMap = new Map();
   if (allEntries) (allEntries || []).forEach(e => {
-    const k = normModel(e.project), q = Number(e.qty) || 0;
+    const k = normModel(e.project != null ? e.project : e.model), q = Number(e.qty) || 0;
     const cur = allMap.get(k) || { qty: 0, sizes: {} };
     cur.qty += q;
-    (e.sizes || []).forEach(sz => { const sk = sizeKey(sz[0]); cur.sizes[sk] = (cur.sizes[sk] || 0) + (Number(sz[1]) || 0); });
+    const sz = e.sizes;
+    if (sz && !Array.isArray(sz) && typeof sz === 'object') {
+      Object.keys(sz).forEach(k => { const sk = sizeKey(k); cur.sizes[sk] = (cur.sizes[sk] || 0) + (Number(sz[k]) || 0); });
+    } else (sz || []).forEach(pair => { const sk = sizeKey(pair[0]); cur.sizes[sk] = (cur.sizes[sk] || 0) + (Number(pair[1]) || 0); });
     allMap.set(k, cur);
   });
   const map = new Map();
