@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209w">
+<meta name="build" content="20261209x">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -351,6 +352,32 @@ main{padding:18px 22px 44px;max-width:1560px}
 .selrow .st{font-size:11.5px;color:var(--dim)}
 .selrow .st b{color:var(--tx);font-weight:600}
 #chartSvg .axl{font-size:9.5px}
+/* trend line, destination over days, laying sizes */
+.tr-line{fill:none;stroke:var(--ac);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.tr-area{stroke:none}
+.tr-dot{fill:var(--ac);stroke:var(--bg);stroke-width:1.6}
+.tr-avg{stroke:var(--mut);stroke-dasharray:4 4;stroke-width:1.2;opacity:.75}
+.trend-note{font-size:11.5px;color:var(--mut);margin-top:9px;line-height:1.55}
+.lg-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);margin-right:14px}
+.lg-chip i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hm{width:100%;border-collapse:separate;border-spacing:3px;font-size:11px}
+.hm th{font-weight:600;color:var(--mut);text-align:left;padding:0 2px;font-size:10.5px;white-space:nowrap}
+.hm th.c{text-align:center;font-variant-numeric:tabular-nums}
+.hm td{padding:0}
+.hm td.c{text-align:center;border-radius:4px;padding:5px 2px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.hm .rl{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.nc-row{display:grid;grid-template-columns:170px 1fr 132px 48px;align-items:center;gap:10px}
+.nc-n{font-size:12px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-bars{position:relative;height:12px;border-radius:6px;background:var(--track2);overflow:hidden}
+.nc-bars i{position:absolute;left:0;top:0;height:100%;border-radius:6px;display:block}
+.nc-cut{background:var(--ac)}
+.nc-mk{position:absolute;top:-2px;bottom:-2px;width:0;border-left:1.5px dashed var(--mut);opacity:.85;height:16px}
+.nc-v{font-size:11.5px;color:var(--tx);text-align:right;font-variant-numeric:tabular-nums}
+.nc-v span{color:var(--mut)}
+.nc-p{font-size:11.5px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.nc-p.hot{color:var(--ac);font-weight:600}
+@media(max-width:640px){.nc-row{grid-template-columns:104px 1fr 86px 40px}}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:10px}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:calc(2px * var(--rk));margin-right:5px;vertical-align:1px}
 
@@ -1321,8 +1348,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209w"></script>
-<script src="sheet-core.js?v=20261209w"></script>
+<script src="i18n.js?v=20261209x"></script>
+<script src="sheet-core.js?v=20261209x"></script>
 </head>
 <body>
 <div id="gate">
@@ -1399,7 +1426,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209w</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209x</div>
+
 
 
 
@@ -1652,6 +1680,47 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         </div>
       </div>
 
+      <div class="card pad" id="trendCard">
+        <div class="chd">
+          <div>
+            <h3>Trend across the days in view</h3>
+            <div class="s" id="trendSub">Pieces per cutting day across the range.</div>
+          </div>
+          <div class="rt"><span class="chip" id="trendChip" style="font-size:10.5px;padding:3px 8px">&mdash;</span></div>
+        </div>
+        <div class="chart-wrap" style="margin-top:4px">
+          <svg class="chart-svg" id="trendSvg" preserveAspectRatio="none" style="height:236px"></svg>
+        </div>
+        <div class="trend-note" id="trendNote"></div>
+      </div>
+
+      <div class="two" id="more-charts">
+        <div class="card pad">
+          <div class="chd">
+            <div>
+              <h3>Where the pieces went, day by day</h3>
+              <div class="s">Each column is one cutting day, split by destination.</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="margin-top:6px">
+            <svg class="chart-svg" id="destDaySvg" preserveAspectRatio="none" style="height:216px"></svg>
+          </div>
+          <div class="legend" id="destDayLegend"></div>
+        </div>
+        <div class="card pad">
+          <div class="chd">
+            <div>
+              <h3>Laying sizes</h3>
+              <div class="s">How many entries fall in each quantity band.</div>
+            </div>
+          </div>
+          <div class="chart-wrap" style="margin-top:6px">
+            <svg class="chart-svg" id="layingSvg" preserveAspectRatio="none" style="height:216px"></svg>
+          </div>
+          <div class="legend" id="layingLegend"></div>
+        </div>
+      </div>
+
       <div class="card tbl-card" id="details">
         <div class="tbl-head">
           <h3>Details</h3>
@@ -1744,6 +1813,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
         <div class="kpis an-kpis" id="anKpis"></div>
 
         <div class="an-grid" id="anGrid">
+          <div class="card pad an-card an-full" id="anCardTrend"></div>
           <div class="card pad an-card an-s7" id="anCardProj"></div>
           <div class="card pad an-card an-s5" id="anCardDest"></div>
           <div class="card pad an-card an-s5" id="anCardDay"></div>
@@ -1751,6 +1821,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <div class="card pad an-card an-s5" id="anCardBatch"></div>
           <div class="card pad an-card an-s7" id="anCardMatrix"></div>
           <div class="card pad an-card an-full" id="anCardNet" hidden></div>
+          <div class="card pad an-card an-full" id="anCardLayingDay"></div>
+          <div class="card pad an-card an-full" id="anCardHeat"></div>
           <div class="card an-card an-full" id="anCardTable"></div>
         </div>
 
@@ -3022,6 +3094,184 @@ function renderBatches(rows) {
   }).join('') : '<div class="empty">No rows in view</div>';
 }
 
+/* ================= trend across the days in view ================= */
+/* one point per cutting day in the range: the movement on its own, never laid
+   over the project bars or the destination donut */
+function trendData(rows) {
+  const m = new Map();
+  rows.forEach(r => { const d = String(r.date || ''); if (!d) return; m.set(d, (m.get(d) || 0) + r.qty); });
+  const days = [...m.entries()].map(([d, qty]) => ({ d, qty })).sort((a, b) => a.d.localeCompare(b.d));
+  const total = days.reduce((a, x) => a + x.qty, 0);
+  const avg = days.length ? total / days.length : 0;
+  const peak = days.reduce((a, x) => (!a || x.qty > a.qty ? x : a), null);
+  const low = days.reduce((a, x) => (!a || x.qty < a.qty ? x : a), null);
+  const undated = rows.filter(r => !String(r.date || '')).length;
+  return { days, total, avg, peak, low, undated };
+}
+const trendDayLabel = d => {
+  const dt = new Date(d + 'T00:00:00');
+  return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
+function drawTrend(svg, T, opts) {
+  if (!svg) return;
+  const o = opts || {};
+  const wrap = svg.parentElement;
+  const W = Math.max(300, wrap.clientWidth), HH = 236;
+  const pad = { l: 48, r: 18, t: 20, b: 34 };
+  const iw = W - pad.l - pad.r, ih = HH - pad.t - pad.b;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + HH);
+  svg.setAttribute('width', W); svg.setAttribute('height', HH);
+  const n = T.days.length;
+  if (!n) {
+    svg.innerHTML = '<text class="axl" x="' + (W / 2) + '" y="' + (HH / 2) + '" text-anchor="middle">No cutting day in this range</text>';
+    return;
+  }
+  const max = Math.max(...T.days.map(x => x.qty), 1);
+  const step = n > 1 ? iw / (n - 1) : 0;
+  const x = i => (n > 1 ? pad.l + step * i : pad.l + iw / 2);
+  const y = v => pad.t + ih - (v / max) * ih;
+  let g = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = max / 3 * i, yy = y(v);
+    g += `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}"/>`
+      + `<text class="axl" x="${pad.l - 8}" y="${yy + 3}" text-anchor="end">${kf(v)}</text>`;
+  }
+  const pts = T.days.map((p, i) => x(i).toFixed(1) + ',' + y(p.qty).toFixed(1)).join(' ');
+  const area = 'M ' + x(0).toFixed(1) + ' ' + (pad.t + ih) + ' L '
+    + T.days.map((p, i) => x(i).toFixed(1) + ' ' + y(p.qty).toFixed(1)).join(' L ')
+    + ' L ' + x(n - 1).toFixed(1) + ' ' + (pad.t + ih) + ' Z';
+  const every = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(iw / 78))));
+  const labs = new Set();
+  for (let i = 0; i < n; i += every) labs.add(i);
+  const lastLab = Math.max(...labs);
+  if (n - 1 - lastLab >= Math.max(1, Math.round(every * 0.65))) labs.add(n - 1);
+  const labels = T.days.map((p, i) => labs.has(i)
+    ? `<text class="axl" x="${x(i).toFixed(1)}" y="${HH - 12}" text-anchor="middle">${esc(trendDayLabel(p.d))}</text>` : '').join('');
+  const dots = T.days.map((p, i) => `<circle class="tr-dot" cx="${x(i).toFixed(1)}" cy="${y(p.qty).toFixed(1)}" r="${n > 40 ? 2.4 : 3.6}">`
+    + `<title>${esc(trendDayLabel(p.d))} \u00b7 ${fmt(p.qty)} pcs</title></circle>`).join('');
+  const ya = y(T.avg);
+  const gid = o.gid || 'trGr';
+  svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">`
+    + `<stop offset="0" stop-color="var(--ac)" stop-opacity=".26"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/>`
+    + `</linearGradient></defs>${g}`
+    + `<path class="tr-area" d="${area}" fill="url(#${gid})"/>`
+    + `<polyline class="tr-line" points="${pts}"/>`
+    + `<line class="tr-avg" x1="${pad.l}" x2="${W - pad.r}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/>`
+    + dots + labels;
+}
+function renderTrend(rows) {
+  const svg = $('trendSvg');
+  if (!svg) return;
+  const T = trendData(rows);
+  drawTrend(svg, T, { gid: 'trGrDash' });
+  const sub = $('trendSub'), chip = $('trendChip'), note = $('trendNote');
+  if (sub) sub.textContent = T.days.length > 1
+    ? 'Pieces per cutting day across the ' + T.days.length + ' days in view; the dashed line is the average.'
+    : 'Pieces per cutting day in the range.';
+  if (chip) chip.textContent = T.days.length + (T.days.length === 1 ? ' day' : ' days');
+  if (note) {
+    if (T.days.length > 1) {
+      note.textContent = 'Peak ' + fmt(T.peak.qty) + ' pcs on ' + trendDayLabel(T.peak.d)
+        + ' \u00b7 lowest ' + fmt(T.low.qty) + ' on ' + trendDayLabel(T.low.d)
+        + ' \u00b7 average ' + fmt(Math.round(T.avg)) + ' pcs a day'
+        + (T.undated ? ' \u00b7 ' + fmt(T.undated) + ' row' + (T.undated === 1 ? '' : 's') + ' carry no date and are not on the line' : '') + '.';
+    } else if (T.days.length === 1) {
+      note.textContent = 'One cutting day in the range (' + trendDayLabel(T.days[0].d) + ', ' + fmt(T.days[0].qty)
+        + ' pcs), so there is no movement to plot yet. Widen the range to see the trend.';
+    } else {
+      note.textContent = 'No dated rows in this range.';
+    }
+  }
+}
+
+/* destination on each cutting day, stacked */
+function renderDestDay(rows) {
+  const svg = $('destDaySvg'), legend = $('destDayLegend');
+  if (!svg) return;
+  const wrap = svg.parentElement;
+  const W = Math.max(300, wrap.clientWidth), HH = 216;
+  const pad = { l: 40, r: 10, t: 14, b: 30 };
+  const iw = W - pad.l - pad.r, ih = HH - pad.t - pad.b;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + HH);
+  svg.setAttribute('width', W); svg.setAttribute('height', HH);
+  const days = [...new Set(rows.map(r => String(r.date || '')).filter(Boolean))].sort();
+  const dests = group(rows, r => r.dest, r => r.qty).map(d => d[0]);
+  const cell = new Map();
+  rows.forEach(r => { const d = String(r.date || ''); if (!d) return; const k = d + '||' + r.dest; cell.set(k, (cell.get(k) || 0) + r.qty); });
+  const dayTot = days.map(d => sum(rows.filter(r => String(r.date || '') === d).map(r => r.qty)));
+  if (!days.length) { svg.innerHTML = ''; if (legend) legend.innerHTML = '<span class="lg-chip">No cutting day in this range</span>'; return; }
+  const max = Math.max(...dayTot, 1);
+  const band = iw / days.length, bw = Math.min(46, band * 0.62);
+  let g = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = max / 3 * i, yy = pad.t + ih - (v / max) * ih;
+    g += `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}"/>`
+      + `<text class="axl" x="${pad.l - 8}" y="${yy + 3}" text-anchor="end">${kf(v)}</text>`;
+  }
+  const every = Math.max(1, Math.ceil(days.length / Math.max(4, Math.floor(iw / 70))));
+  const labs = new Set();
+  for (let i = 0; i < days.length; i += every) labs.add(i);
+  const lastLab = Math.max(...labs);
+  if (days.length - 1 - lastLab >= Math.max(1, Math.round(every * 0.65))) labs.add(days.length - 1);
+  g += days.map((d, i) => {
+    const cx = pad.l + band * i + band / 2;
+    let acc = 0;
+    const segs = dests.map(dest => {
+      const v = cell.get(d + '||' + dest) || 0;
+      if (!v) return '';
+      const h = (v / max) * ih;
+      const y0 = pad.t + ih - acc - h;
+      acc += h;
+      return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h - 0.6, 0.6).toFixed(1)}" fill="${DESTCOL[dest] || 'var(--destfallback)'}"><title>${esc(trendDayLabel(d))} \u00b7 ${esc(dest)} \u00b7 ${fmt(v)} pcs</title></rect>`;
+    }).join('');
+    const lab = labs.has(i)
+      ? `<text class="axl" x="${cx.toFixed(1)}" y="${HH - 11}" text-anchor="middle">${esc(trendDayLabel(d))}</text>` : '';
+    return segs + lab;
+  }).join('');
+  svg.innerHTML = g;
+  if (legend) legend.innerHTML = dests.map(d => `<span class="lg-chip"><i style="background:${DESTCOL[d] || 'var(--destfallback)'}"></i>${esc(d)}</span>`).join('');
+}
+
+/* how big the layings are: the shape of the floor's work */
+function renderLayingSizes(rows) {
+  const svg = $('layingSvg'), legend = $('layingLegend');
+  if (!svg) return;
+  const wrap = svg.parentElement;
+  const W = Math.max(300, wrap.clientWidth), HH = 216;
+  const pad = { l: 34, r: 10, t: 16, b: 30 };
+  const iw = W - pad.l - pad.r, ih = HH - pad.t - pad.b;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + HH);
+  svg.setAttribute('width', W); svg.setAttribute('height', HH);
+  const bands = [[1, 100, '1-100'], [101, 300, '101-300'], [301, 600, '301-600'], [601, 900, '601-900'], [901, 1e9, '901+']];
+  const items = bands.map(([a, b, l]) => ({ l, n: rows.filter(r => r.qty >= a && r.qty <= b).length }));
+  const max = Math.max(...items.map(x => x.n), 1);
+  const band = iw / items.length, bw = Math.min(48, band * 0.55);
+  const top = items.reduce((a, x) => (x.n > a.n ? x : a), items[0]);
+  let g = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = max / 3 * i, yy = pad.t + ih - (v / max) * ih;
+    g += `<line class="gl" x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}"/>`
+      + `<text class="axl" x="${pad.l - 8}" y="${yy + 3}" text-anchor="end">${Math.round(v)}</text>`;
+  }
+  g += items.map((it, i) => {
+    const cx = pad.l + band * i + band / 2;
+    const h = (it.n / max) * ih;
+    const hot = it === top && it.n > 0;
+    return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${(pad.t + ih - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 1.5).toFixed(1)}" rx="${Math.min(6, bw / 2)}" fill="${hot ? 'url(#lgGr)' : 'var(--bar)'}"><title>${it.l} pcs \u00b7 ${it.n} entr${it.n === 1 ? 'y' : 'ies'}</title></rect>`
+      + `<text class="axl" x="${cx.toFixed(1)}" y="${HH - 11}" text-anchor="middle">${esc(it.l)}</text>`
+      + `<text class="axl" x="${cx.toFixed(1)}" y="${(pad.t + ih - h - 6).toFixed(1)}" text-anchor="middle">${it.n}</text>`;
+  }).join('');
+  svg.innerHTML = `<defs><linearGradient id="lgGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac3)"/></linearGradient></defs>${g}`;
+  if (legend) {
+    const n = rows.length;
+    const avg = n ? Math.round(sum(rows.map(r => r.qty)) / n) : 0;
+    const big = rows.length ? Math.max(...rows.map(r => r.qty)) : 0;
+    legend.innerHTML = n
+      ? `<span class="lg-chip">${fmt(n)} entries in view</span><span class="lg-chip">average laying ${fmt(avg)} pcs</span><span class="lg-chip">biggest ${fmt(big)} pcs</span>`
+      : '<span class="lg-chip">No rows in view</span>';
+  }
+}
+
 /* ================= insights ================= */
 function renderInsights(rows) {
   const total = sum(rows.map(r => r.qty));
@@ -3111,6 +3361,9 @@ function render() {
   renderChart(rows);
   renderBoard(rows);
   renderSizes(rows);
+  renderTrend(rows);
+  renderDestDay(rows);
+  renderLayingSizes(rows);
   renderBatches(rows);
   renderInsights(rows);
   renderTable(rows);
@@ -3205,7 +3458,7 @@ async function boot(hasImport) {
   wrap.addEventListener('pointerdown', hit);
 
   let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const rows = view(); renderChart(rows); renderSizes(rows); }, 140); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const rows = view(); renderChart(rows); renderSizes(rows); renderTrend(rows); renderDestDay(rows); renderLayingSizes(rows); }, 140); });
 
   document.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => {
     document.querySelectorAll('.nav a').forEach(b => b.classList.remove('on'));
@@ -3905,7 +4158,7 @@ function enterPrint() {
   render();
   const t = document.querySelector('.tw table');
   if (t) t.classList.toggle('wide', state.allCols);
-  requestAnimationFrame(() => { const rows = view(); renderChart(rows); renderSizes(rows); if (window.I18N && I18N.lang !== 'en') { try { I18N.apply(document.body); } catch (e) {} } });
+  requestAnimationFrame(() => { const rows = view(); renderChart(rows); renderSizes(rows); renderTrend(rows); renderDestDay(rows); renderLayingSizes(rows); if (window.I18N && I18N.lang !== 'en') { try { I18N.apply(document.body); } catch (e) {} } });
 }
 function exitPrint() {
   if (!printState) return;
@@ -4390,6 +4643,112 @@ function anNetCard(rows) {
   }
 }
 
+/* ---------- trend, cut against the Net, and project by day ---------- */
+function anTrendCard(rows) {
+  const box = anEl('anCardTrend');
+  if (!box) return;
+  const T = trendData(rows);
+  const note = T.days.length > 1
+    ? 'Peak <b>' + fmt(T.peak.qty) + ' pcs</b> on ' + esc(anDayLong(T.peak.d))
+      + ' \u00b7 lowest ' + fmt(T.low.qty) + ' on ' + esc(anDayLong(T.low.d))
+      + ' \u00b7 average <b>' + fmt(Math.round(T.avg)) + '</b> pcs a day across ' + T.days.length + ' cutting days.'
+    : T.days.length === 1
+      ? 'One cutting day in view (' + esc(anDayLong(T.days[0].d)) + ', ' + fmt(T.days[0].qty) + ' pcs), so there is no movement to plot yet. Widen the day filter to see the trend.'
+      : 'No cutting day in view.';
+  box.innerHTML = '<div class="chd"><div><h3>Trend across the days in view</h3>'
+    + '<div class="s">Pieces per cutting day, one point per day in the range; the dashed line is the average</div></div>'
+    + '<div class="rt"><span class="chip" style="font-size:10.5px;padding:3px 8px">' + T.days.length + ' day' + (T.days.length === 1 ? '' : 's') + '</span></div></div>'
+    + '<div class="chart-wrap" style="margin-top:4px"><svg class="chart-svg" id="anTrendSvg" preserveAspectRatio="none" style="height:230px;width:100%"></svg></div>'
+    + '<div class="an-note">' + note + '</div>';
+  drawTrend(document.getElementById('anTrendSvg'), T, { gid: 'trGrAn' });
+}
+
+/* the size of the work itself: average pieces per laying, day by day */
+function anLayingDayCard(rows) {
+  const box = anEl('anCardLayingDay');
+  if (!box) return;
+  const days = [...new Set(rows.map(r => String(r.date || '')).filter(Boolean))].sort();
+  const data = days.map(d => {
+    const rs = rows.filter(r => String(r.date || '') === d);
+    return { d, n: rs.length, q: sum(rs.map(r => r.qty)), avg: rs.length ? sum(rs.map(r => r.qty)) / rs.length : 0 };
+  });
+  if (!data.length) {
+    box.innerHTML = '<div class="chd"><div><h3>Average laying size, day by day</h3><div class="s">Pieces per laying on each cutting day in the range</div></div></div><div class="an-empty">No entries match these filters.</div>';
+    return;
+  }
+  const total = sum(rows.map(r => r.qty)), n = rows.length;
+  const all = n ? total / n : 0;
+  const big = data.reduce((a, x) => (x.avg > a.avg ? x : a), data[0]);
+  const small = data.reduce((a, x) => (x.avg < a.avg ? x : a), data[0]);
+  const W = 1000, HH = 210, pad = { l: 44, r: 14, t: 16, b: 30 };
+  const iw = W - pad.l - pad.r, ih = HH - pad.t - pad.b;
+  const max = Math.max(...data.map(x => x.avg), 1);
+  const band = iw / data.length, bw = Math.min(42, band * 0.56);
+  const y = v => pad.t + ih - (v / max) * ih;
+  let g = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = max / 3 * i, yy = y(v);
+    g += '<line class="gl" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>'
+      + '<text class="axl" x="' + (pad.l - 8) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end">' + fmt(Math.round(v)) + '</text>';
+  }
+  const every = Math.max(1, Math.ceil(data.length / Math.max(4, Math.floor(iw / 62))));
+  const labs = new Set();
+  for (let i = 0; i < data.length; i += every) labs.add(i);
+  const lastLab = Math.max(...labs);
+  if (data.length - 1 - lastLab >= Math.max(1, Math.round(every * 0.65))) labs.add(data.length - 1);
+  g += data.map((x, i) => {
+    const cx = pad.l + band * i + band / 2, h = (x.avg / max) * ih;
+    const hot = x === big;
+    return '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (pad.t + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(h, 1.5).toFixed(1) + '" rx="' + Math.min(6, bw / 2) + '" fill="' + (hot ? 'url(#ldGr)' : 'var(--bar)') + '">'
+      + '<title>' + esc(anDayLong(x.d)) + ' \u00b7 ' + x.n + ' entr' + (x.n === 1 ? 'y' : 'ies') + ' \u00b7 ' + fmt(Math.round(x.avg)) + ' pcs a laying</title></rect>'
+      + (labs.has(i) ? '<text class="axl" x="' + cx.toFixed(1) + '" y="' + (HH - 11) + '" text-anchor="middle">' + esc(trendDayLabel(x.d)) + '</text>' : '');
+  }).join('');
+  const ya = y(all);
+  box.innerHTML = '<div class="chd"><div><h3>Average laying size, day by day</h3>'
+    + '<div class="s">Pieces per laying on each cutting day; the dashed line is the average of the range</div></div>'
+    + '<div class="rt"><span class="chip" style="font-size:10.5px;padding:3px 8px">avg ' + fmt(Math.round(all)) + ' pcs</span></div></div>'
+    + '<div class="chart-wrap" style="margin-top:4px"><svg class="chart-svg" viewBox="0 0 ' + W + ' ' + HH + '" preserveAspectRatio="none" style="height:210px;width:100%">'
+    + '<defs><linearGradient id="ldGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac3)"/></linearGradient></defs>'
+    + g
+    + '<line class="tr-avg" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + ya.toFixed(1) + '" y2="' + ya.toFixed(1) + '"/>'
+    + '</svg></div>'
+    + '<div class="an-note">Biggest layings on <b>' + esc(anDayLong(big.d)) + '</b> (' + fmt(Math.round(big.avg)) + ' pcs a laying, ' + big.n + ' entries) '
+    + '\u00b7 smallest on <b>' + esc(anDayLong(small.d)) + '</b> (' + fmt(Math.round(small.avg)) + ' pcs). '
+    + 'A laying far above the range average is a heavy single cut; a low one means the day ran many small layings.</div>';
+}
+
+function anHeatCard(rows) {
+  const box = anEl('anCardHeat');
+  if (!box) return;
+  const days = [...new Set(rows.map(r => String(r.date || '')).filter(Boolean))].sort();
+  if (!days.length || !rows.length) {
+    box.innerHTML = '<div class="chd"><div><h3>Project by day</h3><div class="s">Which project ran on which cutting day</div></div></div><div class="an-empty">No entries match these filters.</div>';
+    return;
+  }
+  const byProj = group(rows, r => r.project, r => r.qty).slice(0, 12).map(x => x[0]);
+  const cell = new Map();
+  rows.forEach(r => { const d = String(r.date || ''); if (!d) return; const k = r.project + '||' + d; cell.set(k, (cell.get(k) || 0) + r.qty); });
+  const max = Math.max(...[...cell.values()], 1);
+  const head = '<tr><th class="rl">Project</th>' + days.map(d => '<th class="c">' + esc(trendDayLabel(d)) + '</th>').join('') + '<th class="c">Total</th></tr>';
+  const body = byProj.map(p => {
+    let tot = 0;
+    const tds = days.map(d => {
+      const v = cell.get(p + '||' + d) || 0;
+      tot += v;
+      if (!v) return '<td class="c" style="color:var(--mut);opacity:.35">\u00b7</td>';
+      const a = 0.12 + 0.78 * (v / max);
+      return '<td class="c" style="background:color-mix(in srgb, var(--ac) ' + Math.round(a * 100) + '%, transparent)" title="' + esc(p) + ' \u00b7 ' + esc(trendDayLabel(d)) + ' \u00b7 ' + fmt(v) + ' pcs">' + kf(v) + '</td>';
+    }).join('');
+    return '<tr><td class="rl" title="' + esc(p) + '">' + esc(p) + '</td>' + tds + '<td class="c"><b>' + fmt(tot) + '</b></td></tr>';
+  }).join('');
+  const dayTot = days.map(d => '<td class="c"><b>' + fmt(sum(rows.filter(r => String(r.date || '') === d).map(r => r.qty))) + '</b></td>').join('');
+  box.innerHTML = '<div class="chd"><div><h3>Project by day</h3>'
+    + '<div class="s">The ' + byProj.length + ' biggest projects across the ' + days.length + ' cutting day' + (days.length === 1 ? '' : 's') + ' in view; darker means more pieces</div></div></div>'
+    + '<div class="an-tablewrap" style="overflow:auto"><table class="hm"><thead>' + head + '</thead><tbody>' + body
+    + '<tr><td class="rl"><b>All projects</b></td>' + dayTot + '<td class="c"><b>' + fmt(sum(rows.map(r => r.qty))) + '</b></td></tr>'
+    + '</tbody></table></div>';
+}
+
 function anNotesCard(rows) {
   const notes = [];
   if (AN.days.length && AN.days.length < 2) notes.push(['One cutting day loaded.', (AN.src === 'file' ? 'The file holds ' : 'The database holds ') + anDayLabel(AN.days[0]) + ' only, so the day chart is one column. More days will draw the trend automatically.']);
@@ -4410,7 +4769,7 @@ function anRender() {
       : 'Loading the cutting data…';
     anEl('anSub').innerHTML = msg;
     anEl('anKpis').innerHTML = '';
-    ['anCardProj', 'anCardDest', 'anCardDay', 'anCardSize', 'anCardBatch', 'anCardMatrix', 'anCardTable'].forEach(id => { anEl(id).innerHTML = `<div class="an-loading">${msg}</div>`; });
+    ['anCardTrend', 'anCardProj', 'anCardDest', 'anCardDay', 'anCardSize', 'anCardBatch', 'anCardMatrix', 'anCardLayingDay', 'anCardHeat', 'anCardTable'].forEach(id => { anEl(id).innerHTML = `<div class="an-loading">${msg}</div>`; });
     const rt = anEl('anRetry');
     if (rt) rt.onclick = () => { AN.err = null; AN.ready = false; anLoad().then(anRender); };
     return;
@@ -4427,7 +4786,7 @@ function anRender() {
     + `<b style="color:var(--tx)">${inView}</b> in view${n ? ' · ' + n + ' filter' + (n === 1 ? '' : 's') + ' on' : ' · no filters'}`;
   anSrcRender();
   anSlicerState(); anChips(); anKpis(rows);
-  anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anNetCard(rows); anTableCard(rows);
+  anTrendCard(rows); anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anNetCard(rows); anLayingDayCard(rows); anHeatCard(rows); anTableCard(rows);
   anNotesCard(rows);
 }
 
@@ -5001,7 +5360,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209w'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209x'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
