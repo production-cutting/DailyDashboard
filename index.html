@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261209p">
+<meta name="build" content="20261209q">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -161,6 +162,7 @@ input,select{font:inherit;color:inherit}
   color:var(--mut);font-size:12.5px;
 }
 .kbtn svg{width:15px;height:15px;flex:0 0 auto;color:var(--mut)}
+.po-tag{display:block;font:500 10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);letter-spacing:.02em;margin-top:3px}
 .kbtn:hover{border-color:var(--line2);color:var(--tx)}
 .kbtn kbd{
   margin-left:auto;font:inherit;font-size:10.5px;padding:1px 5px;border-radius:calc(5px * var(--rk));
@@ -1313,8 +1315,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 </style>
-<script src="i18n.js?v=20261209p"></script>
-<script src="sheet-core.js?v=20261209p"></script>
+<script src="i18n.js?v=20261209q"></script>
+<script src="sheet-core.js?v=20261209q"></script>
 </head>
 <body>
 <div id="gate">
@@ -1391,7 +1393,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209p</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261209q</div>
+
 
 
 
@@ -4672,6 +4675,7 @@ function ovDays() {
 }
 function setOverviewRows(rows) {
   IMPORT_ROWS = rows;
+  PO_IDX = null;
   OV_DAY = '';
   applyOverviewDay();
 }
@@ -4702,6 +4706,28 @@ function applyOverviewDay() {
     if (OV_DAY) AN.f.days.add(OV_DAY);
     if (AN.view === 'analytics') anRender();
   }
+}
+/* every PO a model runs under, across the whole sheet: a model can carry more
+   than one PO over its batches, so all of them are shown, never just the first */
+let PO_IDX = null;
+function poIndex() {
+  if (PO_IDX) return PO_IDX;
+  const m = new Map();
+  (IMPORT_ROWS || []).forEach(r => {
+    const k = normModel(anName(r[1])), po = anName(r[0]);
+    if (!k || !po) return;
+    if (!m.has(k)) m.set(k, []);
+    const list = m.get(k);
+    if (list.indexOf(po) < 0) list.push(po);
+  });
+  m.forEach(list => list.sort());
+  PO_IDX = m;
+  return m;
+}
+function poTag(model) {
+  const list = poIndex().get(normModel(model)) || [];
+  if (!list.length) return '';
+  return '<span class="po-tag">PO ' + esc(list.join(' \u00b7 ')) + '</span>';
 }
 /* ---------- find one model, the way the sheet has it ---------- */
 let MF_Q = '', MF_PICK = '';
@@ -4757,7 +4783,7 @@ function mfRender() {
   /* the sheet's own block: Net, its 1.05, what was cut, what is left, and the share */
   const figTable = row => '<div class="tw mf-figs"><table><thead><tr><th>Model</th><th class="r">Net</th><th class="r">1.05</th>'
     + '<th class="r">Cutting</th><th class="r">Balance</th><th class="r">Percentage</th></tr></thead><tbody><tr>'
-    + '<td>' + esc(name) + '</td><td class="r">' + f(row.net) + '</td><td class="r">' + f(row.need) + '</td>'
+    + '<td>' + esc(name) + poTag(pick) + '</td><td class="r">' + f(row.net) + '</td><td class="r">' + f(row.need) + '</td>'
     + '<td class="r">' + f(row.cut) + '</td><td class="r"' + (row.cut > 0 && row.bal < 0 ? ' style="color:var(--ac);font-weight:600"' : '') + '>' + (row.cut > 0 ? f(row.bal) : '\u2014') + '</td>'
     + '<td class="r">' + pctv(row.ratio) + '</td></tr></tbody></table></div>';
   let figs = '';
@@ -4823,7 +4849,7 @@ function renderNetBlock(rows) {
   const f = n => (n == null || isNaN(n)) ? '—' : fmt(Math.round(n));
   const ratio = v => (v == null || !isFinite(v)) ? '—' : p1(v * 100, 1);
   tb.innerHTML = r.list.map(x => '<tr>'
-    + '<td>' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + '</td>'
+    + '<td>' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + poTag(x.model) + '</td>'
     + '<td class="r">' + f(x.net) + '</td>'
     + '<td class="r">' + f(x.allow) + '</td>'
     + '<td class="r">' + f(x.need) + '</td>'
@@ -4910,7 +4936,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209p'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261209q'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -5017,7 +5043,7 @@ async function importSheet(f, from) {
 async function backToLive() {
   anGenericClear();
   IMPORT_ACTIVE = false;
-  IMPORT_ROWS = null; OV_DAY = ''; NETS = null; ORIG = null;
+  IMPORT_ROWS = null; OV_DAY = ''; NETS = null; ORIG = null; PO_IDX = null;
   const _nb = $('netBlock'); if (_nb) _nb.hidden = true;
   const _pb = $('projBlock'); if (_pb) _pb.hidden = true;
   const _mf = $('modelFind'); if (_mf) _mf.hidden = true;
