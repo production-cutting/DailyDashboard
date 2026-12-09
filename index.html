@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261210l">
+<meta name="build" content="20261210m">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -469,7 +470,7 @@ details.dd .menu input{accent-color:var(--ac);width:13px;height:13px}
 .tw{overflow:auto;max-height:560px}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:11.8px}
 thead th{
-  position:sticky;top:0;z-index:2;background:var(--soft);color:var(--tx3);font-weight:500;text-align:left;
+  position:sticky;top:0;z-index:3;background:var(--soft);color:var(--tx3);font-weight:500;text-align:left;
   padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px;
   letter-spacing:.02em;cursor:pointer;user-select:none;
 }
@@ -479,7 +480,8 @@ tbody td{padding:7px 10px;border-bottom:1px solid var(--rowline);white-space:now
 tbody tr:hover td{background:var(--soft)}
 tbody td.r{text-align:right;font-variant-numeric:tabular-nums}
 tbody td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--tx3)}
-td:first-child,th:first-child{position:sticky;left:0;background:var(--colstick);z-index:1}
+td:first-child{position:sticky;left:0;background:var(--colstick);z-index:1}
+th:first-child{position:sticky;left:0;top:0;background:var(--soft);z-index:5}
 tbody tr:hover td:first-child{background:var(--soft)}
 .pill-st{font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid;display:inline-block}
 .st-done{color:var(--ok-tx);border-color:var(--ok-bd);background:var(--ok-bg)}
@@ -1370,6 +1372,7 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 .dterr{color:var(--ac);font-size:11.5px;font-weight:500}
+.noplan{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
 #ovType,#rType{width:186px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
 #ovType:focus,#rType:focus{outline:none;border-color:var(--ac)}
 .dtx{width:104px;padding:6px 9px;border-radius:calc(9px * var(--rk));border:1px solid var(--line2);background:var(--bg2);color:var(--tx);font:500 12px Inter,system-ui,sans-serif}
@@ -1383,8 +1386,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
 .rp-s{display:block;font-size:11px;color:var(--mut)}
 .rp-p{display:block;font-size:11.5px;color:var(--tx2);margin-top:4px}
 </style>
-<script src="i18n.js?v=20261210l"></script>
-<script src="sheet-core.js?v=20261210l"></script>
+<script src="i18n.js?v=20261210m"></script>
+<script src="sheet-core.js?v=20261210m"></script>
 </head>
 <body>
 <div id="gate">
@@ -1462,7 +1465,8 @@ table.us .uu{color:var(--mut);font-size:11.5px}
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210l</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261210m</div>
+
 
 
 
@@ -3405,13 +3409,14 @@ function renderInsights(rows) {
   const midSum = sum(mid.map(s => s[1]));
   const items = [];
   const TT = (k, a, b, c) => (window.I18N ? I18N.tf(k, a, b, c) : '');
-  if (byProj.length) items.push(TT('ins.leads', esc(byProj[0][0]), `<b>${fmt(byProj[0][1])} pcs</b>`, p1(pct(byProj[0][1], total))));
+  if (byProj.length) items.push(TT('ins.leads', esc(byProj[0][0]), `<b>${fmt(byProj[0][1])}</b>`, p1(pct(byProj[0][1], total))));
   if (byDest.length) items.push(TT('ins.dest', byDest.map(([k, v]) => TT('ins.destItem', `<b>${esc(k)}</b>`, fmt(v), p1(pct(v, total)))).join(', ')));
   if (byDate.length) items.push(TT('ins.busiest', `<b>${esc(byDate[0][0])}</b>`, fmt(byDate[0][1]), rows.filter(r => r.date === byDate[0][0]).length));
   if (big) items.push(TT('ins.largest', `<b>PO ${esc(big.po)} ${esc(big.project)}</b>`, esc(big.batch), fmt(big.qty)));
   if (midSum) items.push(TT('ins.sizes', `<b>${fmt(midSum)} pcs</b>`, p1(pct(midSum, total))));
+  const rangeTxt = OV_ALL ? 'every cutting day' : (OV_FROM && OV_TO && OV_FROM !== OV_TO ? anDayLong(OV_FROM) + ' to ' + anDayLong(OV_TO) : (OV_FROM ? anDayLong(OV_FROM) : 'this range'));
   $('insList').innerHTML = items.map((t, i) => `<li><span class="k">${i + 1}</span><span>${t}</span></li>`).join('')
-    || '<li><span class="k">·</span><span>No rows match the current filters.</span></li>';
+    || `<li><span class="k">·</span><span>No cutting rows in ${rangeTxt} yet, so there is nothing to read. Pick another day or range.</span></li>`;
 }
 
 /* ================= table ================= */
@@ -3487,21 +3492,24 @@ function render() {
   if (typeof neonTerm === 'function') neonTerm();
   const all = sum(ENTRIES.map(r => r.qty));
   $('sideBar').style.width = (all ? pct(total, all) : 0) + '%';
-  renderKPIs(rows);
-  mfRender();
-  renderProjBlock(rows);
-  renderNetBlock(rows);
-  renderSplit(rows);
-  renderChart(rows);
-  renderBoard(rows);
-  renderSizes(rows);
-  renderTrend(rows);
-  renderDestDay(rows);
-  renderLayingSizes(rows);
-  renderBatches(rows);
+  /* one card that throws must not leave the ones after it blank: the insights
+     used to vanish whenever an earlier block failed */
+  const safe = (fn) => { try { fn(); } catch (e) { console.error('render_block', e && e.stack ? e.stack : String(e)); } };
   renderInsights(rows);
-  renderTable(rows);
-  renderFilterMenus();
+  safe(() => renderKPIs(rows));
+  safe(() => mfRender());
+  safe(() => renderProjBlock(rows));
+  safe(() => renderNetBlock(rows));
+  safe(() => renderSplit(rows));
+  safe(() => renderChart(rows));
+  safe(() => renderBoard(rows));
+  safe(() => renderSizes(rows));
+  safe(() => renderTrend(rows));
+  safe(() => renderDestDay(rows));
+  safe(() => renderLayingSizes(rows));
+  safe(() => renderBatches(rows));
+  safe(() => renderTable(rows));
+  safe(() => renderFilterMenus());
   /* the ink of the figures and of the lit card is measured on the cards that were just built */
   try { apInkRefresh(); } catch (e) {}
 }
@@ -4815,9 +4823,11 @@ function anNetCard(rows) {
   const head = '<div class="tbl-head"><h3>Net, the 5% and the balance, per model</h3>'
     + '<span class="cnt">' + r.withNet + ' model' + (r.withNet === 1 ? '' : 's') + ' \u00b7 ' + r.cutModels + ' ' + when + ' \u00b7 scroll for all</span></div>';
   const body = r.list.map(x => '<tr><td>' + esc(nm(x)) + '</td>'
-    + '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>'
+    + (x.net == null
+        ? '<td class="r"><span class="noplan">no plan</span></td><td class="r">\u2014</td><td class="r">\u2014</td>'
+        : '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>')
     + '<td class="r">' + f(x.cut) + '</td><td class="r">' + f(x.cutAll) + '</td>'
-    + '<td class="r">' + (x.cutAll > 0 ? f(x.balAll) : '\u2014') + '</td>'
+    + '<td class="r">' + (x.balAll != null ? f(x.balAll) : '\u2014') + '</td>'
     + '<td class="r">' + pct(x.ratioAll) + '</td></tr>').join('')
     + '<tr style="font-weight:700;border-top:2px solid var(--line2)"><td>Total, the ' + r.cutModels + ' model'     + (r.cutModels === 1 ? '' : 's') + ' ' + when + '</td>'
     + '<td class="r">' + f(r.tot.net) + '</td><td class="r">' + f(r.tot.allow) + '</td><td class="r">' + f(r.tot.need) + '</td>'
@@ -5511,12 +5521,12 @@ function renderNetBlock(rows) {
   const when = rdays.length > 1 ? 'in these ' + rdays.length + ' days' : (rdays.length ? 'on ' + anDayLong(rdays[0]) : 'this day');
   tb.innerHTML = r.list.map(x => '<tr>'
     + '<td>' + esc((NETS.names && NETS.names[normModel(x.model)]) || x.model) + poTag(x.model) + '</td>'
-    + '<td class="r">' + f(x.net) + '</td>'
-    + '<td class="r">' + f(x.allow) + '</td>'
-    + '<td class="r">' + f(x.need) + '</td>'
+    + (x.net == null
+        ? '<td class="r"><span class="noplan">no plan</span></td><td class="r">—</td><td class="r">—</td>'
+        : '<td class="r">' + f(x.net) + '</td><td class="r">' + f(x.allow) + '</td><td class="r">' + f(x.need) + '</td>')
     + '<td class="r">' + f(x.cut) + '</td>'
     + '<td class="r">' + f(x.cutAll) + '</td>'
-    + '<td class="r" style="' + (x.balAll != null && x.balAll < 0 ? 'color:var(--ac);font-weight:600' : '') + '">' + (x.cutAll > 0 ? f(x.balAll) : '—') + '</td>'
+    + '<td class="r" style="' + (x.balAll != null && x.balAll < 0 ? 'color:var(--ac);font-weight:600' : '') + '">' + (x.balAll != null ? f(x.balAll) : '—') + '</td>'
     + '<td class="r">' + ratio(x.ratioAll) + '</td>'
     + '</tr>').join('')
     + '<tr style="font-weight:700;border-top:2px solid var(--line2)">'
@@ -5536,6 +5546,7 @@ function renderNetBlock(rows) {
   /* clip on a whole row so the list never ends with half a model showing */
   const tw = sec.querySelector('.tw');
   if (tw) {
+    tw.scrollTop = 0;
     const tr = tw.querySelector('tbody tr'), th = tw.querySelector('thead');
     const rh = tr ? tr.getBoundingClientRect().height : 0;
     const hh = th ? th.getBoundingClientRect().height : 0;
@@ -5715,7 +5726,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210l'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261210m'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
