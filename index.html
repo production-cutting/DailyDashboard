@@ -727,6 +727,46 @@ html[data-style="flat"] .an-bar,html[data-style="flat"] .top,html[data-style="fl
 html[data-style="flat"] .kpi.hot{background:var(--ac)}
 html[data-style="flat"] .btn.pri{background:var(--ac);background-image:none}
 html[data-style="flat"] .nav a.on{background:var(--acsoft);background-image:none}
+
+/* ---------- neon HUD ---------- */
+html[data-style="neon"]{
+  color-scheme:dark;
+  --bg:#03070c;--bg-side:#04090f;--gutter:#0c1c26;--panel:#061018;--panel2:#08151e;--panel3:#0b1c26;
+  --line:#123846;--line2:#1b5163;--tx:#e6faff;--tx2:#c3e8f5;--tx3:#9dc9d8;--mut:#6f9dad;--dim:#4f7787;--dim2:#436674;
+  --track:#04121a;--track2:#0d2b37;--kbd:#071620;--colstick:#061520;--soft:#071620;--soft2:#081a24;
+  --menu:#08181f;--menuhover:#0d2630;--tip:#071821;--btnhover:#0d2630;--toast:#071821;--seg-on:#12414f;
+  --chipbg:#071620;--tagbg:#081a24;--tagbg2:#0a1e29;--tagbg3:#08171f;--rowline:#0a1c25;
+  --grid:#0d2b37;--bar:#123846;--barcap:#2c7c93;--avg:#5b8fa1;
+  --borderhover:#1e5c70;--dash:#1b4d5e;--dashhover:#2b7488;
+  --topbg:rgba(3,7,12,.9);--scrim:rgba(0,0,0,.66);
+  --sh-strong:rgba(0,0,0,.95);--sh-soft:rgba(0,0,0,.6);
+}
+html[data-style="neon"] body{
+  background:
+    radial-gradient(900px 460px at 50% -18%, color-mix(in srgb,var(--ac) 9%,transparent), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px),
+    var(--bg);
+  background-attachment:fixed;
+}
+html[data-style="neon"] .card,html[data-style="neon"] .kpi,html[data-style="neon"] .ecard,
+html[data-style="neon"] .daycard,html[data-style="neon"] .an-card,html[data-style="neon"] .pf-card,
+html[data-style="neon"] .an-bar,html[data-style="neon"] .top,html[data-style="neon"] .side{
+  border-color:var(--line);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 9%,transparent),0 0 26px -16px color-mix(in srgb,var(--ac) 60%,transparent);
+}
+html[data-style="neon"] .kpi.hot{
+  background:linear-gradient(150deg,color-mix(in srgb,var(--ac) 26%,var(--panel)),var(--panel) 78%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 42%,transparent),0 0 30px -14px color-mix(in srgb,var(--ac) 70%,transparent);
+}
+html[data-style="neon"] .nav a.on{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 22%,transparent),transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent),0 0 18px -10px var(--ac);
+}
+html[data-style="neon"] .btn.pri{box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent),0 0 22px -8px var(--ac)}
+html[data-style="neon"] .brand-word b{text-shadow:0 0 16px color-mix(in srgb,var(--ac) 60%,transparent)}
+html[data-style="neon"] .card .chd h3{text-transform:uppercase;font-size:11.5px;letter-spacing:.1em;color:var(--ac-text)}
+html[data-style="neon"] .gl{letter-spacing:.16em}
+html[data-style="neon"] .an-kpi,html[data-style="neon"] .kpi .v{text-shadow:0 0 18px color-mix(in srgb,var(--ac) 35%,transparent)}
 @media print{
   html[data-style] .card,html[data-style] .kpi,html[data-style] .ecard,html[data-style] .an-card,
   html[data-style] .daycard,html[data-style] .an-bar{
@@ -735,6 +775,15 @@ html[data-style="flat"] .nav a.on{background:var(--acsoft);background-image:none
     background:var(--panel) !important;
   }
   html[data-style] .kpi.hot{background:linear-gradient(155deg,var(--ac2) 0%,var(--ac3) 62%,color-mix(in srgb,var(--ac3) 84%,#000) 100%) !important}
+  html[data-style="neon"]{
+    color-scheme:light;
+    --bg:#fff;--bg-side:#fff;--panel:#fff;--panel2:#fff;--panel3:#fff;--gutter:#e5e5e5;
+    --tx:#111;--tx2:#222;--tx3:#333;--mut:#555;--dim:#666;--line:#ddd;--line2:#ccc;
+    --bar:#bbb;--barcap:#999;--grid:#eee;--track:#f4f4f4;--track2:#e8e8e8;--soft:#fafafa;--soft2:#f6f6f6;
+    --topbg:#fff;--ac-text:#b83c08;
+  }
+  html[data-style="neon"] body{background:#fff !important}
+  html[data-style="neon"] .card .chd h3{text-transform:none;color:var(--tx)}
 }
 
 /* ---------- appearance panel ---------- */
@@ -1404,7 +1453,14 @@ table.us .uu{color:var(--mut);font-size:11.5px}
           <button type="button" data-v="glass">Glass</button>
           <button type="button" data-v="3d">3D depth</button>
           <button type="button" data-v="flat">Flat</button>
+          <button type="button" data-v="neon">Neon HUD</button>
         </div>
+      </div>
+      <div class="ap-sec">
+        <div class="ap-lab">Your own colours</div>
+        <label class="ap-custom"><input type="color" id="apBg" aria-label="Background colour">Background</label>
+        <label class="ap-custom"><input type="color" id="apPanel" aria-label="Panel colour">Panels</label>
+        <label class="ap-custom"><input type="color" id="apChart" aria-label="Chart colour">Chart bars</label>
       </div>
       <div class="ap-sec">
         <div class="ap-lab">Corners</div>
@@ -4353,13 +4409,25 @@ async function anExport() {
 }
 /* ================= appearance: colours and design ================= */
 const AP_KEY = 'dd-appearance';
-const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en' };
+const AP_DEF = { theme: 'dark', accent: '#ff5a1e', corners: 'soft', density: 'cozy', font: 'default', style: 'default', lang: 'en', bgc: '', panelc: '', chartc: '' };
 const AP_THEMES = ['dark', 'light', 'grey'];
 const AP_SWATCHES = [
-  ['#ff5a1e', 'Orange'], ['#ef4444', 'Red'], ['#f43f5e', 'Rose'], ['#ec4899', 'Pink'],
-  ['#a855f7', 'Purple'], ['#6366f1', 'Indigo'], ['#3b82f6', 'Blue'], ['#0ea5e9', 'Sky'],
-  ['#14b8a6', 'Teal'], ['#22c55e', 'Green'], ['#eab308', 'Amber'], ['#94a3b8', 'Slate']
+  ['#ff5a1e', 'Orange'], ['#f97316', 'Tangerine'], ['#fb923c', 'Peach'], ['#f59e0b', 'Gold'],
+  ['#eab308', 'Amber'], ['#facc15', 'Lemon'], ['#a3e635', 'Lime'], ['#84cc16', 'Chartreuse'],
+  ['#22c55e', 'Green'], ['#10b981', 'Emerald'], ['#34d399', 'Mint'], ['#14b8a6', 'Teal'],
+  ['#06b6d4', 'Cyan'], ['#0ea5e9', 'Sky'], ['#3b82f6', 'Blue'], ['#2563eb', 'Royal'],
+  ['#6366f1', 'Indigo'], ['#8b5cf6', 'Violet'], ['#a855f7', 'Purple'], ['#d946ef', 'Fuchsia'],
+  ['#ec4899', 'Pink'], ['#f43f5e', 'Rose'], ['#ef4444', 'Red'], ['#dc2626', 'Crimson'],
+  ['#b91c1c', 'Maroon'], ['#78716c', 'Stone'], ['#94a3b8', 'Slate'], ['#64748b', 'Steel'],
+  ['#e2e8f0', 'Chalk'], ['#f5d0a9', 'Sand']
 ];
+
+/* a lighter or darker version of a hex colour, for the shades each base implies */
+function apMix(hex, amt) {
+  const n = parseInt(hex.slice(1), 16), t = amt > 0 ? 255 : 0, k = Math.abs(amt);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v + (t - v) * k));
+  return '#' + ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1);
+}
 const AP = Object.assign({}, AP_DEF);
 
 function apLoad() {
@@ -4373,7 +4441,8 @@ function apLoad() {
       if (['soft', 'sharp', 'round'].includes(o.corners)) AP.corners = o.corners;
       if (['cozy', 'compact'].includes(o.density)) AP.density = o.density;
       if (['default', 'serif', 'mono'].includes(o.font)) AP.font = o.font;
-      if (['default', 'glass', '3d', 'flat'].includes(o.style)) AP.style = o.style;
+      if (['default', 'glass', '3d', 'flat', 'neon'].includes(o.style)) AP.style = o.style;
+      ['bgc', 'panelc', 'chartc'].forEach(k => { if (/^#[0-9a-f]{6}$/i.test(o[k] || '')) AP[k] = o[k].toLowerCase(); });
       if (['en', 'ar', 'tr'].includes(o.lang)) AP.lang = o.lang;
     } catch (e) {}
   } else {
@@ -4400,6 +4469,9 @@ function apMark() {
   set('#apLang button', AP.lang);
   set('#apSwatches button', AP.accent);
   const c = $('apColor'); if (c) c.value = AP.accent;
+  if ($('apBg')) $('apBg').value = AP.bgc || apMix(AP.theme === 'light' ? '#f7f4ee' : (AP.style === 'neon' ? '#03070c' : '#09090b'), 0);
+  if ($('apPanel')) $('apPanel').value = AP.panelc || apMix(AP.theme === 'light' ? '#fffefb' : (AP.style === 'neon' ? '#061018' : '#101013'), 0);
+  if ($('apChart')) $('apChart').value = AP.chartc || (AP.style === 'neon' ? '#123846' : '#2b2b33');
 }
 
 function apApply(save) {
@@ -4416,6 +4488,14 @@ function apApply(save) {
   if (AP.density === 'cozy') d.removeAttribute('data-density'); else d.setAttribute('data-density', AP.density);
   if (AP.font === 'default') d.removeAttribute('data-font'); else d.setAttribute('data-font', AP.font);
   if (AP.style === 'default') d.removeAttribute('data-style'); else d.setAttribute('data-style', AP.style);
+  /* a colour of his own for the page, the panels and the chart bars */
+  const clear = ks => ks.forEach(k => d.style.removeProperty(k));
+  if (AP.bgc) { d.style.setProperty('--bg', AP.bgc); d.style.setProperty('--bg-side', apMix(AP.bgc, 0.05)); d.style.setProperty('--gutter', apMix(AP.bgc, 0.12)); }
+  else clear(['--bg', '--bg-side', '--gutter']);
+  if (AP.panelc) { d.style.setProperty('--panel', AP.panelc); d.style.setProperty('--panel2', apMix(AP.panelc, 0.06)); d.style.setProperty('--panel3', apMix(AP.panelc, 0.11)); }
+  else clear(['--panel', '--panel2', '--panel3']);
+  if (AP.chartc) { d.style.setProperty('--bar', AP.chartc); d.style.setProperty('--barcap', apMix(AP.chartc, 0.22)); }
+  else clear(['--bar', '--barcap']);
   if (window.I18N) I18N.setLang(AP.lang);
   /* sentences built from data are regenerated in the new language */
   if (window.I18N && typeof render === 'function') { try { render(); } catch (e) {} }
@@ -4452,6 +4532,14 @@ function apInit() {
   if ($('apColor')) $('apColor').addEventListener('input', ev => {
     const v = String(ev.target.value || '').toLowerCase();
     if (/^#[0-9a-f]{6}$/.test(v)) { AP.accent = v; apApply(true); }
+  });
+  const picks = { apBg: 'bgc', apPanel: 'panelc', apChart: 'chartc' };
+  Object.keys(picks).forEach(id => {
+    if (!$(id)) return;
+    $(id).addEventListener('input', ev => {
+      const v = String(ev.target.value || '').toLowerCase();
+      if (/^#[0-9a-f]{6}$/.test(v)) { AP[picks[id]] = v; apApply(true); }
+    });
   });
   const groups = { apTheme: 'theme', apCorners: 'corners', apDensity: 'density', apFont: 'font', apStyle: 'style', apLang: 'lang' };
   Object.keys(groups).forEach(id => {

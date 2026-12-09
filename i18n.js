@@ -282,6 +282,11 @@
       "of day": "من اليوم",
       "· all": "· الكل",
       /* leftovers found by scanning the Arabic UI */
+      "Neon HUD": "نيون HUD",
+      "Your own colours": "ألوان من عندك",
+      "Background": "الخلفية",
+      "Panels": "البطاقات",
+      "Chart bars": "أعمدة الرسم",
       "of day ·": "من اليوم ·",
       "Sent To · all": "الوجهة · الكل",
       "Project · all": "المشروع · الكل",
@@ -580,6 +585,11 @@
       "of day": "günün",
       "· all": "· tümü",
       /* leftovers found by scanning the Turkish UI */
+      "Neon HUD": "Neon HUD",
+      "Your own colours": "Kendi renkleriniz",
+      "Background": "Arka plan",
+      "Panels": "Paneller",
+      "Chart bars": "Grafik çubukları",
       "of day ·": "günün ·",
       "Sent To · all": "Gönderildiği yer · tümü",
       "Project · all": "Proje · tümü",
