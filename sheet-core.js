@@ -296,10 +296,15 @@ function netCalc(entries, nets, allEntries) {
     net: a.net + (r.net || 0), allow: a.allow + (r.allow || 0),
     need: a.need + (r.need || 0), cut: a.cut + r.cut, bal: a.bal + (r.bal || 0)
   }), { net: 0, allow: 0, need: 0, cut: 0, bal: 0 });
-  const totAll = list.filter(r => r.cutAll > 0 || r.cut > 0).reduce((a, r) => ({
-    net: a.net + (r.net || 0), allow: a.allow + (r.allow || 0),
-    need: a.need + (r.need || 0), cut: a.cut + r.cut, cutAll: a.cutAll + (r.cutAll || 0),
-    bal: a.bal + (r.balAll == null ? 0 : r.balAll)
+  /* the total row sums every row the table shows, so each column adds up to
+     exactly what is above it */
+  /* every column of the total row is the sum of the numbers printed above it,
+     so the rounding is taken per row, exactly as the rows show it */
+  const totAll = list.reduce((a, r) => ({
+    net: a.net + Math.round(r.net || 0), allow: a.allow + Math.round(r.allow || 0),
+    need: a.need + Math.round(r.need || 0), cut: a.cut + Math.round(r.cut || 0),
+    cutAll: a.cutAll + Math.round(r.cutAll || 0),
+    bal: a.bal + Math.round(r.balAll == null ? 0 : r.balAll)
   }), { net: 0, allow: 0, need: 0, cut: 0, cutAll: 0, bal: 0 });
   return { list: list, tot: tot, totAll: totAll, cutModels: list.filter(r => r.cut > 0).length,
     withNet: list.filter(r => r.net != null).length, noNet: list.filter(r => r.net == null).length };

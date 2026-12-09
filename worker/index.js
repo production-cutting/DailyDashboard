@@ -5786,7 +5786,7 @@ async function doImportDay(sql, request, origin, me) {
       po_no: r.po == null || r.po === "" ? null : String(r.po),
       project_color: r.project == null || r.project === "" ? null : String(r.project),
       batch: r.batch == null || r.batch === "" ? null : String(r.batch),
-      laying_no: r.laying == null || r.laying === "" ? null : Math.round(Number(r.laying)),
+      laying_no: r.laying == null || String(r.laying).trim() === "" ? null : String(r.laying).trim(),
       qty,
       garment_type: r.type || null, recorded_by: r.rec || null, sv_name: r.sv || null,
       shift: r.shift == null || r.shift === "" ? null : Math.round(Number(r.shift)),
@@ -5807,7 +5807,7 @@ async function doImportDay(sql, request, origin, me) {
         select r.po_no, r.project_color, r.batch, r.laying_no, r.qty, r.garment_type, r.recorded_by,
                r.sv_name, r.shift, r.sent_to, r.status, r.source_row, ${day}::date
         from jsonb_to_recordset(${JSON.stringify(entries)}::jsonb) as r(po_no text, project_color text,
-          batch text, laying_no int, qty int, garment_type text, recorded_by text, sv_name text,
+          batch text, laying_no text, qty int, garment_type text, recorded_by text, sv_name text,
           shift int, sent_to text, status text, source_row int)`,
     sql`insert into cutting.entry_size (entry_id, size_code, qty)
         select e.id, s.size_code, s.qty
@@ -5840,7 +5840,7 @@ async function dayEntries(sql, day) {
       e.po_no,
       e.project_color,
       e.batch,
-      e.laying_no === null ? "" : Number(e.laying_no),
+      e.laying_no === null ? "" : String(e.laying_no),
       ...SIZES.map((c) => m.has(c) ? m.get(c) : ""),
       Number(e.qty),
       e.garment_type || "",
