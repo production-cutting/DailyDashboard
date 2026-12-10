@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211t">
+<meta name="build" content="20261211u">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -790,11 +791,6 @@ body.view-analytics #viewAnalytics{display:block}
   #viewAnalytics table.an-tb th:nth-child(8),#viewAnalytics table.an-tb td:nth-child(8){width:36%}
   #viewAnalytics table.an-mx{table-layout:auto}
   #viewAnalytics table.an-mx th,#viewAnalytics table.an-mx td{white-space:nowrap}
-  /* every card prints whole, and each one starts on a fresh sheet: nothing is
-     ever cut across two pages. A card that is taller than a sheet stays whole
-     and overflows rather than being split. */
-  #viewAnalytics .an-card{break-inside:avoid !important;page-break-inside:avoid !important}
-  #viewAnalytics .an-card + .an-card{break-before:page !important;page-break-before:always !important}
 }
 
 /* ---------- profile of a sheet that is not a cutting table ---------- */
@@ -1538,6 +1534,14 @@ table.us .uu{color:var(--mut);font-size:var(--fs-11)}
 .dlg-row button.pri{background:var(--ac);border-color:var(--ac);color:#1a0d05}
 .dlg-row button:disabled{opacity:.6;cursor:default}
 @media print{#gate,#dlg,.umenu,.avzoom{display:none !important}}
+/* every card prints whole, on its own sheet, on every view: nothing is cut
+   across two pages. The first card in a column keeps its place under the header
+   so page one is not left half empty; every card after it starts a fresh sheet.
+   A card taller than a sheet stays whole and overflows rather than splitting. */
+@media print{
+  .card,.tbl-card,.daycard,.ecard{break-inside:avoid !important;page-break-inside:avoid !important}
+  .card:not(:first-child),.tbl-card:not(:first-child){break-before:page !important;page-break-before:always !important}
+}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 .dterr{color:var(--ac);font-size:var(--fs-11);font-weight:500}
 tfoot td{background:var(--soft);color:var(--tx);font-weight:700;border-top:2px solid var(--line2);text-align:right;padding:7px 10px}
@@ -1700,8 +1704,8 @@ html:not([data-style]) .side{background:color-mix(in srgb,var(--bg-side) 80%,tra
   html:not([data-style]) .kpi.hot{background:linear-gradient(155deg,var(--ac2) 0%,var(--ac3) 62%,color-mix(in srgb,var(--ac3) 84%,#000) 100%) !important}
 }
 </style>
-<script src="i18n.js?v=20261211t"></script>
-<script src="sheet-core.js?v=20261211t"></script>
+<script src="i18n.js?v=20261211u"></script>
+<script src="sheet-core.js?v=20261211u"></script>
 </head>
 <body>
 <div id="gate">
@@ -1951,7 +1955,8 @@ html:not([data-style]) .side{background:color-mix(in srgb,var(--bg-side) 80%,tra
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211t</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211u</div>
+
 
 
 
@@ -6742,7 +6747,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211t'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211u'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
