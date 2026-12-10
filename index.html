@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z48">
+<meta name="build" content="20261211z49">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -767,10 +768,14 @@ body.view-analytics #viewAnalytics{display:block}
 .an-col-t b{position:absolute;left:50%;transform:translateX(-50%);font-size:var(--fs-10);font-weight:600;color:var(--tx2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .an-col-l{font-size:var(--fs-10);color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-col.hot .an-col-t i{background:linear-gradient(180deg,var(--ac2),var(--ac))}
-/* the size card only: the size's name on top, its figure under it, the bar below */
-.an-cols-stacked .an-col{gap:1px}
+/* the size card only: the size's name on top, its figure under it, the bar below.
+   14 sizes in one card leaves ~35px a column, so the figure is set at 9.5px with
+   proportional digits to keep a gap between neighbours; the columns keep a floor
+   width and the card scrolls sideways rather than letting the numbers touch. */
+.an-cols-stacked{gap:3px;overflow-x:auto;overflow-y:hidden}
+.an-cols-stacked .an-col{gap:1px;min-width:34px}
 .an-cols-stacked .an-col-s{font-size:var(--fs-10);color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.an-cols-stacked .an-col-v{font-size:var(--fs-11);font-weight:600;color:var(--tx2);text-align:center;font-variant-numeric:tabular-nums;margin-bottom:5px}
+.an-cols-stacked .an-col-v{font-size:9.5px;font-weight:600;color:var(--tx2);text-align:center;white-space:nowrap;margin-bottom:5px}
 .an-donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:2px}
 .an-donut svg{flex:0 0 auto;overflow:visible}
 .an-donut .an-legend{flex:1 1 210px;min-width:210px;display:flex;flex-direction:column;gap:4px}
@@ -1889,8 +1894,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z48"></script>
-<script src="sheet-core.js?v=20261211z48"></script>
+<script src="i18n.js?v=20261211z49"></script>
+<script src="sheet-core.js?v=20261211z49"></script>
 </head>
 <body>
 <div id="gate">
@@ -2140,7 +2145,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z48</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z49</div>
+
 
 
 
@@ -7525,7 +7531,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z48'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z49'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
