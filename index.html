@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z12">
+<meta name="build" content="20261211z13">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1793,8 +1794,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z12"></script>
-<script src="sheet-core.js?v=20261211z12"></script>
+<script src="i18n.js?v=20261211z13"></script>
+<script src="sheet-core.js?v=20261211z13"></script>
 </head>
 <body>
 <div id="gate">
@@ -2044,7 +2045,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z12</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z13</div>
+
 
 
 
@@ -2765,6 +2767,31 @@ async function apiFetch(path, opts) {
     gateShow('login', 'Your session ended. Sign in again.');
   }
   return res;
+}
+/* a GET that asks "has this changed?" instead of fetching the payload again:
+   the last answer's ETag goes back with the request, and a 304 means the saved
+   copy is still right, so nothing is downloaded and nothing is redrawn. */
+const HTTP_CACHE = 'dd-http-v1';
+function httpCacheGet(k) { try { return JSON.parse(localStorage.getItem(HTTP_CACHE + '|' + k) || 'null'); } catch (e) { return null; } }
+function httpCacheSet(k, v) { try { localStorage.setItem(HTTP_CACHE + '|' + k, JSON.stringify(v)); } catch (e) {} }
+function clearHttpCache() {
+  try {
+    Object.keys(localStorage).forEach(k => { if (k.indexOf(HTTP_CACHE + '|') === 0) localStorage.removeItem(k); });
+    localStorage.removeItem(RANGE_KEY);
+  } catch (e) {}
+}
+async function apiCachedJson(path, key) {
+  const c = httpCacheGet(key);
+  const headers = {};
+  if (c && c.etag) headers['if-none-match'] = c.etag;
+  let res = null;
+  try { res = await apiFetch(path, { headers: headers }); } catch (e) { return { body: c ? c.body : null, fresh: false }; }
+  if (res.status === 304) return { body: c ? c.body : null, fresh: false };
+  if (!res.ok) return { body: c ? c.body : null, fresh: false, error: res.status };
+  let body = null;
+  try { body = await res.json(); } catch (e) { return { body: c ? c.body : null, fresh: false }; }
+  httpCacheSet(key, { etag: res.headers.get('etag') || '', body: body, t: Date.now() });
+  return { body: body, fresh: true };
 }
 async function apiJson(path, opts) {
   const res = await apiFetch(path, opts);
@@ -4444,16 +4471,28 @@ async function boot(hasImport) {
   if (!hasImport) {
     const dm0 = /[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search || '');
     if (dm0) { OV_FROM = OV_TO = dm0[1]; OV_ALL = false; OV_DAY_LOCK = true; }
-    /* the day list, the plan table and the all-days cut are asked for together:
-       three round trips side by side instead of one after another */
+    /* the range this browser read last time goes on screen before the network is
+       asked anything, so a refresh shows the figures at once */
+    if (!dm0) {
+      try {
+        const cj = JSON.parse(localStorage.getItem(RANGE_KEY) || 'null');
+        if (cj && Array.isArray(cj.rows) && cj.rows.length) {
+          OV_FROM = cj.from; OV_TO = cj.to; OV_ALL = !!cj.all;
+          RAW = cj.rows; build(); render();
+        }
+      } catch (e) {}
+    }
+    /* the day list, the plan table and the all-days cut are asked for together,
+       and each one carries the ETag of the copy on this device: unchanged data
+       comes back as a 304 with no payload */
     const [dr, pr, mr] = await Promise.all([
-      apiFetch('/api/days').catch(() => null),
-      apiFetch('/api/plan').catch(() => null),
-      apiFetch('/api/models').catch(() => null)
+      apiCachedJson('/api/days', 'days'),
+      apiCachedJson('/api/plan', 'plan'),
+      apiCachedJson('/api/models', 'models')
     ]);
-    if (dr && dr.ok) { try { const d = await dr.json(); API_DAYS = Array.isArray(d.days) ? d.days : []; } catch (e) {} }
-    if (pr && pr.ok) { try { const d = await pr.json(); API_PLAN = d; if (Array.isArray(d.rows) && d.rows.length) NETS = { sheet: d.sheet || 'Project', rows: d.rows, names: d.names || {} }; } catch (e) {} }
-    if (mr && mr.ok) { try { const d = await mr.json(); if (Array.isArray(d.rows)) API_MODELS = d.rows; } catch (e) {} }
+    if (dr && dr.body && Array.isArray(dr.body.days)) API_DAYS = dr.body.days;
+    if (pr && pr.body) { const d = pr.body; API_PLAN = d; if (Array.isArray(d.rows) && d.rows.length) NETS = { sheet: d.sheet || 'Project', rows: d.rows, names: d.names || {} }; }
+    if (mr && mr.body && Array.isArray(mr.body.rows)) API_MODELS = mr.body.rows;
     if (API_DAYS.length) {
       const ds = ovDays();
       if (ds.length) {
@@ -6966,9 +7005,18 @@ async function liveRangeLoad() {
      older deployment, or the request fails) the days are read side by side,
      ten at a time, so nothing depends on the newer endpoint being there */
   let rows = null;
+  const rk = 'range|' + list[0] + '|' + list[list.length - 1];
   try {
-    const res = await apiFetch('/api/range?from=' + encodeURIComponent(list[0]) + '&to=' + encodeURIComponent(list[list.length - 1]));
-    if (res.ok) { const data = await res.json(); if (data && Array.isArray(data.rows) && data.rows.length) rows = data.rows; }
+    const got = await apiCachedJson('/api/range?from=' + encodeURIComponent(list[0]) + '&to=' + encodeURIComponent(list[list.length - 1]), rk);
+    if (got && got.body && Array.isArray(got.body.rows) && got.body.rows.length) rows = got.body.rows;
+    if (got && !got.fresh && rows) {
+      /* nothing changed on the server: the rows already on screen stay as they
+         are, with no rebuild and no flicker */
+      const same = (function () {
+        try { return JSON.stringify(RAW) === JSON.stringify(rows); } catch (e) { return false; }
+      })();
+      if (same) { rangeSave(rows, OV_FROM, OV_TO, OV_ALL); return; }
+    }
   } catch (e) {}
   if (gen !== liveRangeGen) return;
   if (!rows) {
@@ -7094,7 +7142,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z12'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z13'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -7192,7 +7240,17 @@ async function importSheet(f, from) {
     if (from === 'analytics') anShow('analytics');
     toast('Loaded ' + out.rows.length + ' rows · ' + out.days.length + ' cutting day' + (out.days.length === 1 ? '' : 's') + ' from ' + f.name);
     /* then put it on the server, so the same numbers show for everyone */
-    pushSheetToServer(out, f.name).then(r => { if (r && r.ok) { API_DAYS = []; apiFetch('/api/days').then(x => x.ok ? x.json() : null).then(d => { if (d && Array.isArray(d.days)) API_DAYS = d.days; }).catch(() => {}); } }).catch(() => {});
+    pushSheetToServer(out, f.name).then(r => {
+      if (!r || !r.ok) return;
+      /* the day that was just written must show at once, so everything this
+         browser remembered about the data goes, and the range is read again */
+      clearHttpCache();
+      API_DAYS = [];
+      apiCachedJson('/api/days', 'days').then(d => {
+        if (d && d.body && Array.isArray(d.body.days)) { API_DAYS = d.body.days; ovDayUi(ovDays()); }
+        liveRangeLoad();
+      }).catch(() => { liveRangeLoad(); });
+    }).catch(() => {});
   } catch (err) {
     sheetBusy(false);
     toast(err && err.message ? err.message : 'Could not read that file', true);

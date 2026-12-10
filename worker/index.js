@@ -5621,6 +5621,24 @@ function corsHeaders(origin) {
   return h2;
 }
 __name(corsHeaders, "corsHeaders");
+/* a GET answer that can be revalidated instead of re-sent: the body carries an
+   ETag, so the next refresh asks "has this changed?" and gets a 304 with no
+   payload when it has not. Nothing is shared between accounts: private. */
+var jsonCache = /* @__PURE__ */ __name(async (request, body, origin) => {
+  const text = JSON.stringify(body);
+  const etag = '"' + (await sha256hex(text)).slice(0, 32) + '"';
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "private, max-age=0, must-revalidate",
+    etag,
+    ...corsHeaders(origin)
+  };
+  const inm = request.headers.get("if-none-match") || "";
+  if (inm.split(",").some((t) => t.trim() === etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(text, { status: 200, headers });
+}, "jsonCache");
 var json = /* @__PURE__ */ __name((body, status = 200, origin) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, private", ...corsHeaders(origin) }
@@ -6527,20 +6545,20 @@ var index_default = {
       if (path === "/api/days" && method === "GET") {
         const days = await sql`select cut_date::text as date, entries::int as entries, total_qty::int as qty,
           projects::int as projects, batches::int as batches from cutting.v_day_totals order by cut_date desc`;
-        return json({ days }, 200, origin);
+        return await jsonCache(request, { days }, origin);
       }
       if (path === "/api/plan" && method === "GET") {
         const rows = await sql`select model, qty::int as qty, sizes, name from cutting.model_plan order by model`;
         const names = {};
         rows.forEach((r) => { names[r.model] = r.name || r.model; });
-        return json({ sheet: "Project", rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })), names }, 200, origin);
+        return await jsonCache(request, { sheet: "Project", rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })), names }, origin);
       }
       if (path === "/api/models" && method === "GET") {
         const rows = await sql`select model, sum(q)::int as qty, jsonb_object_agg(size_code, q) as sizes from (
             select e.project_color as model, s.size_code, sum(s.qty)::int as q
             from cutting.cut_entry e join cutting.entry_size s on s.entry_id = e.id
             group by 1, 2) t group by model order by model`;
-        return json({ rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })) }, 200, origin);
+        return await jsonCache(request, { rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })) }, origin);
       }
       if (path === "/api/range" && method === "GET") {
         const from = url.searchParams.get("from") || "";
@@ -6550,7 +6568,7 @@ var index_default = {
           return json({ error: "bad_range", hint: "from and to as YYYY-MM-DD, from first" }, 400, origin);
         }
         const rows = await rangeEntries(sql, from, to);
-        return json({ from, to, headers: HEADERS, count: rows.length, rows }, 200, origin);
+        return await jsonCache(request, { from, to, headers: HEADERS, count: rows.length, rows }, origin);
       }
       const m = path.match(/^\/api\/day\/([^/]+)(\/entries|\/aggregates)?$/);
       if (m && method === "GET") {
@@ -6561,7 +6579,7 @@ var index_default = {
         if (m[2] === "/aggregates") return json({ date: day, ...agg }, 200, origin);
         const { rows, count } = await dayEntries(sql, day);
         if (m[2] === "/entries") return json({ date: day, headers: HEADERS, count, rows }, 200, origin);
-        return json({ date: day, headers: HEADERS, count, rows, aggregates: agg }, 200, origin);
+        return await jsonCache(request, { date: day, headers: HEADERS, count, rows, aggregates: agg }, origin);
       }
       return json({ error: "not_found" }, 404, origin);
     } catch (err) {
