@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z42">
+<meta name="build" content="20261211z43">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1873,8 +1874,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z42"></script>
-<script src="sheet-core.js?v=20261211z42"></script>
+<script src="i18n.js?v=20261211z43"></script>
+<script src="sheet-core.js?v=20261211z43"></script>
 </head>
 <body>
 <div id="gate">
@@ -2124,7 +2125,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z42</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z43</div>
+
 
 
 
@@ -2649,7 +2651,7 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
           <div class="card pad an-card an-s5" id="anCardDest"></div>
           <div class="card pad an-card an-s5" id="anCardDay"></div>
           <div class="card pad an-card an-s7" id="anCardSize"></div>
-          <div class="card pad an-card an-s5" id="anCardBatch"></div>
+          <div class="card pad an-card an-s5" id="anCardPo"></div>
           <div class="card pad an-card an-s7" id="anCardMatrix"></div>
           <div class="card pad an-card an-full" id="anCardNet" hidden></div>
           <div class="card pad an-card an-full" id="anCardLayingDay"></div>
@@ -5695,7 +5697,7 @@ const AN = {
   ready: false, loading: false, err: null,
   days: [], cache: {}, rows: [],
   src: 'live', meta: null, pending: null, gen: 0,
-  f: { days: new Set(), projects: new Set(), dests: new Set(), po: new Set(), batches: new Set(), shifts: new Set() },
+  f: { days: new Set(), projects: new Set(), dests: new Set(), po: new Set(), shifts: new Set() },
   sort: { key: 'qty', dir: -1 },
   view: 'dash', openPop: null, pendingSync: false
 };
@@ -5703,12 +5705,10 @@ const AN_DIMS = [
   { k: 'days', label: 'Day', val: e => e.date },
   { k: 'projects', label: 'Project-colour', val: e => e.project },
   { k: 'dests', label: 'Destination', val: e => e.dest },
-  { k: 'po', label: 'PO', val: e => anPoKey(e.po) },
-  /* Batch is no longer a filter of its own: the row filters on the PO. The
-     dimension stays here because the "Qty by batch" card on this page still
-     filters when a bar is clicked, and that selection has to be readable,
-     clearable and shareable like any other. */
-  { k: 'batches', label: 'Batch', val: e => e.batch, row: false },
+  { k: 'po', label: 'PO', val: e => anName(e.po) },
+  /* Batch is not a filter of this page: the PO leads the analytics now, and a
+     batch number stays where it is data (the entries table) rather than driving
+     a card or a slice of its own. */
   { k: 'shifts', label: 'Shift', val: e => (e.shift === '' ? '—' : String(e.shift)) }
 ];
 const AN_DIM = k => AN_DIMS.find(d => d.k === k);
@@ -5720,12 +5720,10 @@ const anName = v => String(v == null ? '' : v)
   .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
   .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
   .replace(/[\s\u00a0]+/g, ' ').trim();
-/* a PO is matched the way it is typed: 7, 07 and 0007 are the same order, so the
-   key drops the leading zeros of a number and keeps anything else as written */
-const anPoKey = v => {
-  const s = anName(v).toUpperCase();
-  return /^\d+$/.test(s) ? s.replace(/^0+(?=\d)/, '') : s;
-};
+/* a PO is a label, not a number: 007 is its own order and keeps its zeros.
+   Only spacing and Arabic-Indic digits are normalised, and case is folded, so a
+   typed po-007 still finds PO-007 while 7 never stands in for 007. */
+const anPoKey = v => anName(v).toUpperCase();
 const anDayLong = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const anDayLabel = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 
@@ -5835,7 +5833,7 @@ function anOptions(k) {
   AN.rows.forEach(e => { const v = AN_DIM(k).val(e); seen.set(v, (seen.get(v) || 0) + 1); });
   let out = [...seen.keys()];
   if (k === 'days') out.sort();
-  else if (k === 'batches' || k === 'po') out.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  else if (k === 'po') out.sort((a, b) => a.localeCompare(b, 'en'));
   else if (k === 'projects' || k === 'dests') out.sort((a, b) => a.localeCompare(b));
   else out.sort();
   return out.map(v => [v, seen.get(v)]);
@@ -5892,8 +5890,8 @@ const AN_TYPED = {
   po: {
     label: 'PO',
     ph: 'PO no.',
-    /* 7, 07 and 0007 are the same order */
-    match: (typed, values) => { const k = anPoKey(typed); return values.filter(v => v === k); }
+    /* the PO exactly as it is stored: 007 matches 007, and never 7 */
+    match: (typed, values) => { const k = anPoKey(typed); return values.filter(v => anPoKey(v) === k); }
   },
   projects: {
     label: 'Project-colour',
@@ -6001,7 +5999,7 @@ function anKpis(rows) {
   const total = sum(rows.map(r => r.qty));
   const allTotal = sum(all.map(r => r.qty));
   const projs = new Set(rows.map(r => r.project));
-  const batches = new Set(rows.map(r => r.batch));
+  const pos = new Set(rows.map(r => anName(r.po)).filter(v => v !== ''));
   const byProj = group(rows, r => r.project, r => r.qty);
   const top = byProj[0];
   const avg = rows.length ? total / rows.length : 0;
@@ -6015,7 +6013,7 @@ function anKpis(rows) {
     tile('Pieces cut', fmt(total), 'pcs', filtered ? p1(pct(total, allTotal)) + ' of ' + fmt(allTotal) + ' loaded' : 'across ' + fmt(all.length) + ' entries', true) +
     tile('Entries', fmt(rows.length), '', filtered ? 'of ' + fmt(all.length) + ' in the database' : 'every row loaded') +
     tile('Projects', fmt(projs.size), '', filtered ? 'of ' + new Set(all.map(r => r.project)).size + ' projects' : 'project-colours in view') +
-    tile('Batches', fmt(batches.size), '', 'batch numbers in view') +
+    tile('POs', fmt(pos.size), '', 'PO numbers in view') +
     tile('Average entry', fmt(Math.round(avg)), 'pcs', rows.length ? 'per cutting entry' : 'no entries') +
     tile('Largest project', top ? fmt(top[1]) : '—', top ? 'pcs' : '', top ? esc(top[0]) + ' · ' + p1(pct(top[1], total)) : 'nothing in view');
 }
@@ -6139,14 +6137,15 @@ function anSizeCard(rows) {
     <div class="an-note">Sizes are counted from the size columns on each entry, so the column total equals the piece total (${fmt(total)} pcs).</div>`;
 }
 
-function anBatchCard(rows) {
-  const by = group(rows, r => r.batch, r => r.qty).slice(0, 12).map(([k, v]) => ({ key: k, label: 'Batch ' + k, v }));
+function anPoCard(rows) {
+  const by = group(rows, r => anName(r.po), r => r.qty).slice(0, 12)
+    .map(([k, v]) => ({ key: k, label: k ? 'PO ' + k : 'No PO', v }));
   const total = sum(rows.map(r => r.qty));
-  anEl('anCardBatch').innerHTML = `
+  anEl('anCardPo').innerHTML = `
     <div class="chd">
-      <div><h3>Qty by batch</h3><div class="s">Biggest batch numbers · click to filter</div></div>
+      <div><h3>Qty by PO</h3><div class="s">Biggest POs in view · click to filter</div></div>
     </div>
-    ${anHbars(by, 'batches', { total })}`;
+    ${anHbars(by, 'po', { total })}`;
 }
 
 function anMatrixCard(rows) {
@@ -6454,7 +6453,7 @@ function anRender() {
       : 'Loading the cutting data…';
     anEl('anSub').innerHTML = msg;
     anEl('anKpis').innerHTML = '';
-    ['anCardTrend', 'anCardProj', 'anCardDest', 'anCardDay', 'anCardSize', 'anCardBatch', 'anCardMatrix', 'anCardLayingDay', 'anCardHeat', 'anCardTable'].forEach(id => { anEl(id).innerHTML = `<div class="an-loading">${msg}</div>`; });
+    ['anCardTrend', 'anCardProj', 'anCardDest', 'anCardDay', 'anCardSize', 'anCardPo', 'anCardMatrix', 'anCardLayingDay', 'anCardHeat', 'anCardTable'].forEach(id => { anEl(id).innerHTML = `<div class="an-loading">${msg}</div>`; });
     const rt = anEl('anRetry');
     if (rt) rt.onclick = () => { AN.err = null; AN.ready = false; anLoad().then(anRender); };
     return;
@@ -6474,7 +6473,7 @@ function anRender() {
     + `<b style="color:var(--tx)">${inView}</b> in view${n ? ' · ' + n + ' filter' + (n === 1 ? '' : 's') + ' on' : ' · no filters'}`;
   anSrcRender();
   anSlicerState(); anChips(); anRangeWire(); anRangeFill(); anKpis(rows);
-  anTrendCard(rows); anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anNetCard(rows); anLayingDayCard(rows); anHeatCard(rows); anTableCard(rows);
+  anTrendCard(rows); anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anPoCard(rows); anMatrixCard(rows); anNetCard(rows); anLayingDayCard(rows); anHeatCard(rows); anTableCard(rows);
   anNotesCard(rows);
 }
 
@@ -7483,7 +7482,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z42'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z43'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
