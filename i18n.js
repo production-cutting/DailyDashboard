@@ -353,6 +353,7 @@
       "here. Once the API gets RESEND_API_KEY and MAIL_FROM the code flow turns itself on.": "هنا. ولما الـAPI ياخد RESEND_API_KEY وMAIL_FROM، مسار الكود بيشتغل لوحده.",
       "No column held a readable date, so the Day filter has nothing to go on. Choose the column with the cutting date — every filter and chart uses it.": "مفيش عمود فيه تاريخ مقروء، ففلتر اليوم مش لاقي حاجة يشتغل عليها. اختار العمود اللي فيه تاريخ القص — كل الفلاتر والرسوم بتستخدمه.",
       "Admin": "أدمن",
+      "Owner": "المالك",
       "Data Analyst": "محلل بيانات"
     },
     tr: {
@@ -698,6 +699,7 @@
       "here. Once the API gets RESEND_API_KEY and MAIL_FROM the code flow turns itself on.": "API RESEND_API_KEY ve MAIL_FROM aldığında kod akışı kendiliğinden açılır.",
       "No column held a readable date, so the Day filter has nothing to go on. Choose the column with the cutting date — every filter and chart uses it.": "Hiçbir sütunda okunabilir bir tarih yok, bu yüzden Gün filtresinin dayanacağı bir şey yok. Kesim tarihinin olduğu sütunu seçin — tüm filtreler ve grafikler onu kullanır.",
       "Admin": "Yönetici",
+      "Owner": "Sahip",
       "Data Analyst": "Veri analisti"
     }
   };
