@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211l">
+<meta name="build" content="20261211m">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1295,6 +1296,24 @@ html[data-font="mono"] select,html[data-font="mono"] textarea{
   .an-kpis{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
   /* a row stays whole: no half row at a page edge */
   tr,li{break-inside:avoid;page-break-inside:avoid}
+  /* the laying table carries the whole size set, so on paper its columns have to
+     share the sheet: fixed widths, small type, one line per cell */
+  .sz-wrap{overflow:visible !important}
+  table.sz-tb{table-layout:fixed;width:100%;font-size:5.4pt}
+  /* fixed layout divides the width from the first row, so the leading columns are
+     pinned and the size columns share what is left instead of collapsing to 8px */
+  table.sz-tb thead tr:first-child th:nth-child(1){width:7%}
+  table.sz-tb thead tr:first-child th:nth-child(2){width:14%}
+  table.sz-tb thead tr:first-child th:nth-child(3){width:7%}
+  table.sz-tb thead tr:first-child th:nth-child(4){width:8%}
+  table.sz-tb thead tr:first-child th:nth-child(5){width:auto}
+  table.sz-tb thead tr:first-child th:nth-child(6){width:7%}
+  table.sz-tb thead tr:first-child th:nth-child(7){width:9%}
+  table.sz-tb th,table.sz-tb td{padding:2px 1px !important;white-space:nowrap !important;font-size:5.4pt}
+  table.sz-tb thead th{font-size:5pt;white-space:normal !important;padding:2px 1px !important}
+  table.sz-tb thead th.szn{font-size:5pt}
+  table.sz-tb thead th.szn .rg{font-size:4.4pt}
+  table.sz-tb td.szn,table.sz-tb th.szn{min-width:0;text-align:right}
   table{font-size:6pt;width:100%;max-width:100%}
   thead{display:table-header-group}
   thead th{position:static;background:var(--soft);padding:4px 1px;font-size:5.6pt;white-space:normal}
@@ -1585,8 +1604,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
 </style>
-<script src="i18n.js?v=20261211l"></script>
-<script src="sheet-core.js?v=20261211l"></script>
+<script src="i18n.js?v=20261211m"></script>
+<script src="sheet-core.js?v=20261211m"></script>
 </head>
 <body>
 <div id="gate">
@@ -1788,7 +1807,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211l</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211m</div>
+
 
 
 
@@ -6195,7 +6215,7 @@ function renderFinderBlock() {
     + '<h3 style="margin:0;font-size:var(--fs-13)">' + esc(nm) + '</h3>'
     + '<span class="chip" style="font-size:var(--fs-11);padding:3px 9px">' + lays.length + ' laying' + (lays.length === 1 ? '' : 's') + ' in view</span></div>'
     + netDetailHtml(x)
-    + (lays.length ? '<div style="overflow:auto;margin-top:12px"><table class="an-tb sz-tb"><thead>'
+    + (lays.length ? '<div class="sz-wrap" style="overflow:auto;margin-top:12px"><table class="an-tb sz-tb"><thead>'
         + '<tr><th rowspan="2">PO</th><th rowspan="2">Project-colour</th><th class="r" rowspan="2">Laying</th>'
         + '<th class="r" rowspan="2">Qty</th>'
         + (szCols.length ? '<th class="szgrp" colspan="' + szCols.length + '">Sizes</th>' : '<th class="szgrp" rowspan="2">Sizes</th>')
@@ -6433,7 +6453,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211l'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211m'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
