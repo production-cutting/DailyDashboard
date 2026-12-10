@@ -5615,7 +5615,9 @@ function corsHeaders(origin) {
     "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-max-age": "86400",
-    vary: "origin"
+    vary: "origin",
+    "access-control-expose-headers": "etag, cache-control",
+    "timing-allow-origin": "*"
   };
   if (origin && ALLOWED_ORIGINS.has(origin)) h2["access-control-allow-origin"] = origin;
   return h2;
