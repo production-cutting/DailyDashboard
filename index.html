@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211f">
+<meta name="build" content="20261211g">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -578,6 +579,10 @@ tbody tr:hover td:first-child{background:var(--soft)}
 body.view-analytics #viewDash{display:none}
 body.view-analytics #viewAnalytics{display:block}
 #viewAnalytics .an-bar{margin-bottom:12px}
+.an-dtrange{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.an-dtl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.an-dtrange .kbtn{width:auto;margin:0;padding:7px 10px;font-size:12px}
+.an-dtrange .dterr{flex:1 1 100%;margin-top:2px}
 .an-slicers{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-start}
 .an-sl{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
 .an-sl-l{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);font-weight:600}
@@ -721,7 +726,7 @@ body.view-analytics #viewAnalytics{display:block}
   #buildstamp{display:none !important}
   body.view-analytics #viewDash{display:none !important}
   body.view-analytics #viewAnalytics{display:flex !important;flex-direction:column}
-  body.view-analytics .an-slicers{display:none}
+  body.view-analytics .an-slicers,body.view-analytics .an-dtrange{display:none}
   body.view-analytics #viewAnalytics{display:flex;flex-direction:column}
   body.view-analytics #viewAnalytics .phead{order:0}
   body.view-analytics #anBar{order:1}
@@ -1499,8 +1504,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
 </style>
-<script src="i18n.js?v=20261211f"></script>
-<script src="sheet-core.js?v=20261211f"></script>
+<script src="i18n.js?v=20261211g"></script>
+<script src="sheet-core.js?v=20261211g"></script>
 </head>
 <body>
 <div id="gate">
@@ -1586,7 +1591,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211f</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211g</div>
+
 
 
 
@@ -2018,6 +2024,14 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
             </div>
             <select id="anSrcCol"></select>
             <button class="btn pri" id="anSrcApply">Use this column</button>
+          </div>
+          <div class="an-dtrange" id="anDtrange">
+            <span class="an-dtl">From</span>
+            <input id="anFromT" class="dtx" type="text" placeholder="1/12" aria-label="From date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <span class="an-dtl">to</span>
+            <input id="anToT" class="dtx" type="text" placeholder="9/12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <button type="button" class="kbtn" id="anAllDays">All days</button>
+            <span id="anTypeErr" class="dterr"></span>
           </div>
           <div class="an-slicers" id="anSlicers"></div>
           <div class="an-bar-foot">
@@ -4710,6 +4724,9 @@ async function anLoad() {
 
 /* the day set the analysis should carry, taken from the dashboard's range */
 function anApplyRangeDays() {
+  /* a range typed into this page's own From / To is the one the page keeps:
+     a day load that finishes afterwards must not put another range back */
+  if (AN.dayPinned) return;
   const days = ovDays();
   AN.f.days.clear();
   if (OV_ALL || !days.length) AN.days.forEach(d => AN.f.days.add(d));
@@ -4760,7 +4777,7 @@ function anToggle(k, v) {
   anSyncUrl(); anRender();
 }
 function anClear(k) { AN.f[k].clear(); anSyncUrl(); anRender(); }
-function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); anSyncUrl(); anRender(); }
+function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); AN.dayPinned = false; anSyncUrl(); anRender(); }
 
 function anOptions(k) {
   const seen = new Map();
@@ -5260,6 +5277,62 @@ function anNotesCard(rows) {
 }
 
 /* ---------- render ---------- */
+/* the two typed dates on this page: the same reader the dashboard and the report
+   use, applied to the analysis day filter, so every card moves with them */
+function anRangeFill() {
+  const fi = $('anFromT'), ti = $('anToT');
+  if (!fi || !ti || !AN.days.length) return;
+  if (document.activeElement === fi || document.activeElement === ti) return;
+  const sel = [...AN.f.days].filter(d => AN.days.includes(d)).sort();
+  const from = sel.length ? sel[0] : AN.days[0];
+  const to = sel.length ? sel[sel.length - 1] : AN.days[AN.days.length - 1];
+  const short = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+  fi.value = short(from); ti.value = short(to);
+  const all = $('anAllDays');
+  if (all) { const isAll = !AN.f.days.size; all.classList.toggle('on', isAll); all.textContent = isAll ? 'All days \u00b7 on' : 'All days'; }
+}
+function anRangeErr(msg) { const e = $('anTypeErr'); if (e) e.textContent = msg || ''; }
+function anRangeApply() {
+  const fi = $('anFromT'), ti = $('anToT');
+  if (!fi || !ti || !AN.days.length) return;
+  const ds = anOptions('days').map(o => o[0]);
+  const ref0 = [...AN.f.days].sort().pop() || AN.days[AN.days.length - 1];
+  const aTxt = String(fi.value || '').trim(), bTxt = String(ti.value || '').trim();
+  let res;
+  if (aTxt && !bTxt && /[\u2013\u2014~]|\s-\s|\bto\b/i.test(aTxt)) res = ddParseRange(aTxt, ref0);
+  else {
+    const a = ddParseDate(aTxt, ref0);
+    if (!a.iso) { anRangeErr(a.err === 'empty' ? '' : 'That date does not read. Try 1/12, 2026-12-01 or 9.'); return; }
+    const b = bTxt ? ddParseDate(bTxt, a.iso) : a;
+    if (!b.iso) { anRangeErr('That date does not read. Try 9/12, 2026-12-09 or 9.'); return; }
+    res = { from: a.iso, to: b.iso };
+    if (res.to < res.from) { anRangeErr('That range runs backwards. The first date has to be the earlier one.'); return; }
+  }
+  if (!res || !res.from) { anRangeErr('That date does not read. Try 1/12 - 9/12, 2026-12-01 - 2026-12-09 or 1 - 9.'); return; }
+  if (res.from === res.to && !ds.includes(res.from)) { anRangeErr(anDayLong(res.from) + ' has no cutting rows.'); return; }
+  const fit = ddClampRange(res, ds);
+  if (fit.empty) { anRangeErr('No cutting day between ' + anDayLong(res.from) + ' and ' + anDayLong(res.to) + '.'); return; }
+  const from = fit.from, to = fit.to;
+  anRangeErr(from !== res.from ? anDayLong(res.from) + ' has no cutting rows, so the range starts on ' + anDayLong(from)
+    : (to !== res.to ? anDayLong(res.to) + ' has no cutting rows, so the range ends on ' + anDayLong(to) : ''));
+  const pick = ds.filter(d => d >= from && d <= to);
+  AN.f.days.clear(); pick.forEach(d => AN.f.days.add(d));
+  AN.dayPinned = true;
+  /* the fields print the day the page actually resolved, so a wrong read shows */
+  const short = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+  fi.value = short(from); ti.value = short(to);
+  anSyncUrl(); anRender(); anRangeFill();
+}
+function anRangeWire() {
+  const fi = $('anFromT'), ti = $('anToT'), all = $('anAllDays');
+  if (!fi || !ti || fi.dataset.wired) return;
+  fi.dataset.wired = '1';
+  const go = ev => { if (ev && ev.key && ev.key !== 'Enter') return; if (ev && ev.preventDefault) ev.preventDefault(); anRangeApply(); };
+  fi.onkeydown = go; ti.onkeydown = go; fi.onchange = () => anRangeApply(); ti.onchange = () => anRangeApply();
+  fi.onfocus = () => fi.select(); ti.onfocus = () => ti.select();
+  if (all) all.onclick = () => { AN.f.days.clear(); AN.dayPinned = true; anRangeErr(''); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); anSyncUrl(); anRender(); anRangeFill(); };
+}
+
 function anRender() {
   /* a day picked inside the analysis is the page's day too: push it out before
      drawing, so the header, the KPI cards and this table never disagree */
@@ -5289,7 +5362,7 @@ function anRender() {
   anEl('anSub').innerHTML = `${srcTxt}${dayTxt} · ${AN.days.length} cutting day${AN.days.length === 1 ? '' : 's'} · ${fmt(AN.rows.length)} entries loaded · `
     + `<b style="color:var(--tx)">${inView}</b> in view${n ? ' · ' + n + ' filter' + (n === 1 ? '' : 's') + ' on' : ' · no filters'}`;
   anSrcRender();
-  anSlicerState(); anChips(); anKpis(rows);
+  anSlicerState(); anChips(); anRangeWire(); anRangeFill(); anKpis(rows);
   anTrendCard(rows); anProjCard(rows); anDestCard(rows); anDayCard(rows); anSizeCard(rows); anBatchCard(rows); anMatrixCard(rows); anNetCard(rows); anLayingDayCard(rows); anHeatCard(rows); anTableCard(rows);
   anNotesCard(rows);
 }
@@ -6128,7 +6201,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211f'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211g'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
