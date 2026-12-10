@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z45">
+<meta name="build" content="20261211z46">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -790,6 +791,11 @@ body.view-analytics #viewAnalytics{display:block}
 .an-tablewrap thead th{cursor:pointer}
 .an-tablewrap tbody td{padding:6px 10px}
 .an-tablewrap .szs{font-size:var(--fs-10);color:var(--tx3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+/* the sizes of an entry, one column each: the name on top, the count under it */
+.an-tb th.szgrp{text-align:left;border-bottom:1px solid var(--line);cursor:default}
+.an-tb thead th.szn{color:var(--tx3);font-weight:600;text-align:right;min-width:44px;cursor:default}
+.an-tb thead th.szn .rg{display:block;font-size:var(--fs-10);color:var(--tx3);font-weight:500;letter-spacing:0}
+.an-tb td.szn{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
 .an-notes{margin-top:14px;display:flex;flex-direction:column;gap:5px}
 .an-notes .n{font-size:var(--fs-11);color:var(--dim);line-height:1.55;display:flex;gap:7px}
 .an-notes .n b{color:var(--tx3);font-weight:600;flex:0 0 auto}
@@ -870,7 +876,6 @@ body.view-analytics #viewAnalytics{display:block}
   #viewAnalytics table.an-tb th:nth-child(5),#viewAnalytics table.an-tb td:nth-child(5){width:7%}
   #viewAnalytics table.an-tb th:nth-child(6),#viewAnalytics table.an-tb td:nth-child(6){width:11%}
   #viewAnalytics table.an-tb th:nth-child(7),#viewAnalytics table.an-tb td:nth-child(7){width:6%}
-  #viewAnalytics table.an-tb th:nth-child(8),#viewAnalytics table.an-tb td:nth-child(8){width:36%}
   #viewAnalytics table.an-mx{table-layout:auto}
   #viewAnalytics table.an-mx th,#viewAnalytics table.an-mx td{white-space:nowrap}
 }
@@ -1876,8 +1881,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z45"></script>
-<script src="sheet-core.js?v=20261211z45"></script>
+<script src="i18n.js?v=20261211z46"></script>
+<script src="sheet-core.js?v=20261211z46"></script>
 </head>
 <body>
 <div id="gate">
@@ -2127,7 +2132,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z45</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z46</div>
+
 
 
 
@@ -6201,7 +6207,18 @@ function anTableCard(rows) {
   });
   const total = sum(rows.map(r => r.qty));
   const shown = sorted.length > TABLE_CAP ? sorted.slice(0, TABLE_CAP) : sorted;
-  const cols = [['po', 'PO', ''], ['project', 'Project-colour', ''], ['batch', 'Batch', ''], ['laying', 'Laying', 'r'], ['qty', 'Qty', 'r'], ['dest', 'Destination', ''], ['shift', 'Shift', 'r'], ['sizes', 'Sizes', '']];
+  const cols = [['po', 'PO', ''], ['project', 'Project-colour', ''], ['batch', 'Batch', ''], ['laying', 'Laying', 'r'], ['qty', 'Qty', 'r'], ['dest', 'Destination', ''], ['shift', 'Shift', 'r']];
+  /* the sizes of a row read the way the Find a model page reads them: one column
+     per size, the size name on top and that entry's count under it, never a run
+     of "3XL:329 4XL:329" inside one cell. Only the sizes the rows in view
+     actually carry get a column, in the sheet's own order. */
+  const sizeCols = NET_SIZES.filter(z => shown.some(r => (r.sizes || []).some(p => sizeKey(p[0]) === z.key)));
+  const sizeCells = r => {
+    if (!sizeCols.length) return '<td>\u2014</td>';
+    const got = {};
+    (r.sizes || []).forEach(p => { const k = sizeKey(p[0]); if (k) got[k] = (got[k] || 0) + (Number(p[1]) || 0); });
+    return sizeCols.map(z => `<td class="r szn">${got[z.key] ? fmt(got[z.key]) : '\u2014'}</td>`).join('');
+  };
   const caret = k => s.key === k ? (s.dir > 0 ? ' ↑' : ' ↓') : '';
   anEl('anCardTable').innerHTML = `
     <div class="tbl-head">
@@ -6210,7 +6227,7 @@ function anTableCard(rows) {
       <div class="filters"><span class="chip" style="font-size:var(--fs-11);padding:4px 9px">Sorted by ${esc(s.key)}</span></div>
     </div>
     ${rows.length ? `<div class="an-tablewrap"><table class="an-tb">
-      <thead><tr>${cols.map(c => `<th data-sk="${c[0]}" class="${c[2]}">${c[1]}${caret(c[0])}</th>`).join('')}</tr></thead>
+      <thead><tr>${cols.map(c => `<th data-sk="${c[0]}" class="${c[2]}" rowspan="2">${c[1]}${caret(c[0])}</th>`).join('')}${sizeCols.length ? `<th class="szgrp" colspan="${sizeCols.length}">Sizes</th>` : '<th rowspan="2">Sizes</th>'}</tr>${sizeCols.length ? `<tr>${sizeCols.map(z => `<th class="r szn">${esc(z.name)}${z.range ? `<span class="rg">${esc(z.range)}</span>` : ''}</th>`).join('')}</tr>` : ''}</thead>
       <tbody>${shown.map(r => `<tr>
         <td class="mono">${esc(r.po)}</td>
         <td>${esc(r.project)}</td>
@@ -6219,7 +6236,7 @@ function anTableCard(rows) {
         <td class="r" style="font-weight:600;color:var(--tx)">${fmt(r.qty)}</td>
         <td><span class="pill-st" style="color:var(--tx2);border-color:var(--line2);background:var(--tagbg)">${esc(r.dest)}</span></td>
         <td class="r">${r.shift === '' ? '—' : r.shift}</td>
-        <td class="szs">${r.sizes.map(x => esc(x[0]) + ':' + x[1]).join('  ') || '—'}</td>
+        ${sizeCells(r)}
       </tr>`).join('')}</tbody>
     </table></div>` : '<div class="an-empty">No entries match these filters.</div>'}`;
 }
@@ -7489,7 +7506,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z45'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z46'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
