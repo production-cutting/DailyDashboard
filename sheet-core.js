@@ -10,7 +10,10 @@
 const H = ["Po No","Project-Color","Batch","Laying No","XXS 1-2","XS 2-3","S 3-4","M 4-5","L 5-6","XL 6-7","2XL 7-8","3XL 8-9","4XL 9-10","5XL 10-11","6XL 11-12","12-13","13-14","9-12 14-15","Qty","Type","Date","Record By","S.V Name","Shifts","Sent To","Status"];
 const SIZE_IDX = [4,5,6,7,8,9,10,11,12,13,14,15,16,17];
 const QTY = 18, TYPE = 19, DATE = 20, REC = 21, SV = 22, SHIFT = 23, DEST = 24, STATUS = 25;
-const NUMCOLS = new Set([3, ...SIZE_IDX, QTY, SHIFT]);
+/* the laying cell is text, not a number: the floor writes 5 (PS1), 1-2 and
+   5 \u0645\u0643\u0631\u0631, and coercing it to a number threw all of those away */
+const NUMCOLS = new Set([...SIZE_IDX, QTY, SHIFT]);
+const LAYING = 3;
 const AN_SIZE = { 'XXS 1-2': 'XXS', 'XS 2-3': 'XS', 'S 3-4': 'S', 'M 4-5': 'M', 'L 5-6': 'L', 'XL 6-7': 'XL', '2XL 7-8': '2XL', '3XL 8-9': '3XL', '4XL 9-10': '4XL', '5XL 10-11': '5XL', '6XL 11-12': '6XL', '12-13': '12-13', '13-14': '13-14', '9-12 14-15': '9-12' };
 
 /* ---------- xlsx rows in this page's column order ---------- */
@@ -150,6 +153,11 @@ function rowsFromGrid(grid, opts) {
     const k = map[j];
     let v = k >= 0 ? r[k] : '';
     if (j === DATE) return parseDay(v, conv);
+    if (j === LAYING) {
+      if (v == null) return '';
+      const t = String(v).trim().replace(/\s+/g, ' ');
+      return t === 'null' || t === 'undefined' ? '' : t;
+    }
     if (NUMCOLS.has(j)) {
       if (typeof v === 'string') v = v.replace(/,/g, '').trim();
       const n = Number(v);
