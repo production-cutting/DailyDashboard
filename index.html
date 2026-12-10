@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211p">
+<meta name="build" content="20261211q">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1078,6 +1079,44 @@ body:not(.authed) .gate-btn{letter-spacing:.1em;text-transform:uppercase;font-si
   text-shadow:0 0 22px color-mix(in srgb,var(--ac) 62%,transparent)}
 .hud-granted span{display:block;margin-top:7px;font-size:var(--fs-11);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 .hud-granted i{display:block;width:44px;height:1px;margin:11px auto 0;background:color-mix(in srgb,var(--ac) 70%,transparent)}
+/* ===== the gate is one fixed screen for every visitor =====
+   It no longer follows the viewer's theme: these values are pinned on the
+   sign-in body, so every account and every palette opens the same neon HUD over
+   the same space backdrop. The dashboard's own themes are untouched. */
+body:not(.authed){
+  --ac:#22e0ff;--ac2:#8df7ff;--ac3:#0ea5c9;
+  --acsoft:color-mix(in srgb,var(--ac) 14%,transparent);
+  --ac-text:#9ef3ff;--navon-tx:#cdfbff;--ac-ink:#00141b;
+  --tx:#f4fdff;--tx2:#d9f4fb;--tx3:#a9d8e4;--mut:#7fb0bf;--dim:#5a8898;--dim2:#4b7382;
+}
+body:not(.authed) .hud-ring{opacity:1;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ac) 55%,transparent)) drop-shadow(0 0 26px color-mix(in srgb,var(--ac) 22%,transparent))}
+body:not(.authed) .hud-corners i{border-color:color-mix(in srgb,var(--ac) 92%,transparent);box-shadow:0 0 9px color-mix(in srgb,var(--ac) 60%,transparent)}
+body:not(.authed) .gate-card{
+  border-color:color-mix(in srgb,var(--ac) 52%,transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 30%,transparent),
+             0 0 22px -6px color-mix(in srgb,var(--ac) 55%,transparent),
+             0 0 70px -26px var(--ac),
+             0 34px 90px -40px #000,
+             inset 0 0 60px -40px color-mix(in srgb,var(--ac) 80%,transparent);
+}
+body:not(.authed) .gate-word b{color:var(--ac-text);text-shadow:0 0 14px color-mix(in srgb,var(--ac) 70%,transparent),0 0 34px color-mix(in srgb,var(--ac) 30%,transparent)}
+body:not(.authed) .gate-field span{color:var(--ac-text);text-shadow:0 0 10px color-mix(in srgb,var(--ac) 45%,transparent)}
+body:not(.authed) .gate-field input,body:not(.authed) .gate-field select{
+  background:color-mix(in srgb,#04121a 88%,transparent);
+  border-color:color-mix(in srgb,var(--ac) 34%,transparent);color:var(--tx)}
+body:not(.authed) .gate-field input:focus,body:not(.authed) .gate-field select:focus{
+  border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent),0 0 16px -4px var(--ac)}
+body:not(.authed) .gate-btn{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 92%,#fff) 0,var(--ac) 55%,color-mix(in srgb,var(--ac) 82%,#000) 100%);
+  color:var(--ac-ink);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 70%,transparent),0 0 22px -4px color-mix(in srgb,var(--ac) 75%,transparent),0 0 48px -18px var(--ac)}
+body:not(.authed) .gate-btn:hover{filter:brightness(1.06)}
+body:not(.authed) .term-win{border-color:color-mix(in srgb,var(--ac) 34%,transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 18%,transparent),0 0 30px -14px var(--ac),0 20px 46px -30px #000}
+body:not(.authed) .tw-bar{border-bottom-color:color-mix(in srgb,var(--ac) 22%,transparent)}
+body:not(.authed) .gate-alt button{color:var(--ac);text-shadow:0 0 12px color-mix(in srgb,var(--ac) 45%,transparent)}
+body:not(.authed) .gate-brand .logo{color:var(--ac-ink)}
+body:not(.authed) .gate-foot{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){
   .hud-ring .spin-a,.hud-ring .spin-b,body:not(.authed) #gate.granted .hud-ring{animation:none !important}
   #gate.granted .hud-granted{animation:none !important}
@@ -1609,8 +1648,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
 </style>
-<script src="i18n.js?v=20261211p"></script>
-<script src="sheet-core.js?v=20261211p"></script>
+<script src="i18n.js?v=20261211q"></script>
+<script src="sheet-core.js?v=20261211q"></script>
 </head>
 <body>
 <div id="gate">
@@ -1860,7 +1899,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211p</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211q</div>
+
 
 
 
@@ -2644,8 +2684,9 @@ function gateGranted(user) {
   if (!cv || !cv.getContext) return;
   var ctx = cv.getContext('2d');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var W = 0, H = 0, stars = [], ac = [90, 150, 255], ac2 = [140, 110, 255], dark = true;
+  var W = 0, H = 0, stars = [], ac = [34, 224, 255], ac2 = [141, 247, 255], ac3 = [14, 165, 201], warm = [124, 244, 255], dark = true;
   var on = false, raf = 0, t0 = 0, last = 0;
+  var layer = document.createElement('canvas'), lctx = layer.getContext('2d'), layerReady = false;
 
   function rgbOf(name, fb) {
     var v = (getComputedStyle(document.documentElement).getPropertyValue(name) || '').trim();
@@ -2656,8 +2697,21 @@ function gateGranted(user) {
     return fb;
   }
   function palette() {
-    ac = rgbOf('--ac', [90, 150, 255]);
-    ac2 = rgbOf('--ac3', rgbOf('--ac2', ac));
+    /* the gate's own colours, read from the gate itself: the screen is fixed, so
+       a viewer's theme can never tint it */
+    var ge = document.getElementById('gate') || document.documentElement;
+    var cs = getComputedStyle(ge);
+    function pick(name, fb) {
+      var v = (cs.getPropertyValue(name) || '').trim();
+      var m = v.match(/^#([0-9a-f]{6})$/i);
+      if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+      m = v.match(/^rgba?\(([^)]+)\)/i);
+      if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); if (q.length > 2) return [q[0], q[1], q[2]]; }
+      return fb;
+    }
+    ac = pick('--ac', [34, 224, 255]);
+    ac2 = pick('--ac2', [141, 247, 255]);
+    ac3 = pick('--ac3', [14, 165, 201]);
     warm = [Math.min(255, ac[0] + 90), Math.min(255, ac[1] + 40), Math.min(255, ac[2] + 10)];
     var bg = rgbOf('--bg', [9, 9, 11]);
     dark = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) < 128;
@@ -2685,55 +2739,151 @@ function gateGranted(user) {
     }
   }
 
+  /* A nebula is a body, not a wash. One huge radial gradient spread over
+     hundreds of pixels puts almost nothing on any one pixel, so the cloud is
+     built from many small overlapping blobs instead: near-opaque, dim, and
+     packed so their overlaps give it density and an edge you can see. */
   function cloud(cx, cy, rad, col, alpha) {
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-    g.addColorStop(0, rgba(col, alpha));
-    g.addColorStop(0.35, rgba(col, alpha * 0.72));
-    g.addColorStop(0.68, rgba(col, alpha * 0.30));
-    g.addColorStop(1, rgba(col, 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    ctx.globalCompositeOperation = 'source-over';
+    var n = Math.round(240 * (alpha / 0.14));
+    var list = [];
+    for (var i = 0; i < n; i++) list.push([Math.sqrt(Math.random()), Math.random() * 6.283]);
+    /* outermost first: a dim blob is never painted over a brighter one, which
+       would punch a dark patch through the middle of the cloud */
+    list.sort(function (a, b) { return b[0] - a[0]; });
+    for (var m2 = 0; m2 < list.length; m2++) {
+      var d = list[m2][0] * rad * 0.82;
+      var ang = list[m2][1];
+      var bx = cx + Math.cos(ang) * d;
+      var by = cy + Math.sin(ang) * d * 0.74;
+      var br = rad * (0.07 + Math.random() * 0.11);
+      var fall = 1 - d / (rad * 0.95);
+      var k = 0.15 + 0.30 * fall + Math.random() * 0.04;
+      var tint = [col[0] * k, col[1] * k, col[2] * k];
+      var al = Math.min(1, (0.84 + Math.random() * 0.16) * (0.60 + 0.40 * fall));
+      var g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+      g.addColorStop(0, rgba(tint, al));
+      g.addColorStop(0.6, rgba(tint, al * 0.82));
+      g.addColorStop(1, rgba(tint, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
+    }
+    /* a few lit puffs on top, so the cloud has glow rather than one flat mass */
+    ctx.globalCompositeOperation = 'lighter';
+    for (var j = 0; j < 16; j++) {
+      var ang2 = Math.random() * 6.283;
+      var d2 = Math.sqrt(Math.random()) * rad * 0.6;
+      var px = cx + Math.cos(ang2) * d2, py = cy + Math.sin(ang2) * d2 * 0.74;
+      var pr = rad * (0.07 + Math.random() * 0.10);
+      var g2 = ctx.createRadialGradient(px, py, 0, px, py, pr);
+      g2.addColorStop(0, rgba(col, 0.14));
+      g2.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g2;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
   }
 
-  function draw(t) {
-    ctx.clearRect(0, 0, W, H);
+  /* The backdrop is painted once into an offscreen layer: the clouds and the
+     galaxy are thousands of overlapping blobs, far too much to redraw thirty
+     times a second. Only the stars are drawn live; the layer itself drifts a
+     few pixels, so the screen still breathes. */
+  function paintBackdrop(t) {
     var m = Math.min(W, H);
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 
-    /* three nebulae drifting on slow, different orbits */
-    var neb = [[0.24, 0.30, 0.66, 0.155], [0.80, 0.20, 0.56, 0.135], [0.58, 0.84, 0.62, 0.115]];
+    /* three nebulae, each a cloud of many overlapping blobs */
+    var neb = [[0.22, 0.32, 0.34, 0.14], [0.78, 0.20, 0.30, 0.13], [0.52, 0.86, 0.32, 0.12]];
     for (var i = 0; i < neb.length; i++) {
       var o = neb[i];
       var cx = (o[0] + 0.045 * Math.sin(t / 41 + i * 2.1)) * W;
       var cy = (o[1] + 0.035 * Math.cos(t / 53 + i * 1.7)) * H;
-      cloud(cx, cy, o[2] * m, i === 1 ? ac2 : ac, o[3]);
+      cloud(cx, cy, o[2] * m, i === 1 ? ac3 : ac, o[3]);
     }
 
-    /* one galaxy: a soft core with two spiral arms, turning a degree every few seconds */
-    var gx = W * 0.74, gy = H * 0.74, R = m * 0.42;
+    /* one galaxy: a solid disc built the same way as the clouds - many
+       overlapping dim blobs packed into a squashed ellipse, brightest at the
+       middle - with a bright solid core and a dust lane. Deliberately no spiral
+       of dots: squashed to a third of its height, a dotted arm reads as a stray
+       S across the corner of the screen. */
+    var narrow = W < 620;
+    var gx = W * (narrow ? 0.66 : 0.78), gy = H * (narrow ? 0.84 : 0.76);
+    var R = m * (narrow ? 0.42 : 0.30);
     ctx.save();
     ctx.translate(gx, gy);
     ctx.rotate(t / 210);
-    var core = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.30);
-    core.addColorStop(0, rgba(ac2, dark ? 0.30 : 0.18));
+    ctx.scale(1, 0.44);
+    ctx.globalCompositeOperation = 'source-over';
+    var blobs = 1700;
+    var gl = [];
+    for (var q = 0; q < blobs; q++) gl.push([Math.pow(Math.random(), 0.55), Math.random() * 6.283]);
+    gl.sort(function (a2, b2) { return b2[0] - a2[0]; });
+    for (var k = 0; k < gl.length; k++) {
+      var u = gl[k][0];
+      var rr = u * R;
+      var ang = gl[k][1];
+      var bx = Math.cos(ang) * rr, by = Math.sin(ang) * rr;
+      var br = R * (0.045 + Math.random() * 0.055) * (1 - u * 0.25);
+      var f = 1 - u * 0.80;
+      var kk = 0.26 + 0.52 * f;
+      var col = [
+        Math.min(255, Math.round(ac[0] * (0.55 + 0.45 * f) * kk * 2.0)),
+        Math.min(255, Math.round(ac[1] * (0.55 + 0.45 * f) * kk * 2.0)),
+        Math.min(255, Math.round(ac[2] * (0.55 + 0.45 * f) * kk * 2.0))
+      ];
+      var gb = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+      gb.addColorStop(0, rgba(col, 0.78));
+      gb.addColorStop(0.6, rgba(col, 0.62));
+      gb.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = gb;
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
+    }
+    /* the dust lane: a band of dark dust across the disc, not a drawn line */
+    for (var dd = 0; dd < 130; dd++) {
+      var aa = 0.30 + Math.random() * 2.50;
+      var drr = R * (0.52 + (Math.random() - 0.5) * 0.12);
+      var dx = Math.cos(aa) * drr, dy = Math.sin(aa) * drr;
+      var dr = R * (0.02 + Math.random() * 0.032);
+      var gd = ctx.createRadialGradient(dx, dy, 0, dx, dy, dr);
+      gd.addColorStop(0, 'rgba(4,7,14,0.30)');
+      gd.addColorStop(1, 'rgba(4,7,14,0)');
+      ctx.fillStyle = gd;
+      ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.283); ctx.fill();
+    }
+    /* the bright solid core */
+    ctx.globalCompositeOperation = 'lighter';
+    var core = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.26);
+    core.addColorStop(0, 'rgba(255,255,255,0.98)');
+    core.addColorStop(0.28, rgba(ac2, 0.95));
+    core.addColorStop(0.60, rgba(ac2, 0.38));
     core.addColorStop(1, rgba(ac2, 0));
     ctx.fillStyle = core;
-    ctx.fillRect(-R * 0.30, -R * 0.30, R * 0.60, R * 0.60);
-    var arms = 150;
-    for (var k = 0; k < arms; k++) {
-      var u = k / arms;
-      var rr = u * R;
-      var ang = u * 5.2;
-      var fade = Math.pow(1 - u, 1.5);
-      for (var arm = 0; arm < 2; arm++) {
-        var a2 = ang + arm * Math.PI;
-        var x = Math.cos(a2) * rr, y = Math.sin(a2) * rr * 0.44;
-        ctx.fillStyle = rgba(arm ? ac : ac2, (dark ? 0.42 : 0.22) * fade);
-        ctx.beginPath(); ctx.arc(x, y, 0.7 + fade * 1.1, 0, 6.283); ctx.fill();
-      }
-    }
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.26, 0, 6.283); ctx.fill();
     ctx.restore();
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
 
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function buildLayer() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    layer.width = Math.round(W * dpr); layer.height = Math.round(H * dpr);
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lctx.clearRect(0, 0, W, H);
+    var keep = ctx;
+    ctx = lctx;
+    paintBackdrop(0);
+    ctx = keep;
+    layerReady = true;
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    if (layerReady) {
+      var dx = Math.sin(t / 95) * 6, dy = Math.cos(t / 120) * 5;
+      ctx.drawImage(layer, dx, dy, W, H);
+    }
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
     /* the star field, twinkling and drifting very slowly */
     for (var j = 0; j < stars.length; j++) {
       var st = stars[j];
@@ -2754,7 +2904,7 @@ function gateGranted(user) {
   function start() {
     if (on) return;
     on = true; t0 = 0;
-    palette(); size();
+    palette(); size(); buildLayer();
     if (reduce.matches) { draw(0.6); return; }
     raf = requestAnimationFrame(frame);
   }
@@ -2771,7 +2921,7 @@ function gateGranted(user) {
   window.addEventListener('resize', function () {
     if (!on) return;
     clearTimeout(rt);
-    rt = setTimeout(function () { palette(); size(); if (reduce.matches) draw(0.6); }, 140);
+    rt = setTimeout(function () { palette(); size(); buildLayer(); if (reduce.matches) draw(0.6); }, 140);
   });
   if (reduce.addEventListener) reduce.addEventListener('change', function () { if (on) start(); });
 })();
@@ -6651,7 +6801,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211p'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211q'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
