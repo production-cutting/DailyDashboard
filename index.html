@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z25">
+<meta name="build" content="20261211z26">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1822,8 +1823,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z25"></script>
-<script src="sheet-core.js?v=20261211z25"></script>
+<script src="i18n.js?v=20261211z26"></script>
+<script src="sheet-core.js?v=20261211z26"></script>
 </head>
 <body>
 <div id="gate">
@@ -2073,7 +2074,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z25</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z26</div>
+
 
 
 
@@ -2803,7 +2805,8 @@ async function apiFetch(path, opts) {
   if (o.body && typeof o.body !== 'string' && !(typeof Blob !== 'undefined' && o.body instanceof Blob) && !(o.body instanceof ArrayBuffer)) { o.headers['content-type'] = 'application/json'; o.body = JSON.stringify(o.body); }
   const res = await fetch(API + path, o);
   if (res.status === 401 && !/^\/api\/(auth\/(login|state)|setup)/.test(path)) {
-    saveToken(null); AUTH.user = null;
+    clearDataCaches();
+    saveToken(null); AUTH.user = null; LAST_ACCT = null;
     gateShow('login', 'Your session ended. Sign in again.');
   }
   return res;
@@ -2812,14 +2815,49 @@ async function apiFetch(path, opts) {
    the last answer's ETag goes back with the request, and a 304 means the saved
    copy is still right, so nothing is downloaded and nothing is redrawn. */
 const HTTP_CACHE = 'dd-http-v1';
-function httpCacheGet(k) { try { return JSON.parse(localStorage.getItem(HTTP_CACHE + '|' + k) || 'null'); } catch (e) { return null; } }
-function httpCacheSet(k, v) { try { localStorage.setItem(HTTP_CACHE + '|' + k, JSON.stringify(v)); } catch (e) {} }
-function clearHttpCache() {
+/* Every saved payload belongs to one account. The key carries the account id, so
+   a browser that was used by two people never hands one of them the other's rows,
+   figures or API bodies, and a cache written before sign-in cannot be read after
+   it. With no account there is no key and nothing is read or written. */
+function acctKey() {
   try {
-    Object.keys(localStorage).forEach(k => { if (k.indexOf(HTTP_CACHE + '|') === 0) localStorage.removeItem(k); });
-    localStorage.removeItem(RANGE_KEY);
+    const u = AUTH && AUTH.user;
+    if (!u) return null;
+    const id = String(u.id || u.username || u.email || '').trim();
+    return id ? id.replace(/[^A-Za-z0-9._-]/g, '') : null;
+  } catch (e) { return null; }
+}
+let LAST_ACCT = null;
+let LAST_SIG = null;
+function acctSync() {
+  const now = acctKey();
+  let prev = null;
+  try { prev = localStorage.getItem('dd-acct'); } catch (e) {}
+  if (now && prev && prev !== now) clearDataCaches();
+  if (LAST_ACCT && now && LAST_ACCT !== now) clearDataCaches();
+  LAST_ACCT = now;
+  try { if (now) localStorage.setItem('dd-acct', now); } catch (e) {}
+}
+function clearDataCaches() {
+  try {
+    Object.keys(localStorage).forEach(k => {
+      if (k.indexOf(HTTP_CACHE + '|') === 0 || k.indexOf(RANGE_KEY) === 0 || k.indexOf(FIGS_KEY) === 0) localStorage.removeItem(k);
+    });
   } catch (e) {}
 }
+function httpCacheGet(k) {
+  const a = acctKey(); if (!a) return null;
+  try { return JSON.parse(localStorage.getItem(HTTP_CACHE + '|u' + a + '|' + k) || 'null'); } catch (e) { return null; }
+}
+function httpCacheSet(k, v) {
+  const a = acctKey(); if (!a) return;
+  try { localStorage.setItem(HTTP_CACHE + '|u' + a + '|' + k, JSON.stringify(v)); } catch (e) {}
+}
+function httpCacheDel(k) {
+  const a = acctKey(); if (!a) return;
+  try { localStorage.removeItem(HTTP_CACHE + '|u' + a + '|' + k); } catch (e) {}
+}
+function clearHttpCache() { clearDataCaches(); }
 async function apiCachedJson(path, key) {
   const c = httpCacheGet(key);
   const headers = {};
@@ -2832,12 +2870,20 @@ async function apiCachedJson(path, key) {
      request fails, which left the screen on rows that were no longer right. */
   try { res = await apiFetch(path, { headers: headers, cache: 'no-cache' }); }
   catch (e) {
-    try { res = await apiFetch(path, { cache: 'no-cache' }); } catch (e2) { return { body: c ? c.body : null, fresh: false }; }
+    /* a request that did not arrive is not an answer: the saved copy is dropped
+       and nothing is painted from it, because it cannot be shown to be this
+       account's current data */
+    try { res = await apiFetch(path, { cache: 'no-cache' }); }
+    catch (e2) { httpCacheDel(key); return { body: null, fresh: false, error: 'offline' }; }
   }
   if (res.status === 304) return { body: c ? c.body : null, fresh: false };
-  if (!res.ok) return { body: c ? c.body : null, fresh: false, error: res.status };
+  if (!res.ok) {
+    /* refused or failed: the saved copy goes, and the caller gets no rows */
+    httpCacheDel(key);
+    return { body: null, fresh: false, error: res.status };
+  }
   let body = null;
-  try { body = await res.json(); } catch (e) { return { body: c ? c.body : null, fresh: false }; }
+  try { body = await res.json(); } catch (e) { httpCacheDel(key); return { body: null, fresh: false, error: 'unreadable' }; }
   httpCacheSet(key, { etag: res.headers.get('etag') || '', body: body, t: Date.now() });
   return { body: body, fresh: true };
 }
@@ -3120,6 +3166,15 @@ function greetLine() {
 }
 function applyUser() {
   const u = AUTH.user; if (!u) return;
+  /* the account or its permissions may have changed since this tab was last
+     used: a different account, or the same one with a different role, must not
+     inherit anything saved for the one before */
+  try {
+    const sig = acctKey() + '|' + (u.role || '') + '|' + (u.perms ? JSON.stringify(u.perms) : '');
+    if (LAST_SIG && LAST_SIG !== sig) clearDataCaches();
+    LAST_SIG = sig;
+    acctSync();
+  } catch (e) {}
   greetLine();
   const name = u.display_name || u.username;
   avFill($('whoAv'), u);
@@ -3137,7 +3192,8 @@ function applyUser() {
 }
 async function signOut() {
   try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
-  saveToken(null); AUTH.user = null;
+  clearDataCaches();
+  saveToken(null); AUTH.user = null; LAST_ACCT = null;
   try { localStorage.removeItem('dd-last-active'); } catch (e) {}
   try { location.replace(location.pathname + location.search); } catch (e) { location.reload(); }
 }
@@ -7088,21 +7144,26 @@ const RANGE_KEY = 'dd-range-v1';
    card where a figure was a moment ago; the live rows replace them when they
    land. The saved range above does the same for the rows themselves. */
 const FIGS_KEY = 'dd-figs-v1';
-function figsSave(o) { try { localStorage.setItem(FIGS_KEY, JSON.stringify(o)); } catch (e) {} }
+function figsKey() { const a = acctKey(); return a ? FIGS_KEY + '|u' + a : null; }
+function figsSave(o) { const k = figsKey(); if (!k) return; try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} }
 function figsRead(from, to) {
+  const k = figsKey(); if (!k) return null;
   try {
-    const j = JSON.parse(localStorage.getItem(FIGS_KEY) || 'null');
+    const j = JSON.parse(localStorage.getItem(k) || 'null');
     if (!j || j.f !== from || j.t !== to) return null;
     return j;
   } catch (e) { return null; }
 }
+function rangeKey() { const a = acctKey(); return a ? RANGE_KEY + '|u' + a : null; }
 function rangeSave(rows, from, to, all) {
-  try { localStorage.setItem(RANGE_KEY, JSON.stringify({ from: from, to: to, all: !!all, n: rows.length, t: Date.now(), rows: rows })); }
+  const k = rangeKey(); if (!k) return;
+  try { localStorage.setItem(k, JSON.stringify({ from: from, to: to, all: !!all, n: rows.length, t: Date.now(), rows: rows })); }
   catch (e) {}
 }
 function rangeRead(from, to, all) {
+  const k = rangeKey(); if (!k) return null;
   try {
-    const j = JSON.parse(localStorage.getItem(RANGE_KEY) || 'null');
+    const j = JSON.parse(localStorage.getItem(k) || 'null');
     if (!j || j.from !== from || j.to !== to || !!j.all !== !!all || !Array.isArray(j.rows) || !j.rows.length) return null;
     return j.rows;
   } catch (e) { return null; }
@@ -7274,7 +7335,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z25'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z26'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
