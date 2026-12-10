@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z4">
+<meta name="build" content="20261211z5">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1757,8 +1758,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z4"></script>
-<script src="sheet-core.js?v=20261211z4"></script>
+<script src="i18n.js?v=20261211z5"></script>
+<script src="sheet-core.js?v=20261211z5"></script>
 </head>
 <body>
 <div id="gate">
@@ -2008,7 +2009,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z4</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z5</div>
+
 
 
 
@@ -4394,6 +4396,9 @@ async function boot(hasImport) {
       }
       ovDayUi(ds);
     }
+    /* the page opens on the whole range the picker shows, not on the newest day:
+       the cards, the tables, the finder and the print all read the same rows */
+    if (!IMPORT_ACTIVE && OV_FROM && OV_TO && OV_FROM !== OV_TO) liveRangeLoad();
   }
   const dates = [...new Set(ENTRIES.map(e => e.date))].sort();
   const d = dates[dates.length - 1] || '';
@@ -6645,8 +6650,23 @@ function renderFinderBlock() {
         + (szCols.length ? '<th class="szgrp" colspan="' + szCols.length + '">Sizes</th>' : '<th class="szgrp" rowspan="2">Sizes</th>')
         + '<th rowspan="2">Type</th><th rowspan="2">Date</th></tr>'
         + (szCols.length ? '<tr>' + NET_SIZES.map(z => '<th class="r szn">' + esc(z.name) + (z.range ? '<span class="rg">' + esc(z.range) + '</span>' : '') + '</th>').join('') + '</tr>' : '')
-        + '</thead><tbody>' + layRows + '</tbody></table></div>'
+        + '</thead><tbody>' + layRows + '</tbody>' + layFoot(lays, szCols, 'Total') + '</table></div>'
       : '<div class="netdet-empty" style="margin-top:8px">No laying recorded for this model in the range in view.</div>');
+}
+
+/* The totals under a list of layings: the same size columns as the rows above,
+   summed, with the row count beside the qty so the block closes like the plan
+   block above it. */
+function layFoot(lays, szCols, label) {
+  const sz = {}; let qty = 0;
+  lays.forEach(e => {
+    qty += Number(e.qty) || 0;
+    (e.sizes || []).forEach(p => { const k = sizeKey(p[0]); if (k) sz[k] = (sz[k] || 0) + (Number(p[1]) || 0); });
+  });
+  return '<tfoot><tr><td colspan="3">' + (label || 'Total') + '</td>'
+    + '<td class="r">' + fmt(qty) + '</td>'
+    + szCols.map(k => '<td class="r szn">' + (sz[k] ? fmt(sz[k]) : '\u2014') + '</td>').join('')
+    + '<td>' + lays.length + ' laying' + (lays.length === 1 ? '' : 's') + '</td><td></td></tr></tfoot>';
 }
 
 /* A PO number answers the way a model does: the plan block for every model
@@ -6691,13 +6711,16 @@ function renderPoBlock(out, q) {
         + (szCols.length ? '<th class="szgrp" colspan="' + szCols.length + '">Sizes</th>' : '<th class="szgrp" rowspan="2">Sizes</th>')
         + '<th rowspan="2">Type</th><th rowspan="2">Date</th></tr>'
         + (szCols.length ? '<tr>' + NET_SIZES.map(z => '<th class="r szn">' + esc(z.name) + (z.range ? '<span class="rg">' + esc(z.range) + '</span>' : '') + '</th>').join('') + '</tr>' : '')
-        + '</thead><tbody>' + layRows + '</tbody></table></div>'
+        + '</thead><tbody>' + layRows + '</tbody>' + layFoot(lays, szCols, 'Total for ' + nm) + '</table></div>'
       + '</div>';
   });
   out.innerHTML = '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 2px">'
     + '<h3 style="margin:0;font-size:var(--fs-13)">' + esc(pos.length === 1 ? 'PO ' + pos[0] : pos.length + ' POs matching \u201c' + q + '\u201d') + '</h3>'
     + '<span class="chip" style="font-size:var(--fs-11);padding:3px 9px">' + models.length + ' model' + (models.length === 1 ? '' : 's') + ' \u00b7 ' + rows.length + ' row' + (rows.length === 1 ? '' : 's') + ' \u00b7 ' + fmt(total) + ' pcs</span></div>'
-    + blocks.join('');
+    + blocks.join('')
+    + (models.length > 1 ? '<div class="sz-wrap" style="overflow:auto;margin-top:10px"><table class="an-tb sz-tb">'
+        + layFoot(rows, szCols, 'Total for ' + (pos.length === 1 ? 'PO ' + pos[0] : 'these POs'))
+        + '</table></div>' : '');
 }
 
 function renderNetBlock(rows) {
@@ -6813,17 +6836,24 @@ async function liveRangeLoad() {
   const want = OV_ALL ? days : days.filter(d => d >= OV_FROM && d <= OV_TO);
   const list = want.length ? want : [OV_FROM];
   if (list.length > 1) toast('Reading ' + list.length + ' days\u2026');
-  const rows = [];
-  for (const d of list) {
-    let data = null;
-    try {
-      const res = await apiFetch('/api/day/' + encodeURIComponent(d));
-      if (res.ok) data = await res.json();
-    } catch (e) {}
-    if (gen !== liveRangeGen) return;
-    if (data && Array.isArray(data.rows)) rows.push(...data.rows);
-  }
+  /* the days are read side by side, a few at a time, so a 28 day range lands in
+     a second instead of waiting on 28 round trips one after another */
+  const per = new Array(list.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) {
+      const i = next++;
+      try {
+        const res = await apiFetch('/api/day/' + encodeURIComponent(list[i]));
+        if (res.ok) { const data = await res.json(); if (data && Array.isArray(data.rows)) per[i] = data.rows; }
+      } catch (e) {}
+      if (gen !== liveRangeGen) return;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, list.length) }, worker));
   if (gen !== liveRangeGen) return;
+  const rows = [];
+  per.forEach(r => { if (r) rows.push(...r); });
   RAW = rows;
   state.dest.clear(); state.proj.clear(); state.q = ''; state.sort = null;
   const q = $('q'); if (q) q.value = '';
@@ -6928,7 +6958,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z4'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z5'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
