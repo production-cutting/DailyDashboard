@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z50">
+<meta name="build" content="20261211z51">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -767,6 +768,8 @@ body.view-analytics #viewAnalytics{display:block}
 .an-col-t b{position:absolute;left:50%;transform:translateX(-50%);font-size:var(--fs-10);font-weight:600;color:var(--tx2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .an-col-l{font-size:var(--fs-10);color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-col.hot .an-col-t i{background:linear-gradient(180deg,var(--ac2),var(--ac))}
+/* the size card's labels read like the entries table header: size on top, its range under it */
+.an-col-rg{display:block;font-size:9px;line-height:1.3;color:var(--tx3);letter-spacing:.02em}
 .an-donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:2px}
 .an-donut svg{flex:0 0 auto;overflow:visible}
 .an-donut .an-legend{flex:1 1 210px;min-width:210px;display:flex;flex-direction:column;gap:4px}
@@ -1885,8 +1888,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z50"></script>
-<script src="sheet-core.js?v=20261211z50"></script>
+<script src="i18n.js?v=20261211z51"></script>
+<script src="sheet-core.js?v=20261211z51"></script>
 </head>
 <body>
 <div id="gate">
@@ -2136,7 +2139,8 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z50</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z51</div>
+
 
 
 
@@ -6093,7 +6097,7 @@ function anCols(items, opts) {
     const h = pct(it.v, max) * 0.86;
     return `<div class="an-col${it.key === hot ? ' hot' : ''}" title="${esc(it.label)} · ${fmt(it.v)} pcs">
         <div class="an-col-t"><i style="height:${Math.max(h, 1.5)}%"></i><b style="bottom:calc(${Math.max(h, 1.5)}% + 4px)">${fmt(it.v)}</b></div>
-        <div class="an-col-l">${esc(it.label)}</div>
+        <div class="an-col-l">${esc(it.label)}${it.sub === undefined ? '' : `<span class="an-col-rg">${it.sub ? esc(it.sub) : '&nbsp;'}</span>`}</div>
       </div>`;
   }).join('')}</div>`;
 }
@@ -6144,7 +6148,8 @@ function anSizeCard(rows) {
   const order = SIZE_IDX.map(j => AN_SIZE[H[j]] || H[j]);
   const m = new Map();
   rows.forEach(r => r.sizes.forEach(([n, q]) => m.set(n, (m.get(n) || 0) + q)));
-  const items = order.filter(n => m.has(n)).map(n => ({ key: n, label: n, v: m.get(n) }));
+  const rg = new Map(NET_SIZES.map(z => [z.key, z.range || '']));
+  const items = order.filter(n => m.has(n)).map(n => ({ key: n, label: n, sub: rg.get(n) || '', v: m.get(n) }));
   const total = sum(items.map(i => i.v));
   const top = items.slice().sort((a, b) => b.v - a.v)[0];
   anEl('anCardSize').innerHTML = `
@@ -7512,7 +7517,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z50'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z51'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
