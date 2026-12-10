@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z16">
+<meta name="build" content="20261211z17">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1797,8 +1798,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z16"></script>
-<script src="sheet-core.js?v=20261211z16"></script>
+<script src="i18n.js?v=20261211z17"></script>
+<script src="sheet-core.js?v=20261211z17"></script>
 </head>
 <body>
 <div id="gate">
@@ -2048,7 +2049,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z16</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z17</div>
+
 
 
 
@@ -3709,6 +3711,7 @@ async function loadDay(day) {
   const data = await res.json();
   if (!Array.isArray(data.rows) || !data.rows.length) throw new Error('The cutting API returned no rows for ' + data.date);
   RAW = data.rows;
+  FIG_READY = true;
   const tot = data.aggregates && data.aggregates.totals;
   const qty = tot ? tot.qty : data.rows.reduce((a, r) => a + (Number(r[18]) || 0), 0);
   $('srcNote').textContent = 'Source: Daily Cutting.xlsx \u00b7 read live from the Neon cutting database through the API \u00b7 latest cutting day, '
@@ -3829,7 +3832,7 @@ function spark(values, w, h, hot) {
   </svg>`;
 }
 
-function renderKPIs(rows) {
+function renderKPIs(rows, waiting) {
   const total = sum(rows.map(r => r.qty));
   const n = rows.length;
   const avg = n ? Math.round(total / n) : 0;
@@ -3839,6 +3842,25 @@ function renderKPIs(rows) {
   const perEntry = rows.map(r => r.qty);
   const sizeCurve = SIZE_IDX.map(j => sum(rows.map(r => Number(r.row[j]) || 0)));
   const layings = [...new Set(rows.map(r => r.laying).filter(v => v !== ''))].sort((a, b) => a - b);
+  /* the figures stay on a dash until the rows and the plan have both landed:
+     every one of them is computed from those two, and a figure built from half
+     of them is a wrong number, not a smaller one */
+  if (waiting) {
+    const hold = [
+      { hot: 1, lbl: 'Qty cut', u: 'pcs' },
+      { lbl: 'Entries', u: 'rows' },
+      { lbl: 'Avg per entry', u: 'pcs' },
+      { lbl: 'Batches', u: '' }
+    ];
+    $('kpis').innerHTML = hold.map(c => `
+      <div class="kpi${c.hot ? ' hot' : ''}">
+        <div class="lbl">${c.lbl}</div>
+        <div class="v num">—<small>${c.u}</small></div>
+        <div class="f">reading the entries…</div>
+        <div class="spark"></div>
+      </div>`).join('');
+    return;
+  }
   const cards = [
     { hot: 1, lbl: 'Qty cut', v: fmt(total), u: 'pcs', f: `${n} entries · shift ${[...new Set(rows.map(r => r.shift))].join(', ') || '—'}`, sp: sizeCurve },
     { lbl: 'Entries', v: fmt(n), u: 'rows', f: `${projects.length} project${projects.length === 1 ? '' : 's'}`, sp: perEntry },
@@ -4323,6 +4345,7 @@ function renderFilterMenus() {
 /* ================= render ================= */
 function render() {
   const rows = view();
+  const waiting = !FIG_READY;
   const total = sum(rows.map(r => r.qty));
   const projects = new Set(rows.map(r => r.project));
   const dests = new Set(rows.map(r => r.dest));
@@ -4338,13 +4361,14 @@ function render() {
   const stale = !IMPORT_ACTIVE && dts.length === 1 && dts[0] !== new Date().toLocaleDateString('en-CA')
     && (!newest || dts[0] === newest);
   $('headSub').textContent = (dayTxt ? dayTxt + ' \u00b7 ' : '')
-    + `${fmt(total)} pcs across ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} · ${projects.size} project${projects.size === 1 ? '' : 's'} · ${dests.size} destination${dests.size === 1 ? '' : 's'}`
-    + (stale ? ' \u00b7 newest day in the data, not today' : '');
-  $('qtyChip').innerHTML = `<b>${fmt(total)}</b> pcs`;
+    + (waiting ? 'reading the entries…'
+      : `${fmt(total)} pcs across ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} · ${projects.size} project${projects.size === 1 ? '' : 's'} · ${dests.size} destination${dests.size === 1 ? '' : 's'}`
+        + (stale ? ' \u00b7 newest day in the data, not today' : ''));
+  $('qtyChip').innerHTML = waiting ? '<b>—</b> pcs' : `<b>${fmt(total)}</b> pcs`;
   $('navboard').textContent = rows.length;
   $('boardCount').textContent = rows.length + (rows.length === 1 ? ' entry' : ' entries');
-  $('sideTotal').innerHTML = `${fmt(total)} <span style="font-size:var(--fs-11);color:var(--mut);font-weight:500">pcs</span>`;
-  $('sideSub').textContent = `${rows.length} entries · ${projects.size} projects`;
+  $('sideTotal').innerHTML = (waiting ? '—' : fmt(total)) + ' <span style="font-size:var(--fs-11);color:var(--mut);font-weight:500">pcs</span>';
+  $('sideSub').textContent = waiting ? 'reading the entries…' : `${rows.length} entries · ${projects.size} projects`;
   if (typeof neonTerm === 'function') neonTerm();
   const all = sum(ENTRIES.map(r => r.qty));
   $('sideBar').style.width = (all ? pct(total, all) : 0) + '%';
@@ -4352,7 +4376,7 @@ function render() {
      used to vanish whenever an earlier block failed */
   const safe = (fn) => { try { fn(); } catch (e) { console.error('render_block', e && e.stack ? e.stack : String(e)); } };
   renderInsights(rows);
-  safe(() => renderKPIs(rows));
+  safe(() => renderKPIs(rows, waiting));
   safe(() => mfRender());
   safe(() => renderProjBlock(rows));
   safe(() => renderNetBlock(rows));
@@ -4369,8 +4393,9 @@ function render() {
   safe(() => renderFilterMenus());
   /* the ink of the figures and of the lit card is measured on the cards that were just built */
   try { apInkRefresh(); } catch (e) {}
-  /* the figures and charts settle into place after the cards are built */
-  try { moPass(); } catch (e) {}
+  /* the figures and charts settle into place after the cards are built, but
+     nothing counts into place while the figures are still held on a dash */
+  if (!waiting) try { moPass(); } catch (e) {}
 }
 
 /* ================= motion =================
@@ -4380,6 +4405,10 @@ function render() {
    way. Every animation ends on exactly the figure the static page prints, print
    lands every figure before the frame, and prefers-reduced-motion turns the whole
    set off. No table cell is ever animated, so nothing delays reading a table. */
+/* No computed figure is painted before the data it needs has landed. While the
+   rows or the plan are still on their way the cards, the header total and the
+   CUT TODAY box hold a dash, so a half-built state is never read as a number. */
+let FIG_READY = false;
 const MO_REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let MO_PRINT = false;
 const MO_TEXT = new Set();
@@ -4406,7 +4435,10 @@ function moCount(node, to) {
   if (node._raf) cancelAnimationFrame(node._raf);
   const t0 = performance.now();
   const step = now => {
-    const p = Math.min(1, (now - t0) / MO_COUNT), e = 1 - Math.pow(1 - p, 3);
+    /* a frame can be stamped before the tick that scheduled it, which made the
+     count read a negative figure for a moment; the progress is clamped to the
+     run so the figure only ever climbs from zero to its own value */
+  const p = Math.max(0, Math.min(1, (now - t0) / MO_COUNT)), e = 1 - Math.pow(1 - p, 3);
     node.nodeValue = fmt(Math.round(from + (to - from) * e));
     if (p < 1) node._raf = requestAnimationFrame(step);
     else { node.nodeValue = fmt(to); node._raf = 0; MO_TEXT.delete(node); }
@@ -7059,6 +7091,7 @@ async function liveRangeLoad() {
     per.forEach(r => { if (r) rows.push(...r); });
   }
   RAW = rows;
+  FIG_READY = true;
   rangeSave(rows, OV_FROM, OV_TO, OV_ALL);
   state.dest.clear(); state.proj.clear(); state.q = ''; state.sort = null;
   const q = $('q'); if (q) q.value = '';
@@ -7163,7 +7196,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z16'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z17'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
