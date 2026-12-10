@@ -5819,6 +5819,34 @@ async function doImportDay(sql, request, origin, me) {
   return json({ ok: true, date: day, entries: c.entries, qty: c.qty, sizes: sizes.length, by: me.username }, 200, origin);
 }
 __name(doImportDay, "doImportDay");
+async function rangeEntries(sql, from, to) {
+  const entries = await sql`
+    select id, po_no, project_color, batch, laying_no, qty, garment_type, recorded_by, sv_name,
+           shift, sent_to, status, source_row, cut_date::text as cut_date
+    from cutting.cut_entry where cut_date between ${from}::date and ${to}::date
+    order by cut_date, source_row`;
+  const sizes = await sql`
+    select es.entry_id, es.size_code, es.qty
+    from cutting.entry_size es join cutting.cut_entry e on e.id = es.entry_id
+    where e.cut_date between ${from}::date and ${to}::date`;
+  const byEntry = /* @__PURE__ */ new Map();
+  for (const s of sizes) {
+    const k = String(s.entry_id);
+    if (!byEntry.has(k)) byEntry.set(k, /* @__PURE__ */ new Map());
+    byEntry.get(k).set(s.size_code, Number(s.qty));
+  }
+  return entries.map((e) => {
+    const m = byEntry.get(String(e.id)) || /* @__PURE__ */ new Map();
+    return [
+      e.po_no, e.project_color, e.batch,
+      e.laying_no === null ? "" : String(e.laying_no),
+      ...SIZES.map((c) => m.has(c) ? m.get(c) : ""),
+      Number(e.qty), e.garment_type || "", e.cut_date, e.recorded_by || "", e.sv_name || "",
+      e.shift === null ? "" : Number(e.shift), e.sent_to || "", e.status || ""
+    ];
+  });
+}
+
 async function dayEntries(sql, day) {
   const entries = await sql`
     select id, po_no, project_color, batch, laying_no, qty, garment_type, recorded_by, sv_name,
@@ -6513,6 +6541,16 @@ var index_default = {
             from cutting.cut_entry e join cutting.entry_size s on s.entry_id = e.id
             group by 1, 2) t group by model order by model`;
         return json({ rows: rows.map((r) => ({ model: r.model, qty: r.qty, sizes: r.sizes || {} })) }, 200, origin);
+      }
+      if (path === "/api/range" && method === "GET") {
+        const from = url.searchParams.get("from") || "";
+        const to = url.searchParams.get("to") || "";
+        const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+        if (!isDay(from) || !isDay(to) || to < from) {
+          return json({ error: "bad_range", hint: "from and to as YYYY-MM-DD, from first" }, 400, origin);
+        }
+        const rows = await rangeEntries(sql, from, to);
+        return json({ from, to, headers: HEADERS, count: rows.length, rows }, 200, origin);
       }
       const m = path.match(/^\/api\/day\/([^/]+)(\/entries|\/aggregates)?$/);
       if (m && method === "GET") {
