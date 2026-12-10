@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z9">
+<meta name="build" content="20261211z10">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -607,6 +608,13 @@ tbody tr:hover td:first-child{background:var(--soft)}
 /* ---------- analytics view (Power BI style) ---------- */
 #viewAnalytics{display:none}
 body.view-analytics #viewDash{display:none}
+/* Find a model is its own page: the finder card, and nothing of the overview or
+   the details underneath it */
+body.view-find #viewDash{display:block}
+body.view-find #viewDash > *{display:none !important}
+body.view-find #viewDash > #finderSec{display:block !important;margin-top:0 !important}
+body.view-find #viewAnalytics,body.view-find #viewUsers{display:none !important}
+/* the finder carries its own title, so the page needs nothing above it */
 body.view-analytics #viewAnalytics{display:block}
 #viewAnalytics .an-bar{margin-bottom:12px}
 .an-dtrange{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
@@ -1784,8 +1792,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z9"></script>
-<script src="sheet-core.js?v=20261211z9"></script>
+<script src="i18n.js?v=20261211z10"></script>
+<script src="sheet-core.js?v=20261211z10"></script>
 </head>
 <body>
 <div id="gate">
@@ -2035,7 +2043,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z9</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z10</div>
+
 
 
 
@@ -4402,6 +4411,7 @@ addEventListener('DOMContentLoaded', () => {
   });
 });
 
+let V12_REVEAL = null;
 addEventListener('beforeprint', () => { MO_PRINT = true; moLand(); });
 addEventListener('afterprint', () => { MO_PRINT = false; });
 if (MO_REDUCED.addEventListener) MO_REDUCED.addEventListener('change', () => { if (MO_REDUCED.matches) moLand(); });
@@ -4560,7 +4570,7 @@ async function boot(hasImport) {
     var cur = null;
     function reset(el) { if (el) { el.style.transform = ''; el.classList.remove('v12-tilt'); } }
     document.addEventListener('pointermove', function (e) {
-      if (reduce.matches || !fine.matches || (typeof MO_PRINT !== 'undefined' && MO_PRINT) ||
+      if (reduce.matches || !fine.matches || innerWidth < 900 || (typeof MO_PRINT !== 'undefined' && MO_PRINT) ||
           document.documentElement.getAttribute('data-style')) {
         if (cur) { reset(cur); cur = null; }
         return;
@@ -4592,9 +4602,10 @@ async function boot(hasImport) {
       setTimeout(function () { o.classList.add('out'); }, 170);
       setTimeout(function () { if (o.parentNode) o.remove(); }, 660);
     }
-    document.querySelectorAll('.nav a').forEach(function (a) {
-      a.addEventListener('click', function () { reveal(a); });
-    });
+    /* the reveal is fired from the view switch itself, so it lands the same
+       whether the view changed from the sidebar, a link inside the page, the
+       hash, or a button that calls anShow */
+    V12_REVEAL = reveal;
   })();
 
   $('exportBtn').onclick = () => exportWorkbook();
@@ -7060,7 +7071,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z9'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z10'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -7241,7 +7252,9 @@ async function backToLive() {
 
 /* ---------- url state ---------- */
 function anSyncUrl() {
-  const h = AN.view === 'analytics' ? '#analytics' : AN.view === 'users' ? '#users' : (location.hash && location.hash !== '#analytics' && location.hash !== '#users' ? location.hash : '');
+  const h = AN.view === 'analytics' ? '#analytics' : AN.view === 'users' ? '#users'
+    : AN.view === 'find' ? '#findmodel'
+    : (location.hash && location.hash !== '#analytics' && location.hash !== '#users' && location.hash !== '#findmodel' ? location.hash : '');
   /* uploaded rows only exist in this tab, so its filters cannot go into a link */
   if (AN.src === 'file') { try { history.replaceState(null, '', location.pathname + h); } catch (e) {} return; }
   const o = {};
@@ -7292,8 +7305,21 @@ function anShow(v, target) {
 }
 function anShowNow(v, target) {
   AN.view = v;
+  if (V12_REVEAL) {
+    const icon = document.querySelector('.nav a[data-view="' + (v === 'analytics' ? 'analytics' : v === 'users' ? 'users' : v === 'find' ? 'find' : 'dash') + '"]')
+      || document.querySelector('.nav a.on');
+    if (icon) V12_REVEAL(icon);
+  }
   document.body.classList.toggle('view-analytics', v === 'analytics');
   document.body.classList.toggle('view-users', v === 'users');
+  document.body.classList.toggle('view-find', v === 'find');
+  if (v === 'find') {
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === 'find'));
+    document.body.classList.remove('drawer');
+    scrollTo({ top: 0, behavior: 'auto' });
+    renderFinderBlock();
+    const f = $('fmQ'); if (f) setTimeout(() => f.focus(), 240);
+  }
   if (v === 'users') {
     document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.view === 'users'));
     document.body.classList.remove('drawer');
@@ -7495,7 +7521,11 @@ function anInit() {
   });
 
   document.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => {
-    if (a.dataset.view === 'find') { anShow('dash', 'findmodel'); const f = $('fmQ'); if (f) setTimeout(() => f.focus(), 260); }
+    /* a section of the page the account is already on: the view does not switch,
+       so the reveal is fired here, from the icon that was clicked */
+    const dest = a.dataset.view === 'analytics' ? 'analytics' : a.dataset.view === 'users' ? 'users' : a.dataset.view === 'find' ? 'find' : 'dash';
+    if (V12_REVEAL && AN.view === dest) V12_REVEAL(a);
+    if (a.dataset.view === 'find') { anShow('find'); }
     else if (a.dataset.view === 'analytics') anShow('analytics');
     else if (a.dataset.view === 'users') anShow('users');
     else anShow('dash', (a.getAttribute('href') || '').replace('#', ''));
@@ -7503,11 +7533,13 @@ function anInit() {
   addEventListener('hashchange', () => {
     if (location.hash === '#analytics') anShow('analytics');
     else if (location.hash === '#users' && canDo('users')) anShow('users');
+    else if (location.hash === '#findmodel') anShow('find');
   });
 
   anReadUrl();
   if (location.hash === '#analytics') anShow('analytics');
   else if (location.hash === '#users' && canDo('users')) anShow('users');
+  else if (location.hash === '#findmodel') anShow('find');
 }
 
 /* ================= analytics: export to Excel ================= */
