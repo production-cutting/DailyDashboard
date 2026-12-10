@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211k">
+<meta name="build" content="20261211l">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1076,6 +1077,11 @@ body:not(.authed) .gate-btn{letter-spacing:.1em;text-transform:uppercase;font-si
   #gate.granted .hud-granted{animation:none !important}
 }
 @media print{#gateGrid,.hud-ring,.hud-corners,.gate-vig{display:none !important}}
+/* The ambient sky is a fixed overlay, so it paints over anything not stacked above it.
+   Every surface that carries a background sits above it: no star, orbit or glow can land
+   inside a card, a chart, a table or the sidebar. The page gaps keep the ambient as it is. */
+.card,.kpi,.ecard,.daycard,.an-card,.pf-card,.an-bar,.an-kpi,.col,.tbl-card{position:relative;z-index:1}
+@media (min-width:901px){.side{position:relative;z-index:1}}
 @media print{#neonSky,.term,.term-win{display:none !important}}
 @media (prefers-reduced-motion:reduce){#neonSky .sky-l,#neonSky .orbit,.term .cur,body:not(.authed) .gate-card{animation:none !important}}
 @media print{
@@ -1281,7 +1287,14 @@ html[data-font="mono"] select,html[data-font="mono"] textarea{
 
   #details{margin-top:8px}
   .tbl-head{padding:8px 10px}
-  .tw{overflow:visible;max-height:none;-webkit-mask-image:none;mask-image:none;padding-right:2mm}
+  /* the screen fits the rows to the window with an inline max-height; on paper that
+     clipped the table and let the rows run over the note under it */
+  .tw{overflow:visible !important;max-height:none !important;-webkit-mask-image:none;mask-image:none;padding-right:2mm}
+  .an-tablewrap{overflow:visible !important;max-height:none !important;margin:0}
+  /* six KPI cards do not fit the sheet in one row; three and three do */
+  .an-kpis{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  /* a row stays whole: no half row at a page edge */
+  tr,li{break-inside:avoid;page-break-inside:avoid}
   table{font-size:6pt;width:100%;max-width:100%}
   thead{display:table-header-group}
   thead th{position:static;background:var(--soft);padding:4px 1px;font-size:5.6pt;white-space:normal}
@@ -1482,6 +1495,7 @@ table.netdet td.pos{color:inherit}
 .sz-tb thead tr+tr th{padding-top:2px;color:var(--tx3)}
 .sz-tb td.szn,.sz-tb th.szn{min-width:46px;text-align:right}
 .sz-tb thead th.szn{color:var(--tx3);font-weight:600}
+.sz-tb thead th.szn .rg{display:block;font-size:var(--fs-10);color:var(--tx3);font-weight:500;letter-spacing:0}
 .sz-tb thead th.szgrp{border-bottom:1px solid var(--line)}
 
 .netdet-empty{padding:8px 12px;color:var(--tx3);font-size:var(--fs-11)}
@@ -1571,8 +1585,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
 </style>
-<script src="i18n.js?v=20261211k"></script>
-<script src="sheet-core.js?v=20261211k"></script>
+<script src="i18n.js?v=20261211l"></script>
+<script src="sheet-core.js?v=20261211l"></script>
 </head>
 <body>
 <div id="gate">
@@ -1774,7 +1788,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211k</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211l</div>
+
 
 
 
@@ -6161,18 +6176,12 @@ function renderFinderBlock() {
   const nm = (NETS.names && NETS.names[normModel(x.model)]) || x.model;
   const lays = (ENTRIES || []).filter(e => normModel(e.project) === normModel(x.model))
     .sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.layingTxt || '').localeCompare(String(b.layingTxt || ''), 'en', { numeric: true }));
-  const szOrder = NET_SIZE_ORDER;
-  /* every size that any laying in view carries becomes its own column, headed
-     by the size name, with that laying's pieces under it - the sheet's own
-     shape rather than one cell listing "3XL 90 4XL 180 ..." */
-  const szName = {};
-  NET_SIZES.forEach(z => { szName[z.key] = z.name; });
-  const szSeen = new Set();
-  lays.forEach(e => (e.sizes || []).forEach(p => { const k = sizeKey(p[0]); if (k) szSeen.add(k); }));
-  const szCols = [...szSeen].sort((a, b) => {
-    const ia = szOrder.indexOf(a), ib = szOrder.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  });
+  /* The laying rows carry the same size columns as the block above them: every
+     size the block has, in the block's order, headed the same way (the size with
+     its range under it). A size with nothing in that laying shows the block's own
+     dash, so the two tables read as one shape instead of the lower one dropping
+     the sizes this PO did not cut. */
+  const szCols = NET_SIZES.map(z => z.key);
   const layRows = lays.map(e => {
     const got = {};
     (e.sizes || []).forEach(p => { const k = sizeKey(p[0]); if (k) got[k] = (got[k] || 0) + (Number(p[1]) || 0); });
@@ -6191,7 +6200,7 @@ function renderFinderBlock() {
         + '<th class="r" rowspan="2">Qty</th>'
         + (szCols.length ? '<th class="szgrp" colspan="' + szCols.length + '">Sizes</th>' : '<th class="szgrp" rowspan="2">Sizes</th>')
         + '<th rowspan="2">Type</th><th rowspan="2">Date</th></tr>'
-        + (szCols.length ? '<tr>' + szCols.map(k => '<th class="r szn">' + esc(szName[k] || k) + '</th>').join('') + '</tr>' : '')
+        + (szCols.length ? '<tr>' + NET_SIZES.map(z => '<th class="r szn">' + esc(z.name) + (z.range ? '<span class="rg">' + esc(z.range) + '</span>' : '') + '</th>').join('') + '</tr>' : '')
         + '</thead><tbody>' + layRows + '</tbody></table></div>'
       : '<div class="netdet-empty" style="margin-top:8px">No laying recorded for this model in the range in view.</div>');
 }
@@ -6424,7 +6433,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211k'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211l'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
