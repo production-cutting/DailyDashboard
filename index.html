@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z17">
+<meta name="build" content="20261211z18">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1798,8 +1799,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z17"></script>
-<script src="sheet-core.js?v=20261211z17"></script>
+<script src="i18n.js?v=20261211z18"></script>
+<script src="sheet-core.js?v=20261211z18"></script>
 </head>
 <body>
 <div id="gate">
@@ -2049,7 +2050,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z17</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z18</div>
+
 
 
 
@@ -7068,7 +7070,13 @@ async function liveRangeLoad() {
       const same = (function () {
         try { return JSON.stringify(RAW) === JSON.stringify(rows); } catch (e) { return false; }
       })();
-      if (same) { rangeSave(rows, OV_FROM, OV_TO, OV_ALL); return; }
+      if (same) {
+        /* the rows on screen are already the right ones: the figures they hold
+           on a dash are released here, with no second read and no flicker */
+        rangeSave(rows, OV_FROM, OV_TO, OV_ALL);
+        if (!FIG_READY) { FIG_READY = true; build(); render(); }
+        return;
+      }
     }
   } catch (e) {}
   if (gen !== liveRangeGen) return;
@@ -7196,7 +7204,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z17'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z18'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
