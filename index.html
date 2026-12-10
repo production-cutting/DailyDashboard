@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z30">
+<meta name="build" content="20261211z31">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -656,6 +657,16 @@ body.view-analytics #viewAnalytics{display:block}
 .an-sl-btn .an-sl-v{font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .an-sl-btn .an-sl-v.act{color:var(--ac-text)}
 .an-sl-btn svg{width:13px;height:13px;color:var(--mut);flex:0 0 auto}
+/* the PO control is typed, not picked: a box for the number and a Go beside it,
+   the same height and corner as the buttons it sits with */
+.an-po-row{display:inline-flex;align-items:center;gap:6px}
+.an-po{width:124px;padding:6px 9px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--panel2);color:var(--tx);font:inherit;font-size:var(--fs-12);outline:none}
+.an-po::placeholder{color:var(--dim)}
+.an-po:focus{border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
+.an-po.on{border-color:color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac-text);font-weight:600}
+.an-po-go{padding:6px 11px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--soft2);color:var(--tx2);font-size:var(--fs-11);line-height:1.4}
+.an-po-go:hover{color:var(--tx);border-color:var(--line2)}
+.an-po-err{max-width:220px;line-height:1.5}
 .an-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:284px;max-width:min(86vw,284px);background:var(--menu);border:1px solid var(--line2);border-radius:calc(12px * var(--rk));box-shadow:0 24px 50px -20px var(--sh-strong);padding:8px}
 .an-pop[hidden]{display:none}
 .an-pop-q{width:100%;padding:7px 9px;border-radius:calc(8px * var(--rk));border:1px solid var(--line);background:var(--panel);color:var(--tx);font:inherit;font-size:var(--fs-12);outline:none}
@@ -1831,8 +1842,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z30"></script>
-<script src="sheet-core.js?v=20261211z30"></script>
+<script src="i18n.js?v=20261211z31"></script>
+<script src="sheet-core.js?v=20261211z31"></script>
 </head>
 <body>
 <div id="gate">
@@ -2082,7 +2093,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z30</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z31</div>
+
 
 
 
@@ -5646,7 +5658,7 @@ const AN_DIMS = [
   { k: 'days', label: 'Day', val: e => e.date },
   { k: 'projects', label: 'Project-colour', val: e => e.project },
   { k: 'dests', label: 'Destination', val: e => e.dest },
-  { k: 'po', label: 'PO', val: e => e.po },
+  { k: 'po', label: 'PO', val: e => anPoKey(e.po) },
   /* Batch is no longer a filter of its own: the row filters on the PO. The
      dimension stays here because the "Qty by batch" card on this page still
      filters when a bar is clicked, and that selection has to be readable,
@@ -5663,6 +5675,12 @@ const anName = v => String(v == null ? '' : v)
   .replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660))
   .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
   .replace(/[\s\u00a0]+/g, ' ').trim();
+/* a PO is matched the way it is typed: 7, 07 and 0007 are the same order, so the
+   key drops the leading zeros of a number and keeps anything else as written */
+const anPoKey = v => {
+  const s = anName(v).toUpperCase();
+  return /^\d+$/.test(s) ? s.replace(/^0+(?=\d)/, '') : s;
+};
 const anDayLong = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const anDayLabel = d => { const dt = new Date(d + 'T00:00:00'); return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 
@@ -5764,8 +5782,8 @@ function anToggle(k, v) {
   if (s.has(v)) s.delete(v); else s.add(v);
   anSyncUrl(); anRender();
 }
-function anClear(k) { AN.f[k].clear(); anSyncUrl(); anRender(); }
-function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); AN.dayPinned = false; anSyncUrl(); anRender(); }
+function anClear(k) { AN.f[k].clear(); if (k === 'po') anPoSay(''); anSyncUrl(); anRender(); }
+function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); anPoSay(''); AN.dayPinned = false; anSyncUrl(); anRender(); }
 
 function anOptions(k) {
   const seen = new Map();
@@ -5823,6 +5841,40 @@ function anSlicerDrop(k, label) {
       </div>
     </div>`;
 }
+/* a filter whose values are typed rather than picked: one box, one Go, and the
+   answer on the page when the number is not in the rows that are loaded */
+function anSlicerType(k, label) {
+  return `<div class="an-sl an-sl-po" data-k="${k}">
+      <span class="an-sl-l">${esc(label)}</span>
+      <span class="an-po-row">
+        <input class="an-po" type="text" placeholder="PO no." autocomplete="off" spellcheck="false" inputmode="numeric" aria-label="${esc(label)} number">
+        <button type="button" class="an-po-go" data-po-go>Go</button>
+      </span>
+      <span class="dterr an-po-err" data-po-err hidden></span>
+    </div>`;
+}
+function anPoSay(m) {
+  const err = document.querySelector('#anSlicers .an-sl-po [data-po-err]');
+  if (!err) return;
+  err.hidden = !m;
+  err.textContent = m || '';
+}
+/* confirm the typed number: narrow the page to that PO, clear on an empty box,
+   and leave the view alone with a plain answer when nothing matches */
+function anPoGo() {
+  const box = document.querySelector('#anSlicers .an-sl-po');
+  if (!box) return;
+  const inp = box.querySelector('.an-po');
+  const typed = (inp.value || '').trim();
+  if (!typed) { AN.f.po.clear(); anPoSay(''); anSyncUrl(); anRender(); return; }
+  const key = anPoKey(typed);
+  const hit = [...new Set(AN.rows.map(e => anPoKey(e.po)))].filter(v => v === key);
+  if (!hit.length) { anPoSay('No PO ' + typed + ' in the rows loaded here.'); return; }
+  AN.f.po.clear();
+  hit.forEach(v => AN.f.po.add(v));
+  anPoSay('');
+  anSyncUrl(); anRender();
+}
 function anBuildSlicers() {
   /* a day per button stops working past a handful of days, so a long list gets the popover */
   const dayCtl = AN.days.length > 6 ? anSlicerDrop('days', 'Day') : anSlicerSeg('days', 'Day');
@@ -5831,7 +5883,7 @@ function anBuildSlicers() {
     anSlicerSeg('dests', 'Destination') +
     anSlicerSeg('shifts', 'Shift') +
     anSlicerDrop('projects', 'Project-colour') +
-    anSlicerDrop('po', 'PO');
+    anSlicerType('po', 'PO');
 }
 function anClosePops(except) {
   document.querySelectorAll('#anSlicers .an-pop').forEach(p => {
@@ -5853,6 +5905,11 @@ function anSlicerState() {
       lbl.classList.toggle('act', !!set.size);
     }
     wrap.querySelectorAll('.an-opt input').forEach(inp => { inp.checked = set.has(inp.value); });
+    const typed = wrap.querySelector('.an-po');
+    if (typed) {
+      typed.classList.toggle('on', !!set.size);
+      if (document.activeElement !== typed) typed.value = [...set].join(', ');
+    }
   });
   const n = anActiveCount();
   anEl('anReset').disabled = !n;
@@ -7360,7 +7417,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z30'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z31'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -7689,6 +7746,7 @@ function anInit() {
     const dpop = ev.target.closest('.an-pop');
     if (dpop && dpop.parentElement && dpop.parentElement.dataset.k === 'days'
       && ev.target.closest('[data-range-go],[data-type-go],[data-latest],[data-all],[data-clear]')) AN.userMoved = true;
+    if (ev.target.closest('[data-po-go]')) { anPoGo(); return; }
     const seg = ev.target.closest('.an-seg-row button');
     if (seg) {
       const k = seg.closest('.an-seg-row').dataset.k, v = seg.dataset.v;
@@ -7779,6 +7837,9 @@ function anInit() {
   });
   sl.addEventListener('input', ev => {
     if (ev.target.classList.contains('an-pop-q')) anFilterOpts(ev.target.closest('.an-pop'));
+  });
+  sl.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('an-po')) { ev.preventDefault(); anPoGo(); }
   });
   document.addEventListener('click', ev => { if (!ev.target.closest('#anSlicers .an-dd')) anClosePops(null); });
 
