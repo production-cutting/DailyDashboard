@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z31">
+<meta name="build" content="20261211z32">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -664,6 +665,8 @@ body.view-analytics #viewAnalytics{display:block}
 .an-po::placeholder{color:var(--dim)}
 .an-po:focus{border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
 .an-po.on{border-color:color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac-text);font-weight:600}
+/* a project-colour name is longer than a PO number, so its box is wider */
+.an-sl-type[data-k="projects"] .an-po{width:176px}
 .an-po-go{padding:6px 11px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--soft2);color:var(--tx2);font-size:var(--fs-11);line-height:1.4}
 .an-po-go:hover{color:var(--tx);border-color:var(--line2)}
 .an-po-err{max-width:220px;line-height:1.5}
@@ -1842,8 +1845,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z31"></script>
-<script src="sheet-core.js?v=20261211z31"></script>
+<script src="i18n.js?v=20261211z32"></script>
+<script src="sheet-core.js?v=20261211z32"></script>
 </head>
 <body>
 <div id="gate">
@@ -2093,7 +2096,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z31</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z32</div>
+
 
 
 
@@ -5782,8 +5786,8 @@ function anToggle(k, v) {
   if (s.has(v)) s.delete(v); else s.add(v);
   anSyncUrl(); anRender();
 }
-function anClear(k) { AN.f[k].clear(); if (k === 'po') anPoSay(''); anSyncUrl(); anRender(); }
-function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); anPoSay(''); AN.dayPinned = false; anSyncUrl(); anRender(); }
+function anClear(k) { AN.f[k].clear(); if (AN_TYPED[k]) anTypeSay(k, ''); anSyncUrl(); anRender(); }
+function anReset() { AN_DIMS.forEach(d => AN.f[d.k].clear()); Object.keys(AN_TYPED).forEach(k => anTypeSay(k, '')); AN.dayPinned = false; anSyncUrl(); anRender(); }
 
 function anOptions(k) {
   const seen = new Map();
@@ -5841,38 +5845,60 @@ function anSlicerDrop(k, label) {
       </div>
     </div>`;
 }
-/* a filter whose values are typed rather than picked: one box, one Go, and the
-   answer on the page when the number is not in the rows that are loaded */
-function anSlicerType(k, label) {
-  return `<div class="an-sl an-sl-po" data-k="${k}">
-      <span class="an-sl-l">${esc(label)}</span>
+/* Two of these filters are typed rather than picked: one box, one Go, and a plain
+   answer on the page when what was typed is not in the rows that are loaded. */
+const AN_TYPED = {
+  po: {
+    label: 'PO',
+    ph: 'PO no.',
+    /* 7, 07 and 0007 are the same order */
+    match: (typed, values) => { const k = anPoKey(typed); return values.filter(v => v === k); }
+  },
+  projects: {
+    label: 'Project-colour',
+    ph: 'Project or colour',
+    /* the whole name, then the start of it, then anywhere in it */
+    match: (typed, values) => {
+      const t = anName(typed).toUpperCase();
+      if (!t) return [];
+      const eq = values.filter(v => anName(v).toUpperCase() === t);
+      if (eq.length) return eq;
+      const pre = values.filter(v => anName(v).toUpperCase().indexOf(t) === 0);
+      if (pre.length) return pre;
+      return values.filter(v => anName(v).toUpperCase().indexOf(t) > 0);
+    }
+  }
+};
+function anSlicerType(k) {
+  const t = AN_TYPED[k];
+  return `<div class="an-sl an-sl-type" data-k="${k}">
+      <span class="an-sl-l">${esc(t.label)}</span>
       <span class="an-po-row">
-        <input class="an-po" type="text" placeholder="PO no." autocomplete="off" spellcheck="false" inputmode="numeric" aria-label="${esc(label)} number">
-        <button type="button" class="an-po-go" data-po-go>Go</button>
+        <input class="an-po" type="text" placeholder="${esc(t.ph)}" autocomplete="off" spellcheck="false" aria-label="${esc(t.label)}">
+        <button type="button" class="an-po-go" data-type-go>Go</button>
       </span>
-      <span class="dterr an-po-err" data-po-err hidden></span>
+      <span class="dterr an-po-err" data-type-err hidden></span>
     </div>`;
 }
-function anPoSay(m) {
-  const err = document.querySelector('#anSlicers .an-sl-po [data-po-err]');
+function anTypeSay(k, m) {
+  const err = document.querySelector('#anSlicers .an-sl-type[data-k="' + k + '"] [data-type-err]');
   if (!err) return;
   err.hidden = !m;
   err.textContent = m || '';
 }
-/* confirm the typed number: narrow the page to that PO, clear on an empty box,
-   and leave the view alone with a plain answer when nothing matches */
-function anPoGo() {
-  const box = document.querySelector('#anSlicers .an-sl-po');
+/* confirm what was typed: narrow the page to it, clear on an empty box, and
+   leave the view as it is with a plain answer when nothing matches */
+function anTypeGo(k) {
+  const box = document.querySelector('#anSlicers .an-sl-type[data-k="' + k + '"]');
   if (!box) return;
-  const inp = box.querySelector('.an-po');
-  const typed = (inp.value || '').trim();
-  if (!typed) { AN.f.po.clear(); anPoSay(''); anSyncUrl(); anRender(); return; }
-  const key = anPoKey(typed);
-  const hit = [...new Set(AN.rows.map(e => anPoKey(e.po)))].filter(v => v === key);
-  if (!hit.length) { anPoSay('No PO ' + typed + ' in the rows loaded here.'); return; }
-  AN.f.po.clear();
-  hit.forEach(v => AN.f.po.add(v));
-  anPoSay('');
+  const typed = (box.querySelector('.an-po').value || '').trim();
+  if (!typed) { AN.f[k].clear(); anTypeSay(k, ''); anSyncUrl(); anRender(); return; }
+  const values = [...new Set(AN.rows.map(AN_DIM(k).val))];
+  const hit = AN_TYPED[k].match(typed, values);
+  if (!hit.length) { anTypeSay(k, 'No ' + AN_TYPED[k].label + ' ' + typed + ' in the rows loaded here.'); return; }
+  AN.f[k].clear();
+  hit.forEach(v => AN.f[k].add(v));
+  anTypeSay(k, '');
   anSyncUrl(); anRender();
 }
 function anBuildSlicers() {
@@ -5882,8 +5908,8 @@ function anBuildSlicers() {
     dayCtl +
     anSlicerSeg('dests', 'Destination') +
     anSlicerSeg('shifts', 'Shift') +
-    anSlicerDrop('projects', 'Project-colour') +
-    anSlicerType('po', 'PO');
+    anSlicerType('projects') +
+    anSlicerType('po');
 }
 function anClosePops(except) {
   document.querySelectorAll('#anSlicers .an-pop').forEach(p => {
@@ -7417,7 +7443,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z31'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z32'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -7746,7 +7772,8 @@ function anInit() {
     const dpop = ev.target.closest('.an-pop');
     if (dpop && dpop.parentElement && dpop.parentElement.dataset.k === 'days'
       && ev.target.closest('[data-range-go],[data-type-go],[data-latest],[data-all],[data-clear]')) AN.userMoved = true;
-    if (ev.target.closest('[data-po-go]')) { anPoGo(); return; }
+    const go = ev.target.closest('[data-type-go]');
+    if (go) { anTypeGo(go.closest('.an-sl-type').dataset.k); return; }
     const seg = ev.target.closest('.an-seg-row button');
     if (seg) {
       const k = seg.closest('.an-seg-row').dataset.k, v = seg.dataset.v;
@@ -7839,7 +7866,11 @@ function anInit() {
     if (ev.target.classList.contains('an-pop-q')) anFilterOpts(ev.target.closest('.an-pop'));
   });
   sl.addEventListener('keydown', ev => {
-    if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('an-po')) { ev.preventDefault(); anPoGo(); }
+    if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('an-po')) {
+      ev.preventDefault();
+      const box = ev.target.closest('.an-sl-type');
+      if (box) anTypeGo(box.dataset.k);
+    }
   });
   document.addEventListener('click', ev => { if (!ev.target.closest('#anSlicers .an-dd')) anClosePops(null); });
 
