@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211q">
+<meta name="build" content="20261211r">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -787,6 +788,16 @@ body.view-analytics #viewAnalytics{display:block}
   #viewAnalytics table.an-tb th:nth-child(8),#viewAnalytics table.an-tb td:nth-child(8){width:36%}
   #viewAnalytics table.an-mx{table-layout:auto}
   #viewAnalytics table.an-mx th,#viewAnalytics table.an-mx td{white-space:nowrap}
+  /* a long list card may continue onto the next page, and its title goes with it:
+     at print time the list is rebuilt as a table (see the script below), and a
+     table header is the one thing Chrome repeats on every page. */
+  #viewAnalytics .an-card.pt-split{break-inside:auto !important;page-break-inside:auto !important}
+  #viewAnalytics .an-card.pt-split > .chd,#viewAnalytics .an-card.pt-split > .an-hb{display:none !important}
+  #viewAnalytics table.an-pt{width:100%;border-collapse:collapse;table-layout:fixed}
+  #viewAnalytics table.an-pt thead{display:table-header-group}
+  #viewAnalytics table.an-pt th.an-pt-h{padding:0;text-align:left;font-weight:inherit;vertical-align:top}
+  #viewAnalytics table.an-pt td.an-pt-c{padding:0;vertical-align:top}
+  #viewAnalytics table.an-pt tr.an-pt-r{break-inside:avoid;page-break-inside:avoid}
 }
 
 /* ---------- profile of a sheet that is not a cutting table ---------- */
@@ -1648,8 +1659,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
 </style>
-<script src="i18n.js?v=20261211q"></script>
-<script src="sheet-core.js?v=20261211q"></script>
+<script src="i18n.js?v=20261211r"></script>
+<script src="sheet-core.js?v=20261211r"></script>
 </head>
 <body>
 <div id="gate">
@@ -1899,7 +1910,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211q</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211r</div>
+
 
 
 
@@ -2674,49 +2686,18 @@ function gateGranted(user) {
     }, 760);
   });
 }
-/* ===== the cosmic backdrop on the sign-in screen =====
-   Nebulae, one slow galaxy and a star field, drawn on one canvas under the
-   wireframe tunnel. Colours come from the theme's own accent, so the screen
-   looks the same product in every palette. The loop is capped at 30fps, stops
-   the moment the gate closes, and reduced motion gets a single still frame. */
+/* ===== the star field on the sign-in screen =====
+   Stars only: a field of them, drifting slowly across the screen with a little
+   depth, a few larger ones with a glow. No clouds and no galaxy - the panel and
+   the HUD carry the screen. The loop is capped at 30fps, stops the moment the
+   gate closes, and reduced motion gets one still frame. */
 (function () {
   var cv = document.getElementById('gateSpace');
   if (!cv || !cv.getContext) return;
   var ctx = cv.getContext('2d');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var W = 0, H = 0, stars = [], ac = [34, 224, 255], ac2 = [141, 247, 255], ac3 = [14, 165, 201], warm = [124, 244, 255], dark = true;
+  var W = 0, H = 0, stars = [];
   var on = false, raf = 0, t0 = 0, last = 0;
-  var layer = document.createElement('canvas'), lctx = layer.getContext('2d'), layerReady = false;
-
-  function rgbOf(name, fb) {
-    var v = (getComputedStyle(document.documentElement).getPropertyValue(name) || '').trim();
-    var m = v.match(/^#([0-9a-f]{6})$/i);
-    if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
-    m = v.match(/^rgba?\(([^)]+)\)/i);
-    if (m) { var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); if (p.length > 2) return [p[0], p[1], p[2]]; }
-    return fb;
-  }
-  function palette() {
-    /* the gate's own colours, read from the gate itself: the screen is fixed, so
-       a viewer's theme can never tint it */
-    var ge = document.getElementById('gate') || document.documentElement;
-    var cs = getComputedStyle(ge);
-    function pick(name, fb) {
-      var v = (cs.getPropertyValue(name) || '').trim();
-      var m = v.match(/^#([0-9a-f]{6})$/i);
-      if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
-      m = v.match(/^rgba?\(([^)]+)\)/i);
-      if (m) { var q = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); if (q.length > 2) return [q[0], q[1], q[2]]; }
-      return fb;
-    }
-    ac = pick('--ac', [34, 224, 255]);
-    ac2 = pick('--ac2', [141, 247, 255]);
-    ac3 = pick('--ac3', [14, 165, 201]);
-    warm = [Math.min(255, ac[0] + 90), Math.min(255, ac[1] + 40), Math.min(255, ac[2] + 10)];
-    var bg = rgbOf('--bg', [9, 9, 11]);
-    dark = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) < 128;
-  }
-  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
   function size() {
     var r = cv.getBoundingClientRect();
@@ -2724,173 +2705,40 @@ function gateGranted(user) {
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.min(420, Math.round(W * H / 5200));
+    var n = Math.min(520, Math.round(W * H / 3000));
     stars = [];
     for (var i = 0; i < n; i++) {
+      var depth = 0.35 + Math.random() * 0.65;   /* nearer stars drift faster and read bigger */
       stars.push({
         x: Math.random(), y: Math.random(),
-        r: 0.6 + Math.random() * 1.6,
-        a: 0.42 + Math.random() * 0.58,
+        r: (0.5 + Math.random() * 1.5) * (0.6 + depth * 0.8),
+        a: 0.45 + Math.random() * 0.55,
         ph: Math.random() * 6.283,
         sp: 0.35 + Math.random() * 0.9,
-        warm: Math.random() < 0.18,
-        big: Math.random() < 0.045
+        v: 2.2 * depth,
+        warm: Math.random() < 0.16,
+        big: Math.random() < 0.05
       });
     }
   }
 
-  /* A nebula is a body, not a wash. One huge radial gradient spread over
-     hundreds of pixels puts almost nothing on any one pixel, so the cloud is
-     built from many small overlapping blobs instead: near-opaque, dim, and
-     packed so their overlaps give it density and an edge you can see. */
-  function cloud(cx, cy, rad, col, alpha) {
-    ctx.globalCompositeOperation = 'source-over';
-    var n = Math.round(240 * (alpha / 0.14));
-    var list = [];
-    for (var i = 0; i < n; i++) list.push([Math.sqrt(Math.random()), Math.random() * 6.283]);
-    /* outermost first: a dim blob is never painted over a brighter one, which
-       would punch a dark patch through the middle of the cloud */
-    list.sort(function (a, b) { return b[0] - a[0]; });
-    for (var m2 = 0; m2 < list.length; m2++) {
-      var d = list[m2][0] * rad * 0.82;
-      var ang = list[m2][1];
-      var bx = cx + Math.cos(ang) * d;
-      var by = cy + Math.sin(ang) * d * 0.74;
-      var br = rad * (0.07 + Math.random() * 0.11);
-      var fall = 1 - d / (rad * 0.95);
-      var k = 0.15 + 0.30 * fall + Math.random() * 0.04;
-      var tint = [col[0] * k, col[1] * k, col[2] * k];
-      var al = Math.min(1, (0.84 + Math.random() * 0.16) * (0.60 + 0.40 * fall));
-      var g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-      g.addColorStop(0, rgba(tint, al));
-      g.addColorStop(0.6, rgba(tint, al * 0.82));
-      g.addColorStop(1, rgba(tint, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
-    }
-    /* a few lit puffs on top, so the cloud has glow rather than one flat mass */
-    ctx.globalCompositeOperation = 'lighter';
-    for (var j = 0; j < 16; j++) {
-      var ang2 = Math.random() * 6.283;
-      var d2 = Math.sqrt(Math.random()) * rad * 0.6;
-      var px = cx + Math.cos(ang2) * d2, py = cy + Math.sin(ang2) * d2 * 0.74;
-      var pr = rad * (0.07 + Math.random() * 0.10);
-      var g2 = ctx.createRadialGradient(px, py, 0, px, py, pr);
-      g2.addColorStop(0, rgba(col, 0.14));
-      g2.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = g2;
-      ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill();
-    }
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-  }
-
-  /* The backdrop is painted once into an offscreen layer: the clouds and the
-     galaxy are thousands of overlapping blobs, far too much to redraw thirty
-     times a second. Only the stars are drawn live; the layer itself drifts a
-     few pixels, so the screen still breathes. */
-  function paintBackdrop(t) {
-    var m = Math.min(W, H);
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-
-    /* three nebulae, each a cloud of many overlapping blobs */
-    var neb = [[0.22, 0.32, 0.34, 0.14], [0.78, 0.20, 0.30, 0.13], [0.52, 0.86, 0.32, 0.12]];
-    for (var i = 0; i < neb.length; i++) {
-      var o = neb[i];
-      var cx = (o[0] + 0.045 * Math.sin(t / 41 + i * 2.1)) * W;
-      var cy = (o[1] + 0.035 * Math.cos(t / 53 + i * 1.7)) * H;
-      cloud(cx, cy, o[2] * m, i === 1 ? ac3 : ac, o[3]);
-    }
-
-    /* one galaxy: a solid disc built the same way as the clouds - many
-       overlapping dim blobs packed into a squashed ellipse, brightest at the
-       middle - with a bright solid core and a dust lane. Deliberately no spiral
-       of dots: squashed to a third of its height, a dotted arm reads as a stray
-       S across the corner of the screen. */
-    var narrow = W < 620;
-    var gx = W * (narrow ? 0.66 : 0.78), gy = H * (narrow ? 0.84 : 0.76);
-    var R = m * (narrow ? 0.42 : 0.30);
-    ctx.save();
-    ctx.translate(gx, gy);
-    ctx.rotate(t / 210);
-    ctx.scale(1, 0.44);
-    ctx.globalCompositeOperation = 'source-over';
-    var blobs = 1700;
-    var gl = [];
-    for (var q = 0; q < blobs; q++) gl.push([Math.pow(Math.random(), 0.55), Math.random() * 6.283]);
-    gl.sort(function (a2, b2) { return b2[0] - a2[0]; });
-    for (var k = 0; k < gl.length; k++) {
-      var u = gl[k][0];
-      var rr = u * R;
-      var ang = gl[k][1];
-      var bx = Math.cos(ang) * rr, by = Math.sin(ang) * rr;
-      var br = R * (0.045 + Math.random() * 0.055) * (1 - u * 0.25);
-      var f = 1 - u * 0.80;
-      var kk = 0.26 + 0.52 * f;
-      var col = [
-        Math.min(255, Math.round(ac[0] * (0.55 + 0.45 * f) * kk * 2.0)),
-        Math.min(255, Math.round(ac[1] * (0.55 + 0.45 * f) * kk * 2.0)),
-        Math.min(255, Math.round(ac[2] * (0.55 + 0.45 * f) * kk * 2.0))
-      ];
-      var gb = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-      gb.addColorStop(0, rgba(col, 0.78));
-      gb.addColorStop(0.6, rgba(col, 0.62));
-      gb.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = gb;
-      ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
-    }
-    /* the dust lane: a band of dark dust across the disc, not a drawn line */
-    for (var dd = 0; dd < 130; dd++) {
-      var aa = 0.30 + Math.random() * 2.50;
-      var drr = R * (0.52 + (Math.random() - 0.5) * 0.12);
-      var dx = Math.cos(aa) * drr, dy = Math.sin(aa) * drr;
-      var dr = R * (0.02 + Math.random() * 0.032);
-      var gd = ctx.createRadialGradient(dx, dy, 0, dx, dy, dr);
-      gd.addColorStop(0, 'rgba(4,7,14,0.30)');
-      gd.addColorStop(1, 'rgba(4,7,14,0)');
-      ctx.fillStyle = gd;
-      ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.283); ctx.fill();
-    }
-    /* the bright solid core */
-    ctx.globalCompositeOperation = 'lighter';
-    var core = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.26);
-    core.addColorStop(0, 'rgba(255,255,255,0.98)');
-    core.addColorStop(0.28, rgba(ac2, 0.95));
-    core.addColorStop(0.60, rgba(ac2, 0.38));
-    core.addColorStop(1, rgba(ac2, 0));
-    ctx.fillStyle = core;
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.26, 0, 6.283); ctx.fill();
-    ctx.restore();
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
-  function buildLayer() {
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    layer.width = Math.round(W * dpr); layer.height = Math.round(H * dpr);
-    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    lctx.clearRect(0, 0, W, H);
-    var keep = ctx;
-    ctx = lctx;
-    paintBackdrop(0);
-    ctx = keep;
-    layerReady = true;
-  }
-
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
-    if (layerReady) {
-      var dx = Math.sin(t / 95) * 6, dy = Math.cos(t / 120) * 5;
-      ctx.drawImage(layer, dx, dy, W, H);
-    }
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-    /* the star field, twinkling and drifting very slowly */
+    ctx.globalCompositeOperation = 'lighter';
     for (var j = 0; j < stars.length; j++) {
       var st = stars[j];
-      var tw = st.a * (0.62 + 0.38 * Math.sin(t * st.sp + st.ph));
-      var x2 = (st.x * W + t * 1.6) % W;
-      var y2 = st.y * H;
-      ctx.fillStyle = st.warm ? 'rgba(255,244,224,' + tw.toFixed(3) + ')' : rgba([255, 255, 255], tw);
+      var tw = st.a * (0.66 + 0.34 * Math.sin(t * st.sp + st.ph));
+      var x2 = ((st.x * W + t * st.v) % (W + 40) + W + 40) % (W + 40) - 20;
+      var y2 = st.y * H + Math.sin(t * 0.06 + st.ph) * 2;
+      if (st.big) {
+        var gl = ctx.createRadialGradient(x2, y2, 0, x2, y2, st.r * 7);
+        gl.addColorStop(0, 'rgba(255,255,255,' + (tw * 0.85).toFixed(3) + ')');
+        gl.addColorStop(0.4, 'rgba(180,240,255,' + (tw * 0.28).toFixed(3) + ')');
+        gl.addColorStop(1, 'rgba(34,224,255,0)');
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x2, y2, st.r * 7, 0, 6.283); ctx.fill();
+      }
+      ctx.fillStyle = st.warm ? 'rgba(255,244,224,' + tw.toFixed(3) + ')' : 'rgba(255,255,255,' + tw.toFixed(3) + ')';
       ctx.beginPath(); ctx.arc(x2, y2, st.r, 0, 6.283); ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -2904,7 +2752,7 @@ function gateGranted(user) {
   function start() {
     if (on) return;
     on = true; t0 = 0;
-    palette(); size(); buildLayer();
+    size();
     if (reduce.matches) { draw(0.6); return; }
     raf = requestAnimationFrame(frame);
   }
@@ -2921,7 +2769,7 @@ function gateGranted(user) {
   window.addEventListener('resize', function () {
     if (!on) return;
     clearTimeout(rt);
-    rt = setTimeout(function () { palette(); size(); buildLayer(); if (reduce.matches) draw(0.6); }, 140);
+    rt = setTimeout(function () { size(); if (reduce.matches) draw(0.6); }, 140);
   });
   if (reduce.addEventListener) reduce.addEventListener('change', function () { if (on) start(); });
 })();
@@ -5229,6 +5077,49 @@ function exitPrint() {
 })();
 addEventListener('beforeprint', enterPrint);
 addEventListener('afterprint', exitPrint);
+/* A long list card has to be allowed to run onto the next page, and when it does
+   its title has to appear again at the top of that page. Chrome repeats a table
+   header on every printed page and nothing else, so for the length of the print
+   each long list is rebuilt as a table: the card header becomes the table header
+   and every row becomes its own row. The screen never sees this - it is built on
+   beforeprint and taken apart again on afterprint. */
+(function () {
+  var made = [];
+  function split() {
+    if (made.length) return;
+    document.querySelectorAll('#anGrid .an-card').forEach(function (card) {
+      var list = card.querySelector('.an-hb');
+      var chd = card.querySelector('.chd');
+      if (!list || !chd || list.children.length < 6) return;
+      var t = document.createElement('table');
+      t.className = 'an-pt';
+      var thead = document.createElement('thead');
+      var trh = document.createElement('tr');
+      var th = document.createElement('th');
+      th.className = 'an-pt-h';
+      th.appendChild(chd.cloneNode(true));
+      trh.appendChild(th); thead.appendChild(trh); t.appendChild(thead);
+      var tb = document.createElement('tbody');
+      Array.prototype.slice.call(list.children).forEach(function (row) {
+        var tr = document.createElement('tr'); tr.className = 'an-pt-r';
+        var td = document.createElement('td'); td.className = 'an-pt-c';
+        td.appendChild(row.cloneNode(true));
+        tr.appendChild(td); tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      card.appendChild(t);
+      card.classList.add('pt-split');
+      made.push({ card: card, table: t });
+    });
+  }
+  function restore() {
+    made.forEach(function (m) { m.table.remove(); m.card.classList.remove('pt-split'); });
+    made = [];
+  }
+  addEventListener('beforeprint', split);
+  addEventListener('afterprint', restore);
+  window.__anSplit = { split: split, restore: restore };
+})();
 (function () {
   const mq = matchMedia('print');
   const on = e => (e.matches ? enterPrint() : exitPrint());
@@ -6801,7 +6692,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211q'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211r'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
