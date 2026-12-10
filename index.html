@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z10">
+<meta name="build" content="20261211z11">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -608,13 +609,13 @@ tbody tr:hover td:first-child{background:var(--soft)}
 /* ---------- analytics view (Power BI style) ---------- */
 #viewAnalytics{display:none}
 body.view-analytics #viewDash{display:none}
-/* Find a model is its own page: the finder card, and nothing of the overview or
-   the details underneath it */
-body.view-find #viewDash{display:block}
-body.view-find #viewDash > *{display:none !important}
-body.view-find #viewDash > #finderSec{display:block !important;margin-top:0 !important}
-body.view-find #viewAnalytics,body.view-find #viewUsers{display:none !important}
-/* the finder carries its own title, so the page needs nothing above it */
+/* Find a model is its own page: the finder card alone, moved out of the overview
+   into its own view so the details table below it keeps its page as it was */
+#viewFind{display:none}
+body.view-find #viewFind{display:block}
+body.view-find #viewDash,body.view-find #viewAnalytics,body.view-find #viewUsers{display:none !important}
+body.view-find #finderSec{margin-top:0 !important}
+#fmPrint[hidden]{display:none !important}
 body.view-analytics #viewAnalytics{display:block}
 #viewAnalytics .an-bar{margin-bottom:12px}
 .an-dtrange{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
@@ -1600,10 +1601,9 @@ table.us .uu{color:var(--mut);font-size:var(--fs-11)}
   body.finder-print .app{display:block !important;background:var(--bg) !important}
   body.finder-print .side,body.finder-print .top,body.finder-print #greet,
   body.finder-print .scrim,body.finder-print .toast{display:none !important}
-  body.finder-print #viewAnalytics{display:none !important}
-  body.finder-print #viewDash{display:block !important}
-  body.finder-print #viewDash > *{display:none !important}
-  body.finder-print #viewDash > #finderSec{display:block !important;border:0 !important;background:transparent !important;
+  body.finder-print #viewAnalytics,body.finder-print #viewUsers,body.finder-print #viewDash{display:none !important}
+  body.finder-print #viewFind{display:block !important}
+  body.finder-print #viewFind #finderSec{display:block !important;border:0 !important;background:transparent !important;
     padding:0 !important;margin:0 !important;box-shadow:none !important}
   body.finder-print #finderSec > .chd{display:none !important}
   body.finder-print #finderOut{margin:0 !important}
@@ -1792,8 +1792,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z10"></script>
-<script src="sheet-core.js?v=20261211z10"></script>
+<script src="i18n.js?v=20261211z11"></script>
+<script src="sheet-core.js?v=20261211z11"></script>
 </head>
 <body>
 <div id="gate">
@@ -2043,7 +2043,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z10</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z11</div>
+
 
 
 
@@ -3064,6 +3065,26 @@ async function signOut() {
   try { location.replace(location.pathname + location.search); } catch (e) { location.reload(); }
 }
 let appStarted = false;
+/* the finder card is lifted out of the overview into its own view, so the
+   overview and the details below it are exactly what they were before */
+(function () {
+  function lift() {
+    const sec = document.getElementById('finderSec');
+    if (!sec) return;
+    let vf = document.getElementById('viewFind');
+    if (!vf) {
+      vf = document.createElement('div');
+      vf.id = 'viewFind';
+      const dash = document.getElementById('viewDash');
+      if (dash && dash.parentNode) dash.parentNode.insertBefore(vf, dash.nextSibling);
+      else document.body.appendChild(vf);
+    }
+    if (sec.parentNode !== vf) vf.appendChild(sec);
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', lift);
+  else lift();
+})();
+
 function startApp() {
   if (appStarted) return;
   appStarted = true;
@@ -7071,7 +7092,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z10'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z11'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
