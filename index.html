@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211w">
+<meta name="build" content="20261211x">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1743,8 +1744,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211w"></script>
-<script src="sheet-core.js?v=20261211w"></script>
+<script src="i18n.js?v=20261211x"></script>
+<script src="sheet-core.js?v=20261211x"></script>
 </head>
 <body>
 <div id="gate">
@@ -1994,7 +1995,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211w</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211x</div>
+
 
 
 
@@ -2356,8 +2358,12 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
             <h3>Find a model</h3>
             <div class="s">Type a model or a colour to see its plan, cutting, balance and layings.</div>
           </div>
-          <div class="rt"><input id="fmQ" placeholder="Model or colour…" autocomplete="off" spellcheck="false"
-            style="font:inherit;font-size:var(--fs-12);padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:230px;outline:none"></div>
+          <div class="rt" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+            <input id="fmPO" placeholder="PO number…" autocomplete="off" spellcheck="false" aria-label="Search by PO number"
+              style="font:inherit;font-size:var(--fs-12);padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:150px;outline:none">
+            <span style="font-size:var(--fs-11);color:var(--dim)">or</span>
+            <input id="fmQ" placeholder="Model or colour…" autocomplete="off" spellcheck="false" aria-label="Search by model or colour"
+              style="font:inherit;font-size:var(--fs-12);padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:210px;outline:none"></div>
         </div>
         <div id="finderOut" style="margin-top:6px"><div class="netdet-empty">Nothing searched yet.</div></div>
       </section>
@@ -4388,6 +4394,8 @@ async function boot(hasImport) {
 
   const fm = $('fmQ');
   if (fm && !fm.dataset.wired) { fm.dataset.wired = '1'; fm.addEventListener('input', () => { clearTimeout(fm._t); fm._t = setTimeout(() => renderFinderBlock(), 120); }); }
+  const fmpo = $('fmPO');
+  if (fmpo && !fmpo.dataset.wired) { fmpo.dataset.wired = '1'; fmpo.addEventListener('input', () => { clearTimeout(fmpo._t); fmpo._t = setTimeout(() => renderFinderBlock(), 120); }); }
   const q = $('q');
   const PH = q.placeholder;
   const phFit = () => { q.placeholder = innerWidth < 640 ? 'Search' : PH; };
@@ -6539,6 +6547,9 @@ function renderFinderBlock() {
   if (!sec || !out) return;
   if (!NETS || !NETS.rows || !NETS.rows.length) { sec.hidden = true; return; }
   sec.hidden = false;
+  const poInp = $('fmPO');
+  const poq = String(poInp ? poInp.value : '').trim().toUpperCase();
+  if (poq) { renderPoBlock(out, poq); return; }
   const q = normModel(inp ? inp.value : '');
   if (!q) { out.innerHTML = '<div class="netdet-empty">Nothing searched yet.</div>'; return; }
   const hits = NET_LIST.filter(x => {
@@ -6577,6 +6588,39 @@ function renderFinderBlock() {
         + (szCols.length ? '<tr>' + NET_SIZES.map(z => '<th class="r szn">' + esc(z.name) + (z.range ? '<span class="rg">' + esc(z.range) + '</span>' : '') + '</th>').join('') + '</tr>' : '')
         + '</thead><tbody>' + layRows + '</tbody></table></div>'
       : '<div class="netdet-empty" style="margin-top:8px">No laying recorded for this model in the range in view.</div>');
+}
+
+/* A PO number answers with every row recorded under it: the same rows the
+   Details table holds, with the same columns, plus the PO's own totals. */
+function renderPoBlock(out, q) {
+  const rows = (ENTRIES || []).filter(e => String(e.po || '').toUpperCase().indexOf(q) >= 0);
+  if (!rows.length) {
+    out.innerHTML = '<div class="netdet-empty">No PO matches \u201c' + esc(q) + '\u201d in the rows in view.</div>';
+    return;
+  }
+  const sorted = rows.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.po).localeCompare(String(b.po)));
+  const total = sum(sorted.map(r => r.qty));
+  const pos = [...new Set(sorted.map(r => r.po))];
+  const body = sorted.map(r => '<tr>'
+    + '<td class="mono">' + esc(r.po) + '</td>'
+    + '<td>' + esc(r.project) + '</td>'
+    + '<td class="mono">' + esc(r.batch || '\u2014') + '</td>'
+    + '<td class="r">' + (r.layingTxt ? esc(r.layingTxt) : '\u2014') + '</td>'
+    + '<td class="r">' + fmt(r.qty) + '</td>'
+    + '<td>' + esc(r.dest || '\u2014') + '</td>'
+    + '<td>' + esc(r.status || '\u2014') + '</td>'
+    + '<td class="mono">' + esc(r.date || '\u2014') + '</td>'
+    + '<td>' + esc(r.rec || '\u2014') + '</td>'
+    + '<td>' + esc(r.sv || '\u2014') + '</td>'
+    + '<td class="r">' + (r.shift === '' || r.shift == null ? '\u2014' : esc(r.shift)) + '</td>'
+    + '</tr>').join('');
+  out.innerHTML = '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 8px">'
+    + '<h3 style="margin:0;font-size:var(--fs-13)">' + esc(pos.length === 1 ? 'PO ' + pos[0] : pos.length + ' POs matching \u201c' + q + '\u201d') + '</h3>'
+    + '<span class="chip" style="font-size:var(--fs-11);padding:3px 9px">' + sorted.length + ' row' + (sorted.length === 1 ? '' : 's') + ' \u00b7 ' + fmt(total) + ' pcs</span></div>'
+    + '<div class="sz-wrap" style="overflow:auto"><table class="an-tb sz-tb"><thead><tr>'
+    + '<th>Po No</th><th>Project-Color</th><th>Batch</th><th class="r">Laying No</th><th class="r">Qty</th>'
+    + '<th>Sent To</th><th>Status</th><th>Date</th><th>Record By</th><th>SV Name</th><th class="r">Shifts</th>'
+    + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
 
 function renderNetBlock(rows) {
@@ -6807,7 +6851,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211w'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211x'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
