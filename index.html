@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z6">
+<meta name="build" content="20261211z7">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1285,6 +1286,10 @@ html[data-font="mono"] select,html[data-font="mono"] textarea{
   html[data-corners]{--rk:1}
   /* zero page margin: the browser has no band to draw its URL, date and page counter in */
   @page{size:A4;margin:0}
+  /* one search result carries 18 columns: it prints on a landscape sheet so
+     every size fits side by side without squeezing the figures together */
+  @page finder{size:A4 landscape;margin:0}
+  body.finder-print{page:finder}
   html[data-theme="light"]{
     --bg:#ffffff;--bg-side:#ffffff;--panel:#ffffff;--panel2:#fffdf8;--colstick:#ffffff;
     --soft:#f7f3ea;--chipbg:#f5f0e7;--tagbg:#f5f0e7;--tagbg2:#f3ede2;--tagbg3:#f5f0e7;
@@ -1580,6 +1585,24 @@ table.us .uu{color:var(--mut);font-size:var(--fs-11)}
   #anBar .an-dtrange .an-dtl,#anBar .an-dtrange input.dtx{display:none !important}
   #anBar .an-dtrange .an-printrange{display:inline !important;color:var(--tx) !important;
     font:600 8.4pt Inter,system-ui,sans-serif;letter-spacing:.01em}
+  /* printing one search result: the plan block, its rows and its totals, and
+     nothing else of the page - same theme, same paper, one continuous flow */
+  body.finder-print .app{display:block !important;background:var(--bg) !important}
+  body.finder-print .side,body.finder-print .top,body.finder-print #greet,
+  body.finder-print .scrim,body.finder-print .toast{display:none !important}
+  body.finder-print #viewAnalytics{display:none !important}
+  body.finder-print #viewDash{display:block !important}
+  body.finder-print #viewDash > *{display:none !important}
+  body.finder-print #viewDash > #finderSec{display:block !important;border:0 !important;background:transparent !important;
+    padding:0 !important;margin:0 !important;box-shadow:none !important}
+  body.finder-print #finderSec > .chd{display:none !important}
+  body.finder-print #finderOut{margin:0 !important}
+  body.finder-print #finderOut .sz-wrap{overflow:visible !important}
+  body.finder-print #finderOut table{width:auto !important;min-width:100% !important;table-layout:auto !important;font-size:7.6pt !important}
+  body.finder-print #finderOut th,body.finder-print #finderOut td{white-space:nowrap !important;padding:3px 6px !important}
+  body.finder-print #finderOut tr{break-inside:avoid !important;page-break-inside:avoid !important}
+  body.finder-print #finderOut .netdet-wrap,body.finder-print #finderOut .po-block > div:first-child{
+    break-inside:avoid !important;page-break-inside:avoid !important}
 }
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 .dterr{color:var(--ac);font-size:var(--fs-11);font-weight:500}
@@ -1759,8 +1782,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z6"></script>
-<script src="sheet-core.js?v=20261211z6"></script>
+<script src="i18n.js?v=20261211z7"></script>
+<script src="sheet-core.js?v=20261211z7"></script>
 </head>
 <body>
 <div id="gate">
@@ -2010,7 +2033,8 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z6</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z7</div>
+
 
 
 
@@ -2385,7 +2409,10 @@ html:not([data-style]) .chart svg rect.b,html:not([data-style]) .chart svg path[
               style="font:inherit;font-size:var(--fs-12);padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:150px;outline:none">
             <span style="font-size:var(--fs-11);color:var(--dim)">or</span>
             <input id="fmQ" placeholder="Model or colour…" autocomplete="off" spellcheck="false" aria-label="Search by model or colour"
-              style="font:inherit;font-size:var(--fs-12);padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:210px;outline:none"></div>
+              style="font:inherit;font-size:var(--fs-12);padding:7px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);min-width:210px;outline:none">
+            <button class="btn" id="fmPrint" hidden title="Print just this result">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 14h10v6H7z"/></svg>
+              Print this result</button></div>
         </div>
         <div id="finderOut" style="margin-top:6px"><div class="netdet-empty">Nothing searched yet.</div></div>
       </section>
@@ -3644,6 +3671,16 @@ const DESTCOL = { Sewing: 'var(--ac)', Printing: 'var(--ac2)', Embroidery: 'var(
 /* The laying cell is usually a plain number, but the floor also writes 1-2,
    5-6, 5 \u0645\u0643\u0631\u0631 and 5 (PS1). Keep the sheet's own text for display, and the
    leading number for sorting and averages. */
+/* the laying text a row shows: the sheet's own words when they are there, and
+   the number alone when that is all a row carries - so a cell is never blank
+   while the row still holds a laying */
+function layText(e) {
+  if (!e) return '';
+  const t = e.layingTxt == null ? '' : String(e.layingTxt).trim();
+  if (t) return t;
+  return (e.laying === '' || e.laying == null) ? '' : String(e.laying);
+}
+
 function ddLaying(v) {
   const raw = String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
   if (!raw) return { raw: '', num: '' };
@@ -3907,7 +3944,7 @@ function renderBoard(rows) {
         <div class="ecard">
           <div class="t"><span class="po">PO ${esc(e.po)}</span><span class="bt">B ${esc(e.batch)}</span></div>
           <div class="p">${esc(e.project)}</div>
-          <div class="m">Laying ${e.layingTxt ? esc(e.layingTxt) : '—'} · shift ${e.shift || '—'} · ${esc(e.rec)}${e.sv ? ' / ' + esc(e.sv) : ''}</div>
+          <div class="m">Laying ${layText(e) ? esc(layText(e)) : '—'} · shift ${e.shift || '—'} · ${esc(e.rec)}${e.sv ? ' / ' + esc(e.sv) : ''}</div>
           <div class="f">${e.sizes.map(s => `<span class="sz">${esc(s[0].split(' ')[0])} ${fmt(s[1])}</span>`).join('')}
             <span class="q num">${fmt(e.qty)} pcs</span></div>
         </div>`).join('') + (list.length > 4 ? `<button class="morebtn" data-dest="${esc(d)}">${state.open.has(d) ? 'Show less' : '+' + (list.length - 4) + ' more in ' + esc(d)}</button>` : '') : '<div class="empty">Nothing sent here</div>'}
@@ -4421,6 +4458,21 @@ async function boot(hasImport) {
   if (fm && !fm.dataset.wired) { fm.dataset.wired = '1'; fm.addEventListener('input', () => { clearTimeout(fm._t); fm._t = setTimeout(() => renderFinderBlock(), 120); }); }
   const fmpo = $('fmPO');
   if (fmpo && !fmpo.dataset.wired) { fmpo.dataset.wired = '1'; fmpo.addEventListener('input', () => { clearTimeout(fmpo._t); fmpo._t = setTimeout(() => renderFinderBlock(), 120); }); }
+  /* print just the result on screen: the plan block, its rows and its totals,
+     with the rest of the page left out of the sheet */
+  const fmp = $('fmPrint');
+  if (fmp && !fmp.dataset.wired) {
+    fmp.dataset.wired = '1';
+    fmp.addEventListener('click', () => {
+      const o = $('finderOut');
+      if (!o || !o.querySelector('.netdet, table')) return;
+      const off = () => { document.body.classList.remove('finder-print'); removeEventListener('afterprint', off); };
+      document.body.classList.add('finder-print');
+      addEventListener('afterprint', off);
+      window.print();
+      setTimeout(off, 30000);
+    });
+  }
   const q = $('q');
   const PH = q.placeholder;
   const phFit = () => { q.placeholder = innerWidth < 640 ? 'Search' : PH; };
@@ -5770,7 +5822,7 @@ function anTableCard(rows) {
         <td class="mono">${esc(r.po)}</td>
         <td>${esc(r.project)}</td>
         <td class="mono">${esc(r.batch)}</td>
-        <td class="r">${r.layingTxt ? esc(r.layingTxt) : '—'}</td>
+        <td class="r">${layText(r) ? esc(layText(r)) : '—'}</td>
         <td class="r" style="font-weight:600;color:var(--tx)">${fmt(r.qty)}</td>
         <td><span class="pill-st" style="color:var(--tx2);border-color:var(--line2);background:var(--tagbg)">${esc(r.dest)}</span></td>
         <td class="r">${r.shift === '' ? '—' : r.shift}</td>
@@ -6081,7 +6133,7 @@ function anSrcApplyRows(out, meta) {
   };
   /* the sheet stays on this device until he imports another one */
   IMPORT_ACTIVE = true;
-  saveImport({ owner: (AUTH.user && AUTH.user.id) || null,
+  saveImport({ owner: (AUTH.user && AUTH.user.id) || null, pv: IMP_PV,
     name: AN.meta.name, sheet: AN.meta.sheet, rows: out.rows, days: AN.meta.days,
     matched: AN.meta.matched, missing: AN.meta.missing, positional: AN.meta.positional,
     nets: NETS, bytes: (ORIG && ORIG.bytes) || null, origName: ORIG ? ORIG.name : null,
@@ -6256,6 +6308,10 @@ function anPickerApply() {
    real cutting sheet is bigger), which holds it across a refresh and a new tab
    on this device. Back to live data forgets it. */
 const IMP_DB = 'dd-import', IMP_STORE = 'sheet', IMP_KEY = 'current';
+/* a saved sheet carries the rows as the reader made them. When the reader changes
+   the way it reads a column, an older saved copy is stale: its rows are dropped
+   and the page opens on the server's data instead of showing the old reading. */
+const IMP_PV = 2;
 let IMPORT_ACTIVE = false;
 /* the file he picked, kept byte for byte: the export hands back his own sheet,
    so its columns, header, rows, widths and formatting cannot differ */
@@ -6291,6 +6347,9 @@ const clearImport = () => impRun('readwrite', s => s.delete(IMP_KEY)).catch(() =
 async function restoreSavedImport() {
   const rec = await readImport();
   if (!rec || !Array.isArray(rec.rows) || !rec.rows.length) { IMPORT_ACTIVE = false; return false; }
+  /* a copy saved by an older reader is thrown away, not shown: it can be missing
+     values the current reader keeps (the laying numbers, for one) */
+  if (rec.pv !== IMP_PV) { await clearImport(); IMPORT_ACTIVE = false; return false; }
   /* the sheet is one person's file, not the site's data: another account signed
      in on the same browser must not open on it. It stays stored for its owner. */
   const me = AUTH.user && AUTH.user.id;
@@ -6475,7 +6534,7 @@ function mfRender() {
       + '</tr></thead><tbody>'
       + dayRows.map(r => '<tr>'
         + '<td class="mono">' + esc(r.po) + '</td><td>' + esc(r.project) + '</td><td class="mono">' + esc(r.batch) + '</td>'
-        + '<td class="r">' + (r.layingTxt ? esc(r.layingTxt) : '\u2014') + '</td>'
+        + '<td class="r">' + (layText(r) ? esc(layText(r)) : '\u2014') + '</td>'
         + '<td class="szs">' + (r.sizes.map(x => esc(x[0]) + ':' + x[1]).join('  ') || '\u2014') + '</td>'
         + '<td class="r" style="font-weight:600">' + fmt(r.qty) + '</td>'
         + '<td>' + esc(r.type || '\u2014') + '</td><td>' + esc(r.date) + '</td>'
@@ -6615,14 +6674,15 @@ function renderFinderBlock() {
   sec.hidden = false;
   const poInp = $('fmPO');
   const poq = String(poInp ? poInp.value : '').trim().toUpperCase();
-  if (poq) { renderPoBlock(out, poq); return; }
+  const fmP = $('fmPrint');
+  if (poq) { renderPoBlock(out, poq); if (fmP) fmP.hidden = !out.querySelector('.netdet, table'); return; }
   const q = normModel(inp ? inp.value : '');
-  if (!q) { out.innerHTML = '<div class="netdet-empty">Nothing searched yet.</div>'; return; }
+  if (!q) { out.innerHTML = '<div class="netdet-empty">Nothing searched yet.</div>'; if (fmP) fmP.hidden = true; return; }
   const hits = NET_LIST.filter(x => {
     const nm = (NETS.names && NETS.names[normModel(x.model)]) || x.model;
     return normModel(x.model).includes(q) || normModel(nm).includes(q);
   });
-  if (!hits.length) { out.innerHTML = '<div class="netdet-empty">No model or colour matches \u201c' + esc(inp.value) + '\u201d.</div>'; return; }
+  if (!hits.length) { out.innerHTML = '<div class="netdet-empty">No model or colour matches \u201c' + esc(inp.value) + '\u201d.</div>'; if (fmP) fmP.hidden = true; return; }
   const x = hits[0];
   const nm = (NETS.names && NETS.names[normModel(x.model)]) || x.model;
   const lays = (ENTRIES || []).filter(e => normModel(e.project) === normModel(x.model))
@@ -6638,7 +6698,7 @@ function renderFinderBlock() {
     (e.sizes || []).forEach(p => { const k = sizeKey(p[0]); if (k) got[k] = (got[k] || 0) + (Number(p[1]) || 0); });
     const sizeCells = szCols.map(k => '<td class="r szn">' + (got[k] ? fmt(got[k]) : '\u2014') + '</td>').join('');
     return '<tr><td class="mono">' + esc(e.po) + '</td><td>' + esc(nm) + '</td>'
-      + '<td class="r">' + (e.layingTxt ? esc(e.layingTxt) : '\u2014') + '</td>'
+      + '<td class="r">' + (layText(e) ? esc(layText(e)) : '\u2014') + '</td>'
       + '<td class="r">' + fmt(e.qty) + '</td>' + sizeCells
       + '<td>' + esc(e.type || '\u2014') + '</td><td class="mono">' + esc(e.date) + '</td></tr>';
   }).join('');
@@ -6654,6 +6714,7 @@ function renderFinderBlock() {
         + (szCols.length ? '<tr>' + NET_SIZES.map(z => '<th class="r szn">' + esc(z.name) + (z.range ? '<span class="rg">' + esc(z.range) + '</span>' : '') + '</th>').join('') + '</tr>' : '')
         + '</thead><tbody>' + layRows + '</tbody>' + layFoot(lays, szCols, 'Total') + '</table></div>'
       : '<div class="netdet-empty" style="margin-top:8px">No laying recorded for this model in the range in view.</div>');
+  if (fmP) fmP.hidden = !out.querySelector('.netdet, table');
 }
 
 /* The totals under a list of layings: the same size columns as the rows above,
@@ -6698,7 +6759,7 @@ function renderPoBlock(out, q) {
       (e.sizes || []).forEach(p => { const k = sizeKey(p[0]); if (k) got[k] = (got[k] || 0) + (Number(p[1]) || 0); });
       const sizeCells = szCols.map(k => '<td class="r szn">' + (got[k] ? fmt(got[k]) : '\u2014') + '</td>').join('');
       return '<tr><td class="mono">' + esc(e.po) + '</td><td>' + esc(nm) + '</td>'
-        + '<td class="r">' + (e.layingTxt ? esc(e.layingTxt) : '\u2014') + '</td>'
+        + '<td class="r">' + (layText(e) ? esc(layText(e)) : '\u2014') + '</td>'
         + '<td class="r">' + fmt(e.qty) + '</td>' + sizeCells
         + '<td>' + esc(e.type || '\u2014') + '</td><td class="mono">' + esc(e.date) + '</td></tr>';
     }).join('');
@@ -6961,7 +7022,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z6'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z7'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
