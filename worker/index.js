@@ -5636,7 +5636,8 @@ var jsonCache = /* @__PURE__ */ __name(async (request, body, origin) => {
     ...corsHeaders(origin)
   };
   const inm = request.headers.get("if-none-match") || "";
-  if (inm.split(",").some((t) => t.trim() === etag)) {
+  const bare = /* @__PURE__ */ __name((s) => String(s || "").trim().replace(/^W\//i, ""), "bare");
+  if (inm.split(",").some((t) => bare(t) === bare(etag))) {
     return new Response(null, { status: 304, headers });
   }
   return new Response(text, { status: 200, headers });
