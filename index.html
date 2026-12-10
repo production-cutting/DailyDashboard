@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z27">
+<meta name="build" content="20261211z28">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1824,8 +1825,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z27"></script>
-<script src="sheet-core.js?v=20261211z27"></script>
+<script src="i18n.js?v=20261211z28"></script>
+<script src="sheet-core.js?v=20261211z28"></script>
 </head>
 <body>
 <div id="gate">
@@ -2075,7 +2076,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z27</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z28</div>
+
 
 
 
@@ -4435,6 +4437,10 @@ function renderFilterMenus() {
 
 /* ================= render ================= */
 function render() {
+  /* nothing is painted before the page knows who is signed in: the figures, the
+     totals and the saved rows all belong to an account, and the boot screen is
+     what belongs on screen until that account is known */
+  if (!acctKey()) return;
   const rows = view();
   const waiting = !FIG_READY;
   const total = sum(rows.map(r => r.qty));
@@ -7341,7 +7347,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z27'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z28'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
