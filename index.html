@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211z33">
+<meta name="build" content="20261211z34">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -661,16 +662,19 @@ body.view-analytics #viewAnalytics{display:block}
 .an-sl-btn svg{width:13px;height:13px;color:var(--mut);flex:0 0 auto}
 /* the PO control is typed, not picked: a box for the number and a Go beside it,
    the same height and corner as the buttons it sits with */
-.an-po-row{display:inline-flex;align-items:center;gap:6px}
-.an-po{width:124px;padding:6px 9px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--panel2);color:var(--tx);font:inherit;font-size:var(--fs-12);outline:none}
+.an-po-row{display:inline-flex;align-items:center;gap:4px}
+.an-po{width:104px;padding:6px 9px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--panel2);color:var(--tx);font:inherit;font-size:var(--fs-12);outline:none}
 .an-po::placeholder{color:var(--dim)}
 .an-po:focus{border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
 .an-po.on{border-color:color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac-text);font-weight:600}
 /* a project-colour name is longer than a PO number, so its box is wider */
-.an-sl-type[data-k="projects"] .an-po{width:176px}
-.an-po-go{padding:6px 11px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--soft2);color:var(--tx2);font-size:var(--fs-11);line-height:1.4}
+.an-sl-type[data-k="projects"] .an-po{width:150px}
+.an-po-go{padding:6px 9px;border:1px solid var(--line);border-radius:calc(9px * var(--rk));background:var(--soft2);color:var(--tx2);font-size:var(--fs-11);line-height:1.4}
 .an-po-go:hover{color:var(--tx);border-color:var(--line2)}
-.an-po-err{max-width:220px;line-height:1.5}
+/* the answer for a value that is not there sits under its box instead of
+   widening the column, so the filter row keeps its one line while it shows */
+.an-sl-type{position:relative}
+.an-po-err{position:absolute;left:0;top:calc(100% + 4px);max-width:240px;line-height:1.45;padding:4px 8px;border-radius:calc(8px * var(--rk));background:var(--menu);border:1px solid var(--line2);box-shadow:0 14px 30px -16px var(--sh-strong);z-index:12}
 .an-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:284px;max-width:min(86vw,284px);background:var(--menu);border:1px solid var(--line2);border-radius:calc(12px * var(--rk));box-shadow:0 24px 50px -20px var(--sh-strong);padding:8px}
 .an-pop[hidden]{display:none}
 .an-pop-q{width:100%;padding:7px 9px;border-radius:calc(8px * var(--rk));border:1px solid var(--line);background:var(--panel);color:var(--tx);font:inherit;font-size:var(--fs-12);outline:none}
@@ -1846,8 +1850,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
 }
 .an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211z33"></script>
-<script src="sheet-core.js?v=20261211z33"></script>
+<script src="i18n.js?v=20261211z34"></script>
+<script src="sheet-core.js?v=20261211z34"></script>
 </head>
 <body>
 <div id="gate">
@@ -2097,7 +2101,8 @@ body:not(.page-board):not(.page-details):not(.page-insights) #insights{display:n
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z33</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211z34</div>
+
 
 
 
@@ -7445,7 +7450,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z33'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211z34'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
@@ -7866,6 +7871,11 @@ function anInit() {
   });
   sl.addEventListener('input', ev => {
     if (ev.target.classList.contains('an-pop-q')) anFilterOpts(ev.target.closest('.an-pop'));
+    /* typing again retires the last answer */
+    if (ev.target.classList.contains('an-po')) {
+      const box = ev.target.closest('.an-sl-type');
+      if (box) anTypeSay(box.dataset.k, '');
+    }
   });
   sl.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('an-po')) {
