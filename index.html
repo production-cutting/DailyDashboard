@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211r">
+<meta name="build" content="20261211s">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1658,9 +1659,53 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (max-width:900px){ .sbtog{display:none} }
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
+/* ===== Dashboard V12: glass surfaces =====
+   The reference's look on this site's own palette: the default look gets a deep
+   base with two soft accent glows, and every surface becomes a pane of tinted
+   glass with a hairline of light along its top edge. Additive: the other looks
+   (glass, 3D, flat, neon) and the print sheet are untouched. */
+html:not([data-style]) body{
+  background:
+    radial-gradient(1200px 700px at 4% -14%, color-mix(in srgb,var(--ac) 26%,transparent), transparent 62%),
+    radial-gradient(1000px 640px at 106% -6%, color-mix(in srgb,var(--ac2) 18%,transparent), transparent 60%),
+    radial-gradient(900px 700px at 78% 108%, color-mix(in srgb,var(--ac3) 14%,transparent), transparent 64%),
+    var(--bg);
+  background-attachment:fixed;
+}
+html:not([data-style]) .app{background:transparent}
+html:not([data-style]) .card,html:not([data-style]) .kpi,html:not([data-style]) .ecard,
+html:not([data-style]) .daycard,html:not([data-style]) .an-card,html:not([data-style]) .pf-card,
+html:not([data-style]) .an-bar,html:not([data-style]) .tbl-card{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 62%,transparent),color-mix(in srgb,var(--panel) 48%,transparent));
+  -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+  border-color:color-mix(in srgb,var(--ac) 20%,var(--line2));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent),0 18px 40px -30px #000,0 0 0 1px color-mix(in srgb,var(--ac) 8%,transparent);
+}
+html:not([data-style]) .kpi.hot{
+  background:linear-gradient(155deg,color-mix(in srgb,var(--ac2) 86%,transparent),color-mix(in srgb,var(--ac3) 88%,transparent));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 22%,transparent),0 20px 44px -26px color-mix(in srgb,var(--ac) 70%,#000);
+}
+html:not([data-style]) .top{background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+html:not([data-style]) .side{background:color-mix(in srgb,var(--bg-side) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15)}
+/* the pointer tilt and the circular page reveal: look only, never on paper */
+.v12-tilt{transition:transform .12s ease-out;will-change:transform}
+.v12-reveal{position:fixed;z-index:250;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--ac) 26%,var(--bg)) 0,var(--bg) 66%);
+  transition:width .34s cubic-bezier(.2,.7,.3,1),height .34s cubic-bezier(.2,.7,.3,1),opacity .30s ease}
+.v12-reveal.out{opacity:0}
+@media print{
+  .v12-tilt{transform:none !important}
+  .v12-reveal{display:none !important}
+  html:not([data-style]) .card,html:not([data-style]) .kpi,html:not([data-style]) .ecard,
+  html:not([data-style]) .an-card,html:not([data-style]) .daycard,html:not([data-style]) .an-bar{
+    box-shadow:none !important;background:var(--panel) !important;
+    -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  }
+  html:not([data-style]) .kpi.hot{background:linear-gradient(155deg,var(--ac2) 0%,var(--ac3) 62%,color-mix(in srgb,var(--ac3) 84%,#000) 100%) !important}
+}
 </style>
-<script src="i18n.js?v=20261211r"></script>
-<script src="sheet-core.js?v=20261211r"></script>
+<script src="i18n.js?v=20261211s"></script>
+<script src="sheet-core.js?v=20261211s"></script>
 </head>
 <body>
 <div id="gate">
@@ -1910,7 +1955,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211r</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211s</div>
+
 
 
 
@@ -4367,6 +4413,55 @@ async function boot(hasImport) {
     document.body.classList.remove('drawer');
   }));
 
+  /* ===== Dashboard V12: the pointer tilt and the circular page reveal =====
+     Look only - nothing here touches a figure, a table or a page. The tilt runs
+     on a mouse with a fine pointer, never on touch, never with reduced motion and
+     never while printing. The reveal is a circle that grows out of the sidebar
+     icon that was clicked and then fades off the page that is already behind it. */
+  (function () {
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    var fine = matchMedia('(hover:hover) and (pointer:fine)');
+    var CARD = '.card,.kpi,.ecard,.daycard,.an-card,.pf-card,.an-bar,.tbl-card';
+    var cur = null;
+    function reset(el) { if (el) { el.style.transform = ''; el.classList.remove('v12-tilt'); } }
+    document.addEventListener('pointermove', function (e) {
+      if (reduce.matches || !fine.matches || (typeof MO_PRINT !== 'undefined' && MO_PRINT) ||
+          document.documentElement.getAttribute('data-style')) {
+        if (cur) { reset(cur); cur = null; }
+        return;
+      }
+      var card = e.target && e.target.closest ? e.target.closest(CARD) : null;
+      if (card !== cur) { reset(cur); cur = card; if (cur) cur.classList.add('v12-tilt'); }
+      if (!cur) return;
+      var r = cur.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width - 0.5;
+      var py = (e.clientY - r.top) / r.height - 0.5;
+      cur.style.transform = 'perspective(900px) rotateX(' + (-py * 3.2).toFixed(2) + 'deg) rotateY(' + (px * 3.2).toFixed(2) + 'deg)';
+    }, { passive: true });
+    document.addEventListener('pointerleave', function () { reset(cur); cur = null; });
+
+    function reveal(el) {
+      if (reduce.matches) return;
+      var r = el.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var far = Math.max(
+        Math.hypot(cx, cy), Math.hypot(innerWidth - cx, cy),
+        Math.hypot(cx, innerHeight - cy), Math.hypot(innerWidth - cx, innerHeight - cy)
+      );
+      var o = document.createElement('div');
+      o.className = 'v12-reveal';
+      o.style.left = cx + 'px'; o.style.top = cy + 'px';
+      o.style.width = o.style.height = '0px';
+      document.body.appendChild(o);
+      requestAnimationFrame(function () { o.style.width = o.style.height = (far * 2) + 'px'; });
+      setTimeout(function () { o.classList.add('out'); }, 170);
+      setTimeout(function () { if (o.parentNode) o.remove(); }, 660);
+    }
+    document.querySelectorAll('.nav a').forEach(function (a) {
+      a.addEventListener('click', function () { reveal(a); });
+    });
+  })();
+
   $('exportBtn').onclick = () => exportWorkbook();
   { const eb = $('exportNetBtn'); if (eb) eb.onclick = () => exportBuiltWorkbook(); }
 
@@ -6692,7 +6787,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211r'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211s'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
