@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211u">
+<meta name="build" content="20261211v">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1542,6 +1543,28 @@ table.us .uu{color:var(--mut);font-size:var(--fs-11)}
   .card,.tbl-card,.daycard,.ecard{break-inside:avoid !important;page-break-inside:avoid !important}
   .card:not(:first-child),.tbl-card:not(:first-child){break-before:page !important;page-break-before:always !important}
 }
+/* the sheet is the site: the dark neon look is forced, not borrowed from the
+   print dialog, so it comes out the same with background graphics switched off */
+@media print{
+  html,body,.app,.card,.kpi,.ecard,.daycard,.an-card,.pf-card,.an-bar,.tbl-card,.side,.top,.term{
+    -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;
+  }
+  html,body{background:var(--bg) !important}
+  body:not(.authed) .side,.side{background:var(--bg-side) !important}
+  .top{background:var(--topbg) !important}
+  .card,.kpi,.ecard,.daycard,.an-card,.pf-card,.an-bar,.tbl-card{background:var(--panel) !important}
+  .kpi.hot{background:linear-gradient(155deg,var(--ac2) 0%,var(--ac3) 62%,color-mix(in srgb,var(--ac3) 84%,#000) 100%) !important}
+  /* the Analytics day chips are a control, not data: on paper the range is a line
+     of text in the same two fields the Overview prints */
+  #anSlicers,#anBar .an-bar-foot,#anReset,#anAllDays,.an-src-a,.an-src-pick{display:none !important}
+  /* the filter bar is a control, not a content card: it stays with the header */
+  #anBar.an-bar{break-before:auto !important;page-break-before:auto !important;break-inside:avoid !important}
+  #anBar .an-dtrange{display:flex;gap:6px;align-items:baseline}
+  #anBar .an-dtrange .an-dtl{font-size:8pt;color:var(--mut)}
+  #anBar .an-dtrange .an-dtl,#anBar .an-dtrange input.dtx{display:none !important}
+  #anBar .an-dtrange .an-printrange{display:inline !important;color:var(--tx) !important;
+    font:600 8.4pt Inter,system-ui,sans-serif;letter-spacing:.01em}
+}
 .logo .mk{width:76%;height:76%;display:none}.logo .m1{display:block}html[data-logo="2"] .logo .m1,html[data-logo="3"] .logo .m1{display:none}html[data-logo="2"] .logo .m2,html[data-logo="3"] .logo .m3{display:block}
 .dterr{color:var(--ac);font-size:var(--fs-11);font-weight:500}
 tfoot td{background:var(--soft);color:var(--tx);font-weight:700;border-top:2px solid var(--line2);text-align:right;padding:7px 10px}
@@ -1703,9 +1726,10 @@ html:not([data-style]) .side{background:color-mix(in srgb,var(--bg-side) 80%,tra
   }
   html:not([data-style]) .kpi.hot{background:linear-gradient(155deg,var(--ac2) 0%,var(--ac3) 62%,color-mix(in srgb,var(--ac3) 84%,#000) 100%) !important}
 }
+.an-printrange{display:none}
 </style>
-<script src="i18n.js?v=20261211u"></script>
-<script src="sheet-core.js?v=20261211u"></script>
+<script src="i18n.js?v=20261211v"></script>
+<script src="sheet-core.js?v=20261211v"></script>
 </head>
 <body>
 <div id="gate">
@@ -1955,7 +1979,8 @@ html:not([data-style]) .side{background:color-mix(in srgb,var(--bg-side) 80%,tra
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211u</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211v</div>
+
 
 
 
@@ -2410,6 +2435,7 @@ html:not([data-style]) .side{background:color-mix(in srgb,var(--bg-side) 80%,tra
             <input id="anToT" class="dtx" type="text" placeholder="9/12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
             <button type="button" class="kbtn" id="anAllDays">All days</button>
             <span id="anTypeErr" class="dterr"></span>
+            <span id="anPrintRange" class="an-printrange"></span>
           </div>
           <div class="an-slicers" id="anSlicers"></div>
           <div class="an-bar-foot">
@@ -5174,6 +5200,24 @@ function exitPrint() {
 })();
 addEventListener('beforeprint', enterPrint);
 addEventListener('afterprint', exitPrint);
+/* on paper the Analytics day chips are gone, so the range is spelled out in the
+   two date fields' place: "From 8 Nov 2026 to 9 Dec 2026" */
+function anPrintRange() {
+  var f = document.getElementById('anFromT'), t = document.getElementById('anToT'), el = document.getElementById('anPrintRange');
+  if (!f || !t || !el) return;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function long(v) {
+    var m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+    if (!m) return String(v || '').trim();
+    var d = +m[1], mo = +m[2], y = m[3] ? +m[3] : new Date().getFullYear();
+    if (y < 100) y += 2000;
+    if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12)) return String(v || '').trim();
+    return d + ' ' + MON[mo - 1] + ' ' + y;
+  }
+  var a = long(f.value), b = long(t.value);
+  el.textContent = a && b ? 'From ' + a + ' to ' + b : '';
+}
+addEventListener('beforeprint', anPrintRange);
 
 (function () {
   const mq = matchMedia('print');
@@ -6747,7 +6791,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211u'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211v'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
