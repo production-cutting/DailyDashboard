@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="20261211o">
+<meta name="build" content="20261211p">
 <!--buildguard-->
 <script>/* never run an old build: reload once if this tab holds a different one */
 (function(){try{var m=document.querySelector('meta[name="build"]');if(!m)return;var b=m.content,k='dd-build',seen=localStorage.getItem(k);
@@ -15,6 +15,7 @@ location.replace(location.pathname+(location.search?location.search+'&':'?')+'b=
 localStorage.setItem(k,b);}catch(e){}})();
 </script>
 <!--/buildguard-->
+
 
 
 
@@ -1043,7 +1044,7 @@ body:not(.authed) #gate{overflow-x:hidden;overflow-y:auto;background:
 #gateSpace{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0;opacity:1}
 #gateGrid{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}
 #gate .gate-vig{position:absolute;inset:0;pointer-events:none;z-index:1;
-  background:radial-gradient(closest-side at 50% 50%,transparent 46%,color-mix(in srgb,var(--bg) 52%,transparent) 100%)}
+  background:radial-gradient(closest-side at 50% 50%,transparent 62%,color-mix(in srgb,var(--bg) 30%,transparent) 100%)}
 .hud-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
   width:min(680px,118vmin);height:min(680px,118vmin);color:var(--ac);opacity:.95}
 .hud-ring .spin-a,.hud-ring .spin-b{transform-origin:300px 300px}
@@ -1054,8 +1055,8 @@ body:not(.authed) #gate{overflow-x:hidden;overflow-y:auto;background:
 body:not(.authed) #gate.granted .hud-ring{animation:hudPulse .95s cubic-bezier(.4,0,.2,1) both}
 @keyframes hudPulse{0%{opacity:.85;transform:translate(-50%,-50%) scale(1)}28%{opacity:1;transform:translate(-50%,-50%) scale(1.035)}100%{opacity:.85;transform:translate(-50%,-50%) scale(1)}}
 body:not(.authed) .gate-card{position:relative;z-index:3;border-radius:calc(14px * var(--rk));
-  background:color-mix(in srgb,var(--panel) 58%,transparent);
-  -webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%)}
+  background:color-mix(in srgb,var(--panel) 70%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%)}
 .hud-corners{position:absolute;inset:0;pointer-events:none}
 .hud-corners i{position:absolute;width:15px;height:15px;border:1px solid color-mix(in srgb,var(--ac) 78%,transparent)}
 .hud-corners i:nth-child(1){top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:calc(14px * var(--rk))}
@@ -1608,8 +1609,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
 @media (prefers-reduced-motion: reduce){ .app,.side,.sbtog{transition:none!important} }
 
 </style>
-<script src="i18n.js?v=20261211o"></script>
-<script src="sheet-core.js?v=20261211o"></script>
+<script src="i18n.js?v=20261211p"></script>
+<script src="sheet-core.js?v=20261211p"></script>
 </head>
 <body>
 <div id="gate">
@@ -1677,45 +1678,93 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
   }
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
-    var cx = W / 2, cy = H * 0.47;
-    var N = 56;
-    var base = Math.min(W, H) * 0.0016;
-    var ratio = 1.14;
-    var ph = ((t * 0.55) % 1 + 1) % 1;
-    var rings = [];
-    for (var i = 0; i < N; i++) {
-      var s = base * Math.pow(ratio, i + ph);
-      rings.push({ s: s, w: s * 1.52, h: s });
+    var m = Math.min(W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    /* nebulae: two tones each, big and soft, so they read as clouds rather than a wash */
+    var neb = [
+      [0.24, 0.30, 0.78, 0.68, ac],
+      [0.24, 0.30, 0.40, 0.50, ac2],
+      [0.82, 0.18, 0.68, 0.62, ac2],
+      [0.82, 0.18, 0.36, 0.44, warm],
+      [0.56, 0.86, 0.72, 0.56, ac],
+      [0.56, 0.86, 0.38, 0.38, warm]
+    ];
+    for (var i = 0; i < neb.length; i++) {
+      var o = neb[i];
+      var ph = Math.floor(i / 2);
+      var cx = (o[0] + 0.045 * Math.sin(t / 41 + ph * 2.1)) * W;
+      var cy = (o[1] + 0.035 * Math.cos(t / 53 + ph * 1.7)) * H;
+      cloud(cx, cy, o[2] * m, o[4], o[3]);
+      cloud(cx, cy, o[2] * m * 0.52, o[4], o[3] * 1.7);
     }
-    /* the four wall seams: corner to corner down the tunnel */
-    ctx.lineWidth = 1;
-    for (var c = 0; c < 4; c++) {
-      var sx = (c === 0 || c === 3) ? -1 : 1, sy = (c < 2) ? -1 : 1;
-      ctx.beginPath();
-      for (var j = 0; j < rings.length; j++) {
-        var rj = rings[j], x = cx + sx * rj.w, y = cy + sy * rj.h;
-        if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+
+    /* the galaxy: a bright core, two spiral arms and a dust lane across it */
+    var gx = W * 0.76, gy = H * 0.70, R = m * 0.66;
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.rotate(t / 240);
+    var halo = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.75);
+    halo.addColorStop(0, rgba(ac2, 0.42));
+    halo.addColorStop(0.35, rgba(ac, 0.14));
+    halo.addColorStop(1, rgba(ac, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(-R * 0.75, -R * 0.75, R * 1.5, R * 1.5);
+    var core = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.26);
+    core.addColorStop(0, 'rgba(255,253,250,1)');
+    core.addColorStop(0.35, rgba(ac2, 0.60));
+    core.addColorStop(1, rgba(ac2, 0));
+    ctx.fillStyle = core;
+    ctx.fillRect(-R * 0.26, -R * 0.26, R * 0.52, R * 0.52);
+    var arms = 420;
+    for (var k = 0; k < arms; k++) {
+      var u = k / arms;
+      var rr = u * R;
+      var ang = u * 5.6;
+      var fade = Math.pow(1 - u, 1.35);
+      for (var arm = 0; arm < 2; arm++) {
+        var a2 = ang + arm * Math.PI;
+        var jx = (Math.random() - 0.5) * rr * 0.06, jy = (Math.random() - 0.5) * rr * 0.06;
+        var x = Math.cos(a2) * rr + jx, y = Math.sin(a2) * rr * 0.46 + jy;
+        ctx.fillStyle = rgba(arm ? ac : ac2, 1.0 * fade);
+        ctx.beginPath(); ctx.arc(x, y, 1.1 + fade * 2.6, 0, 6.283); ctx.fill();
       }
-      ctx.strokeStyle = 'rgba(206,232,246,0.11)';
-      ctx.stroke();
     }
-    /* the rings, brightest in the middle of the run so neither the vanishing
-       point nor the screen edge turns into a wall of lines */
-    for (var m = 0; m < rings.length; m++) {
-      var r = rings[m];
-      if (r.w > Math.max(W, H) * 2.2) continue;
-      var u = (m + ph) / N;
-      var a = 0.17 * Math.min(1, u * 5) * (u > 0.88 ? Math.max(0, (1 - u) / 0.12) : 1) + 0.01;
-      ctx.strokeStyle = 'rgba(214,238,250,' + a.toFixed(3) + ')';
-      ctx.strokeRect(cx - r.w, cy - r.h, r.w * 2, r.h * 2);
+    /* the dust lane: a dark band cutting across the disc */
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = 'rgba(6,8,14,0.55)';
+    ctx.lineWidth = R * 0.055;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * 0.72, R * 0.30, 0.5, 0.15, 2.5);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(6,8,14,0.35)';
+    ctx.lineWidth = R * 0.09;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, R * 0.52, R * 0.21, 0.5, 2.9, 5.6);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.restore();
+
+    /* the stars: bright enough to count, a handful of them large with a glow */
+    for (var j = 0; j < stars.length; j++) {
+      var st = stars[j];
+      var tw = st.a * (0.72 + 0.28 * Math.sin(t * st.sp + st.ph));
+      var x2 = (st.x * W + t * 1.6) % W;
+      var y2 = st.y * H;
+      if (st.big) {
+        var gl = ctx.createRadialGradient(x2, y2, 0, x2, y2, st.r * 7);
+        gl.addColorStop(0, 'rgba(255,255,255,' + (tw * 0.85).toFixed(3) + ')');
+        gl.addColorStop(0.4, rgba(st.warm ? warm : ac, tw * 0.30));
+        gl.addColorStop(1, rgba(ac, 0));
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(x2, y2, st.r * 7, 0, 6.283); ctx.fill();
+      }
+      ctx.fillStyle = st.warm ? 'rgba(255,240,214,' + tw.toFixed(3) + ')' : 'rgba(255,255,255,' + tw.toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(x2, y2, st.r, 0, 6.283); ctx.fill();
     }
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * 0.24);
-    g.addColorStop(0, 'rgba(255,150,90,0.10)');
-    g.addColorStop(1, 'rgba(255,150,90,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
   }
-  var last = 0;
+
   function frame(ts) {
     if (!t0) t0 = ts;
     /* 30fps is plenty for a slow tunnel and keeps a phone cool */
@@ -1811,7 +1860,8 @@ html[data-theme="light"] .mv-busy .kpi::after,html[data-theme="light"] .mv-busy 
       </a>
     </nav>
     <div class="foot">
-<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211o</div>
+<div id="buildstamp" data-i18n-skip style="font:500 10px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;opacity:.45;padding:6px 2px">build 20261211p</div>
+
 
 
 
@@ -2608,6 +2658,7 @@ function gateGranted(user) {
   function palette() {
     ac = rgbOf('--ac', [90, 150, 255]);
     ac2 = rgbOf('--ac3', rgbOf('--ac2', ac));
+    warm = [Math.min(255, ac[0] + 90), Math.min(255, ac[1] + 40), Math.min(255, ac[2] + 10)];
     var bg = rgbOf('--bg', [9, 9, 11]);
     dark = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) < 128;
   }
@@ -2619,16 +2670,17 @@ function gateGranted(user) {
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.min(260, Math.round(W * H / 9000));
+    var n = Math.min(420, Math.round(W * H / 5200));
     stars = [];
     for (var i = 0; i < n; i++) {
       stars.push({
         x: Math.random(), y: Math.random(),
-        r: 0.4 + Math.random() * 1.15,
-        a: 0.24 + Math.random() * 0.60,
+        r: 0.6 + Math.random() * 1.6,
+        a: 0.42 + Math.random() * 0.58,
         ph: Math.random() * 6.283,
         sp: 0.35 + Math.random() * 0.9,
-        warm: Math.random() < 0.18
+        warm: Math.random() < 0.18,
+        big: Math.random() < 0.045
       });
     }
   }
@@ -2636,7 +2688,8 @@ function gateGranted(user) {
   function cloud(cx, cy, rad, col, alpha) {
     var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
     g.addColorStop(0, rgba(col, alpha));
-    g.addColorStop(0.55, rgba(col, alpha * 0.42));
+    g.addColorStop(0.35, rgba(col, alpha * 0.72));
+    g.addColorStop(0.68, rgba(col, alpha * 0.30));
     g.addColorStop(1, rgba(col, 0));
     ctx.fillStyle = g;
     ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
@@ -6598,7 +6651,7 @@ let SHEET_WORKER = null, SHEET_JOB = 0;
 
 function sheetWorker() {
   if (SHEET_WORKER !== null) return SHEET_WORKER;
-  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211o'); } catch (e) { SHEET_WORKER = false; }
+  try { SHEET_WORKER = new Worker('sheet-worker.js?v=20261211p'); } catch (e) { SHEET_WORKER = false; }
   return SHEET_WORKER;
 }
 
