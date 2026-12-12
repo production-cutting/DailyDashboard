@@ -1890,7 +1890,7 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
 .an-printrange{display:none}
 </style>
 <script src="i18n.js?v=20261211z52"></script>
-<script src="sheet-core.js?v=20261211z52"></script>
+<script src="sheet-core.js?v=20261212a1"></script>
 </head>
 <body>
 <div id="gate">
@@ -2338,9 +2338,9 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
             <select id="ovTo"></select>
             <button type="button" class="kbtn" id="ovAll">All days</button>
             <span class="ovdash">or type</span>
-            <input id="ovFromT" class="dtx" type="text" placeholder="From 1/12" aria-label="From date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <input id="ovFromT" class="dtx" type="text" placeholder="From 1-12" aria-label="From date" autocomplete="off" spellcheck="false" inputmode="numeric">
             <span class="ovdash">to</span>
-            <input id="ovToT" class="dtx" type="text" placeholder="To 9/12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <input id="ovToT" class="dtx" type="text" placeholder="To 9-12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
             <span id="ovTypeErr" class="dterr"></span>
             <span id="ovDayNote"></span>
           </div>
@@ -2651,9 +2651,9 @@ body:not(.authed) #gate select,body:not(.authed) #gate textarea{
           </div>
           <div class="an-dtrange" id="anDtrange">
             <span class="an-dtl">From</span>
-            <input id="anFromT" class="dtx" type="text" placeholder="1/12" aria-label="From date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <input id="anFromT" class="dtx" type="text" placeholder="1-12" aria-label="From date" autocomplete="off" spellcheck="false" inputmode="numeric">
             <span class="an-dtl">to</span>
-            <input id="anToT" class="dtx" type="text" placeholder="9/12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
+            <input id="anToT" class="dtx" type="text" placeholder="9-12" aria-label="To date" autocomplete="off" spellcheck="false" inputmode="numeric">
             <button type="button" class="kbtn" id="anAllDays">All days</button>
             <span id="anTypeErr" class="dterr"></span>
             <span id="anPrintRange" class="an-printrange"></span>
@@ -5888,7 +5888,7 @@ function anSlicerDrop(k, label) {
           <button type="button" data-latest>Latest day</button>
         </div>
         <div class="an-range">
-          <label>Type <input class="an-type" data-r="type" type="text" placeholder="9/12/2026 or 1/12 - 9/12" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
+          <label>Type <input class="an-type" data-r="type" type="text" placeholder="9-12-2026 or 1-12 - 9-12" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
           <button type="button" data-type-go>Go</button>
           <span class="dterr" data-type-err></span>
         </div>` : '';
@@ -6444,7 +6444,7 @@ function anRangeFill() {
   const sel = [...AN.f.days].filter(d => AN.days.includes(d)).sort();
   const from = sel.length ? sel[0] : AN.days[0];
   const to = sel.length ? sel[sel.length - 1] : AN.days[AN.days.length - 1];
-  const short = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+  const short = ddFieldDate;
   fi.value = short(from); ti.value = short(to);
   const all = $('anAllDays');
   if (all) { const isAll = !AN.f.days.size; all.classList.toggle('on', isAll); all.textContent = isAll ? 'All days \u00b7 on' : 'All days'; }
@@ -6460,13 +6460,13 @@ function anRangeApply() {
   if (aTxt && !bTxt && /[\u2013\u2014~]|\s-\s|\bto\b/i.test(aTxt)) res = ddParseRange(aTxt, ref0);
   else {
     const a = ddParseDate(aTxt, ref0);
-    if (!a.iso) { anRangeErr(a.err === 'empty' ? '' : 'That date does not read. Try 1/12, 2026-12-01 or 9.'); return; }
+    if (!a.iso) { anRangeErr(a.err === 'empty' ? '' : 'That date does not read. Try 1-12, 12-12-2026 or 9.'); return; }
     const b = bTxt ? ddParseDate(bTxt, a.iso) : a;
-    if (!b.iso) { anRangeErr('That date does not read. Try 9/12, 2026-12-09 or 9.'); return; }
+    if (!b.iso) { anRangeErr('That date does not read. Try 9-12, 12-12-2026 or 9.'); return; }
     res = { from: a.iso, to: b.iso };
     if (res.to < res.from) { anRangeErr('That range runs backwards. The first date has to be the earlier one.'); return; }
   }
-  if (!res || !res.from) { anRangeErr('That date does not read. Try 1/12 - 9/12, 2026-12-01 - 2026-12-09 or 1 - 9.'); return; }
+  if (!res || !res.from) { anRangeErr('That date does not read. Try 1-12 - 9-12, 1-12-2026 - 9-12-2026 or 1 - 9.'); return; }
   if (res.from === res.to && !ds.includes(res.from)) { anRangeErr(anDayLong(res.from) + ' has no cutting rows.'); return; }
   const fit = ddClampRange(res, ds);
   if (fit.empty) { anRangeErr('No cutting day between ' + anDayLong(res.from) + ' and ' + anDayLong(res.to) + '.'); return; }
@@ -6477,7 +6477,7 @@ function anRangeApply() {
   AN.f.days.clear(); pick.forEach(d => AN.f.days.add(d));
   AN.dayPinned = true;
   /* the fields print the day the page actually resolved, so a wrong read shows */
-  const short = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+  const short = ddFieldDate;
   fi.value = short(from); ti.value = short(to);
   anSyncUrl(); anRender(); anRangeFill();
 }
@@ -7315,7 +7315,7 @@ function ovDayUi(days) {
   if (fi && ti) {
     const go = ev => { if (ev && ev.key && ev.key !== 'Enter') return; if (ev && ev.preventDefault) ev.preventDefault(); ovRangeApply(); };
     fi.onkeydown = go; ti.onkeydown = go; fi.onchange = () => ovRangeApply(); ti.onchange = () => ovRangeApply();
-    const short = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
+    const short = ddFieldDate;
     if (document.activeElement !== fi && document.activeElement !== ti) {
       if (OV_FROM && OV_TO) { fi.value = short(OV_FROM); ti.value = short(OV_TO); }
       else { if (!fi.value) fi.value = short(OV_FROM); if (!ti.value) ti.value = short(OV_TO); }
@@ -7457,9 +7457,9 @@ function ovRangeApply() {
   if (aTxt && !bTxt && /[\u2013\u2014~]|\s-\s|\bto\b/i.test(aTxt)) res = ddParseRange(aTxt, ref0);
   else {
     const a = ddParseDate(aTxt, ref0);
-    if (!a.iso) { if (err) err.textContent = a.err === 'empty' ? '' : 'That date does not read. Try 1/12, 2026-12-01 or 9.'; return; }
+    if (!a.iso) { if (err) err.textContent = a.err === 'empty' ? '' : 'That date does not read. Try 1-12, 12-12-2026 or 9.'; return; }
     const b = bTxt ? ddParseDate(bTxt, a.iso) : a;
-    if (!b.iso) { if (err) err.textContent = 'That date does not read. Try 9/12, 2026-12-09 or 9.'; return; }
+    if (!b.iso) { if (err) err.textContent = 'That date does not read. Try 9-12, 12-12-2026 or 9.'; return; }
     res = { from: a.iso, to: b.iso };
     if (res.to < res.from) { if (err) err.textContent = 'That range runs backwards. The first date has to be the earlier one.'; return; }
   }
@@ -7467,7 +7467,7 @@ function ovRangeApply() {
   if (!res.from) {
     if (err) err.textContent = !key ? '' : (key === 'that range runs backwards'
       ? 'That range runs backwards. The first date has to be the earlier one.'
-      : 'That date does not read. Try 1/12 - 9/12, 2026-12-01 - 2026-12-09 or 1 - 9.');
+      : 'That date does not read. Try 1-12 - 9-12, 1-12-2026 - 9-12-2026 or 1 - 9.');
     return;
   }
   let from = res.from, to = res.to, note = '';

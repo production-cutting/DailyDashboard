@@ -341,7 +341,7 @@ html[dir="rtl"] .chart text{direction:ltr;text-anchor:start}
 @media print{.neg{color:#b42318 !important}}
 </style>
 <script src="i18n.js?v=20261211z52"></script>
-<script src="sheet-core.js?v=20261211z52"></script>
+<script src="sheet-core.js?v=20261212a1"></script>
 </head>
 <body>
 
@@ -844,10 +844,9 @@ function repSetRange(from, to) {
   REP.f.days = new Set(REP.days.filter(d => d >= a && d <= b));
   REP.lastRange = { from: a, to: b };
 }
-/* 9 Dec 2026 -> 9/12, so the typed From and To boxes show the range on screen */
-function shortD(iso) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? String(Number(iso.slice(8, 10))) + '/' + String(Number(iso.slice(5, 7))) : '';
-}
+/* 9 Dec 2026 -> 9-12, so the typed From and To boxes show the range on screen
+   in the same dash the boxes read back */
+function shortD(iso) { return ddFieldDate(iso); }
 function repRangeNote(R) {
   if (!REP.days.length) return '';
   if (R.allOn) return tt('All days') + ' \u00b7 ' + REP.days.length + ' ' + tt('days');
@@ -871,9 +870,9 @@ function ctrlsHtml() {
         </span>
         <button class="btn${R.allOn ? ' on' : ''}" id="rAll">${R.allOn ? tt('All days') + ' \u00b7 on' : tt('All days')}</button>
         <span class="rtyp">
-        <input id="rFromT" class="dtx" type="text" placeholder="${esc(tt('From 1/12'))}" aria-label="${esc(tt('From date'))}" autocomplete="off" spellcheck="false" inputmode="numeric" value="${R.allOn ? '' : esc(shortD(R.from))}">
+        <input id="rFromT" class="dtx" type="text" placeholder="${esc(tt('From 1-12'))}" aria-label="${esc(tt('From date'))}" autocomplete="off" spellcheck="false" inputmode="numeric" value="${R.allOn ? '' : esc(shortD(R.from))}">
         <span class="rto">${tt('to')}</span>
-        <input id="rToT" class="dtx" type="text" placeholder="${esc(tt('To 9/12'))}" aria-label="${esc(tt('To date'))}" autocomplete="off" spellcheck="false" inputmode="numeric" value="${R.allOn ? '' : esc(shortD(R.to))}">
+        <input id="rToT" class="dtx" type="text" placeholder="${esc(tt('To 9-12'))}" aria-label="${esc(tt('To date'))}" autocomplete="off" spellcheck="false" inputmode="numeric" value="${R.allOn ? '' : esc(shortD(R.to))}">
         </span>
         <span id="rTypeErr" class="dterr"></span>
         <span class="rnote" id="rNote">${esc(repRangeNote(R))}</span>

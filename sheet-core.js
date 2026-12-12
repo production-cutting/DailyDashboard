@@ -322,7 +322,9 @@ function netCalc(entries, nets, allEntries) {
 
 
 /* A date typed by hand, read the ways people actually write one: 2026-12-09,
-   9/12/2026, 09/12/26, and a bare day number inside the month already shown.
+   9-12-2026, 9/12/2026, 09/12/26, and a bare day number inside the month
+   already shown. The dash is the separator the typed fields show, so it is the
+   one that has to read; the slash and the dot stay accepted for old habits.
    Returns {iso} or {err} so the caller can say what went wrong instead of
    quietly jumping somewhere else. */
 function ddParseDate(txt, refIso) {
@@ -346,9 +348,17 @@ function ddParseDate(txt, refIso) {
   }
   /* day and month without a year, the way a day is usually written: "9/12"
      is the 9th of December in the year already on screen */
-  if ((m = /^(\d{1,2})[\/.]{1}(\d{1,2})$/.exec(raw))) { const iso = mk(ref.slice(0, 4), m[2], m[1]); return iso ? { iso: iso } : { err: 'bad_date' }; }
+  if ((m = /^(\d{1,2})[\/.-]{1}(\d{1,2})$/.exec(raw))) { const iso = mk(ref.slice(0, 4), m[2], m[1]); return iso ? { iso: iso } : { err: 'bad_date' }; }
   if ((m = /^(\d{1,2})$/.exec(raw))) { const iso = mk(ref.slice(0, 4), ref.slice(5, 7), m[1]); return iso ? { iso: iso } : { err: 'bad_date' }; }
   return { err: 'unreadable' };
+}
+
+/* what a typed date field shows: day and month with a dash, "1-12", the same
+   separator the field reads back. The year lives in the data, not in the box. */
+function ddFieldDate(iso) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))
+    ? String(Number(iso.slice(8, 10))) + '-' + String(Number(iso.slice(5, 7)))
+    : '';
 }
 
 /* a range typed by hand: "1/12 - 9/12", "من 1/12 لـ 9/12", "2026-12-01 - 2026-12-09",
@@ -362,13 +372,20 @@ function ddParseRange(txt, refIso) {
     .replace(/[\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) - 0x06F0))
     .replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
   if (!norm) return { err: 'empty' };
+  /* one date on its own is not a range: "1-12" is the 1st of December, the way
+     the typed boxes show it. Only a dash between spaces, an en dash or "to"
+     makes two days out of it. */
+  if (/^\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?$/.test(norm) || /^\d{4}-\d{1,2}-\d{1,2}$/.test(norm)) {
+    const single = ddParseDate(norm, refIso);
+    return single.iso ? { from: single.iso, to: single.iso, single: true } : { err: single.err || 'unreadable' };
+  }
   const ref = /^\d{4}-\d{2}-\d{2}$/.test(String(refIso || '')) ? String(refIso) : new Date().toISOString().slice(0, 10);
   let s = norm
     .replace(/^(?:from|between)\s+/i, '')
     .replace(/^\u0645\u0646\s+/, '')
     .replace(/\s+(?:to|until|till|through|thru)\s+/gi, ' ~ ')
     .replace(/\s*(?:\u0625\u0644\u0649|\u0627\u0644\u0649|\u0625\u0644\u064a|\u0644\u0640|\u0644\s|\u062d\u062a\u0649)\s*/g, ' ~ ');
-  const TOK = '(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}-\\d{1,2}-\\d{2,4}|\\d{1,2}[\\/.]\\d{1,2}[\\/.]\\d{2,4}|\\d{1,2}[\\/.]\\d{1,2}|\\d{1,2})';
+  const TOK = '(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}[\\/.-]\\d{1,2}|\\d{1,2})';
   const SEP = '\\s*(?:[\u2013\u2014\u2192~-]|\\.\\.|\\bto\\b|\\buntil\\b|\\btill\\b|\\bthrough\\b|\\bthru\\b)\\s*';
   const m = new RegExp('^' + TOK + SEP + TOK + '$', 'i').exec(s);
   const one = (tok, r) => {
