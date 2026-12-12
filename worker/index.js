@@ -5788,8 +5788,12 @@ async function resolveDay(sql, day) {
 }
 __name(resolveDay, "resolveDay");
 /* replace one cutting day from rows the dashboard already parsed.
-   Body: { date: "YYYY-MM-DD", rows: [{ po, project, batch, laying, qty, type,
-   rec, sv, shift, dest, status, source_row, sizes: { "M 4-5": 120 } }] } */
+   Body: { date: "YYYY-MM-DD", file: "Daily Cutting.xlsx",
+   rows: [{ po, project, batch, laying, qty, type, rec, sv, shift, dest,
+   status, source_row, sizes: { "M 4-5": 120 } }] }
+   Every day carries an import_run row, because cut_entry.import_run_id is
+   not null: the run records the file the day came from, so a day can always
+   be traced back to the upload that wrote it. */
 async function doImportDay(sql, request, origin, me) {
   const b = await request.json().catch(() => ({}));
   const day = String(b.date || "");
@@ -5803,10 +5807,12 @@ async function doImportDay(sql, request, origin, me) {
     const qty = Math.round(Number(r.qty));
     if (!isFinite(qty) || qty < 0) return json({ error: "bad_qty", row: i }, 400, origin);
     const src = Number.isFinite(Number(r.source_row)) ? Math.round(Number(r.source_row)) : i + 1;
+    /* po, project and batch are not null in the table and blank is how the
+       sheet leaves them, so an empty cell is written as '' and never null */
     entries.push({
-      po_no: r.po == null || r.po === "" ? null : String(r.po),
-      project_color: r.project == null || r.project === "" ? null : String(r.project),
-      batch: r.batch == null || r.batch === "" ? null : String(r.batch),
+      po_no: r.po == null ? "" : String(r.po),
+      project_color: r.project == null ? "" : String(r.project),
+      batch: r.batch == null ? "" : String(r.batch),
       laying_no: r.laying == null || String(r.laying).trim() === "" ? null : String(r.laying).trim(),
       qty,
       garment_type: r.type || null, recorded_by: r.rec || null, sv_name: r.sv || null,
@@ -5819,13 +5825,18 @@ async function doImportDay(sql, request, origin, me) {
       if (isFinite(v) && v) sizes.push({ source_row: src, size_code: k, qty: v });
     }
   }
+  const file = String(b.file || "").slice(0, 200) || "dashboard upload";
+  const total = entries.reduce((a, e) => a + (Number(e.qty) || 0), 0);
   await sql.transaction([
-    sql`delete from cutting.entry_size es using cutting.cut_entry e
-        where es.entry_id = e.id and e.cut_date = ${day}::date`,
-    sql`delete from cutting.cut_entry where cut_date = ${day}::date`,
-    sql`insert into cutting.cut_entry
-          (po_no, project_color, batch, laying_no, qty, garment_type, recorded_by, sv_name, shift, sent_to, status, source_row, cut_date)
-        select r.po_no, r.project_color, r.batch, r.laying_no, r.qty, r.garment_type, r.recorded_by,
+    /* the day's old run goes first; entries and their sizes cascade with it */
+    sql`delete from cutting.import_run where cut_date = ${day}::date`,
+    sql`with run as (
+          insert into cutting.import_run (source_file, source_note, cut_date, rows_loaded, total_qty)
+          values (${file}, ${"dashboard upload by " + me.username}, ${day}::date, ${entries.length}, ${total})
+          returning id)
+        insert into cutting.cut_entry
+          (import_run_id, po_no, project_color, batch, laying_no, qty, garment_type, recorded_by, sv_name, shift, sent_to, status, source_row, cut_date)
+        select (select id from run), r.po_no, r.project_color, r.batch, r.laying_no, r.qty, r.garment_type, r.recorded_by,
                r.sv_name, r.shift, r.sent_to, r.status, r.source_row, ${day}::date
         from jsonb_to_recordset(${JSON.stringify(entries)}::jsonb) as r(po_no text, project_color text,
           batch text, laying_no text, qty int, garment_type text, recorded_by text, sv_name text,

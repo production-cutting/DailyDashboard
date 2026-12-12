@@ -6818,6 +6818,11 @@ function setOverviewRows(rows) {
   IMPORT_ROWS = rows;
   PO_IDX = null;
   OV_DAY = '';
+  /* an uploaded sheet is complete in itself, so its figures are ready as soon
+     as it is in hand. Without this a page that opens on a restored upload (a
+     reload, with no live read to set it) kept every card on "reading the
+     entries…" for good. */
+  FIG_READY = true;
   applyOverviewDay();
 }
 /* the day he picks drives every number on the page: the cards, the chart,
@@ -7685,7 +7690,7 @@ async function pushSheetToServer(out, label) {
   toast('Saving ' + days.length + ' day' + (days.length === 1 ? '' : 's') + ' to the server\u2026');
   for (const d of days) {
     let res = null;
-    try { res = await apiFetch('/api/import/day', { method: 'POST', body: { date: d, rows: byDay.get(d) } }); }
+    try { res = await apiFetch('/api/import/day', { method: 'POST', body: { date: d, file: label, rows: byDay.get(d) } }); }
     catch (e) { fail++; why = 'network'; continue; }
     if (res.ok) { ok++; continue; }
     fail++;
